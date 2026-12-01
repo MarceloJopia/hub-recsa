@@ -1335,10 +1335,10 @@ function openDealModal(id){
   const pid = d? d.pipelineId : (selectedPipelineId||state.pipelines[0]?.id);
   const body=`
   <div class="form-grid">
-    <div class="field full"><label>Título del proyecto *</label><input id="f_title" value="${d?esc(d.title):''}" placeholder="Ej: Remodelación oficina central"></div>
+    <div class="field full"><label>Título del proyecto *</label><input id="f_title" value="${d?esc(d.title):''}" placeholder="Título del proyecto"></div>
     <div class="field"><label>Empresa</label><select id="f_company">${companyOptions(d?.companyId)}</select></div>
     <div class="field"><label>Contacto</label><select id="f_contact">${contactOptions(d?.contactId)}</select></div>
-    <div class="field"><label>Monto (CLP) *</label><input id="f_amount" type="number" min="0" value="${d?d.amount:''}" placeholder="Ej: 15000000"></div>
+    <div class="field"><label>Monto (CLP) *</label><input id="f_amount" type="number" min="0" value="${d?d.amount:''}" placeholder="Monto en CLP"></div>
     <div class="field"><label>Fecha de cierre</label><input id="f_close" type="date" value="${d?d.closeDate:todayStr()}"></div>
     <div class="field"><label>Pipeline</label><select id="f_pipeline" onchange="document.getElementById('f_stage').innerHTML=stageOptions(this.value)">${pipelineOptions(pid)}</select></div>
     <div class="field"><label>Etapa</label><select id="f_stage">${stageOptions(pid, d?.stageId)}</select></div>
@@ -1379,11 +1379,11 @@ function saveDeal(id){
 function openContactModal(id){
   const c=id? state.contacts.find(x=>x.id===id):null;
   const body=`<div class="form-grid">
-    <div class="field full"><label>Nombre completo *</label><input id="c_name" value="${c?esc(c.name):''}" placeholder="Ej: María González"></div>
+    <div class="field full"><label>Nombre completo *</label><input id="c_name" value="${c?esc(c.name):''}" placeholder="Nombre de la persona"></div>
     <div class="field"><label>Email</label><input id="c_email" type="email" value="${c?esc(c.email||''):''}" placeholder="nombre@empresa.cl"></div>
     <div class="field"><label>Teléfono</label><input id="c_phone" value="${c?esc(c.phone||''):''}" placeholder="+56 9 …"></div>
     <div class="field"><label>Empresa</label><select id="c_company">${companyOptions(c?.companyId)}</select></div>
-    <div class="field"><label>Cargo</label><input id="c_pos" value="${c?esc(c.position||''):''}" placeholder="Ej: Gerente"></div>
+    <div class="field"><label>Cargo</label><input id="c_pos" value="${c?esc(c.position||''):''}" placeholder="Cargo"></div>
     <div class="field"><label>Estado</label><select id="c_status">${['Cliente','Prospecto','Inactivo'].map(x=>`<option ${c?.status===x?'selected':''}>${x}</option>`).join('')}</select></div>
   </div>`;
   openModal(c?'Editar contacto':'Nuevo contacto', body, `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveContact('${id||''}')">Guardar</button>`);
@@ -1399,11 +1399,11 @@ function deleteContact(id){ confirmAction('¿Eliminar este contacto?',()=>{ stat
 function openCompanyModal(id){
   const c=id? state.companies.find(x=>x.id===id):null;
   const body=`<div class="form-grid">
-    <div class="field full"><label>Nombre empresa *</label><input id="e_name" value="${c?esc(c.name):''}" placeholder="Ej: Constructora Andes SpA"></div>
-    <div class="field"><label>RUT</label><input id="e_rut" value="${c?esc(c.rut||''):''}" placeholder="76.123.456-7"></div>
-    <div class="field"><label>Rubro</label><input id="e_ind" value="${c?esc(c.industry||''):''}" placeholder="Construcción"></div>
-    <div class="field"><label>Ciudad</label><input id="e_city" value="${c?esc(c.city||''):''}" placeholder="Santiago"></div>
-    <div class="field"><label>Sitio web</label><input id="e_web" value="${c?esc(c.website||''):''}" placeholder="empresa.cl"></div>
+    <div class="field full"><label>Nombre empresa *</label><input id="e_name" value="${c?esc(c.name):''}" placeholder="Nombre de la empresa"></div>
+    <div class="field"><label>RUT</label><input id="e_rut" value="${c?esc(c.rut||''):''}" placeholder="RUT de la empresa"></div>
+    <div class="field"><label>Rubro</label><input id="e_ind" value="${c?esc(c.industry||''):''}" placeholder="Rubro"></div>
+    <div class="field"><label>Ciudad</label><input id="e_city" value="${c?esc(c.city||''):''}" placeholder="Ciudad"></div>
+    <div class="field"><label>Sitio web</label><input id="e_web" value="${c?esc(c.website||''):''}" placeholder="Sitio web"></div>
     <div class="field"><label>Email</label><input id="e_email" value="${c?esc(c.email||''):''}"></div>
     <div class="field full"><label>Teléfono</label><input id="e_phone" value="${c?esc(c.phone||''):''}"></div>
   </div>`;
@@ -1420,7 +1420,7 @@ function deleteCompany(id){ confirmAction('¿Eliminar esta empresa? Los proyecto
 function openTaskModal(id){
   const t=id? state.tasks.find(x=>x.id===id):null;
   const body=`<div class="form-grid">
-    <div class="field full"><label>Título de la tarea *</label><input id="t_title" value="${t?esc(t.title):''}" placeholder="Ej: Enviar propuesta"></div>
+    <div class="field full"><label>Título de la tarea *</label><input id="t_title" value="${t?esc(t.title):''}" placeholder="Título de la tarea"></div>
     <div class="field"><label>Proyecto vinculado</label><select id="t_deal"><option value="">— Sin proyecto —</option>${state.deals.map(d=>`<option value="${d.id}" ${t?.dealId===d.id?'selected':''}>${esc(d.title)}</option>`).join('')}</select></div>
     <div class="field"><label>Vencimiento</label><input id="t_due" type="date" value="${t?t.dueDate:addDays(todayStr(),3)}"></div>
     <div class="field"><label>Prioridad</label><select id="t_prio">${['Alta','Media','Baja'].map(x=>`<option ${t?.priority===x?'selected':''}>${x}</option>`).join('')}</select></div>
@@ -1621,7 +1621,7 @@ function renderConfig(){
 function openPipelineModal(id){
   const p=id? pipelineById(id):null;
   openModal(p?'Editar pipeline':'Nuevo pipeline',
-    `<div class="field"><label>Nombre del pipeline *</label><input id="p_name" value="${p?esc(p.name):''}" placeholder="Ej: Ventas, Ejecución, Soporte…"></div>
+    `<div class="field"><label>Nombre del pipeline *</label><input id="p_name" value="${p?esc(p.name):''}" placeholder="Nombre del pipeline"></div>
      <p class="small mt8">Al crear un pipeline nuevo se generan etapas base que puedes editar después.</p>`,
     `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="savePipeline('${id||''}')">Guardar</button>`);
 }
@@ -1649,7 +1649,7 @@ function openStageModal(id){
   const s=id? p.stages.find(x=>x.id===id):null;
   openModal(s?'Editar etapa':'Nueva etapa',
     `<div class="form-grid">
-      <div class="field full"><label>Nombre de la etapa *</label><input id="s_name" value="${s?esc(s.name):''}" placeholder="Ej: Propuesta enviada"></div>
+      <div class="field full"><label>Nombre de la etapa *</label><input id="s_name" value="${s?esc(s.name):''}" placeholder="Nombre de la etapa"></div>
       <div class="field"><label>Probabilidad de cierre (%)</label><input id="s_prob" type="number" min="0" max="100" value="${s?s.probability:25}"></div>
       <div class="field"><label>Color</label><input id="s_color" type="color" class="color-input" value="${s?s.color:'#FF7A59'}"></div>
     </div>`,
@@ -1927,12 +1927,6 @@ function toggleUserMenu(e){
   document.getElementById('userDropdown').classList.toggle('open');
 }
 document.addEventListener('click', ()=>document.getElementById('userDropdown')?.classList.remove('open'));
-function fillLogin(email, pass){
-  document.getElementById('loginEmail').value = email;
-  document.getElementById('loginPass').value = pass;
-  document.getElementById('loginError').style.display = 'none';
-  document.getElementById('loginPass').focus();
-}
 async function doLogin(){
   const email=document.getElementById('loginEmail').value.trim();
   const password=document.getElementById('loginPass').value;
@@ -2013,7 +2007,7 @@ function openUserModal(id){
   const u=id?(state.users||[]).find(x=>x.id===id):null;
   openModal(u?'Editar usuario':'Nuevo usuario',
     `<div class="form-grid">
-      <div class="field full"><label>Nombre completo *</label><input id="u_name" value="${u?esc(u.name):''}" placeholder="Ej: Carlos Rojas"></div>
+      <div class="field full"><label>Nombre completo *</label><input id="u_name" value="${u?esc(u.name):''}" placeholder="Nombre completo"></div>
       <div class="field"><label>Email *</label><input id="u_email" type="email" value="${u?esc(u.email):''}" placeholder="nombre@empresa.cl" ${u?'disabled':''}></div>
       <div class="field"><label>Rol</label><select id="u_role">${['empleado','gerencia','admin'].map(r=>`<option value="${r}" ${u?.role===r?'selected':''}>${r==='admin'?'Administrador':r==='gerencia'?'Gerencia':'Empleado'}</option>`).join('')}</select></div>
       <div class="field"><label>${u?'Nueva contraseña (vacío = sin cambios)':'Contraseña * (mín. 6)'}</label><input id="u_pass" type="password" placeholder="••••••••"></div>
