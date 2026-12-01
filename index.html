@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="theme-color" content="#FF7A59">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HubCRM Portátil — Gestión de Proyectos estilo HubSpot</title>
+<style>
+:root{
+  --orange:#FF7A59; --orange-dark:#E66A4E; --orange-light:#FFF1EC;
+  --navy:#33475B; --navy-dark:#2E3E50; --muted:#7C8B9A; --muted2:#CBD6E2;
+  --bg:#F5F8FA; --card:#FFFFFF; --border:#EAF0F6; --border2:#DDE6ED;
+  --green:#00BDA5; --green-bg:#E6F7F4; --red:#F2545B; --red-bg:#FDECEC;
+  --yellow:#FFC107; --yellow-bg:#FFF8E1; --blue:#0091AE; --blue-bg:#E6F4F8;
+  --purple:#7C3AED; --purple-bg:#F3EFFF;
+  --shadow:0 1px 3px rgba(51,71,91,.08),0 1px 2px rgba(51,71,91,.06);
+  --shadow-lg:0 10px 30px rgba(51,71,91,.15);
+  --radius:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--navy);font-size:14px;line-height:1.5}
+a{color:var(--blue);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#CBD6E2;border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* Layout */
+.app{display:flex;min-height:100vh}
+.sidebar{width:248px;background:#fff;border-right:1px solid var(--border);position:fixed;top:0;left:0;bottom:0;z-index:50;display:flex;flex-direction:column;transition:transform .25s}
+.sidebar.hidden{transform:translateX(-100%)}
+.logo{display:flex;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--border)}
+.logo-mark{width:36px;height:36px;background:linear-gradient(135deg,#FF7A59,#FF9A7A);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;flex-shrink:0}
+.logo-text{font-size:18px;font-weight:700;color:var(--navy)}
+.logo-text span{color:var(--orange)}
+.logo-sub{font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;padding:12px 10px}
+.nav-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;padding:14px 12px 6px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:6px;color:var(--navy);font-weight:500;cursor:pointer;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;font-size:14px;transition:.15s}
+.nav-item:hover{background:var(--bg)}
+.nav-item.active{background:var(--orange-light);color:var(--orange-dark);font-weight:600}
+.nav-item .ico{width:20px;height:20px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.nav-item .badge{margin-left:auto;background:var(--orange);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px}
+.sidebar-footer{padding:14px;border-top:1px solid var(--border)}
+.storage-info{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted)}
+.storage-info strong{color:var(--navy)}
+
+.main{flex:1;margin-left:248px;min-width:0}
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:40}
+.hamburger{display:none;background:none;border:1px solid var(--border2);border-radius:6px;padding:7px 10px;font-size:16px}
+.search-box{flex:1;max-width:480px;position:relative}
+.search-box input{width:100%;padding:9px 14px 9px 38px;border:1px solid var(--border2);border-radius:6px;background:var(--bg);outline:none}
+.search-box input:focus{border-color:var(--orange);background:#fff}
+.search-box .s-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:6px;font-weight:600;font-size:13px;border:1px solid transparent;transition:.15s;white-space:nowrap}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-primary:hover{background:var(--orange-dark)}
+.btn-secondary{background:#fff;border-color:var(--border2);color:var(--navy)}
+.btn-secondary:hover{background:var(--bg)}
+.btn-ghost{background:none;color:var(--muted);border:none;padding:7px 10px}
+.btn-ghost:hover{background:var(--bg);color:var(--navy)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-sm{padding:6px 11px;font-size:12px}
+.btn-green{background:var(--green);color:#fff}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#33475B,#5A7A96);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.avatar.orange{background:linear-gradient(135deg,#FF7A59,#FF9A7A)}
+.avatar.green{background:linear-gradient(135deg,#00BDA5,#4DD0C4)}
+.avatar.blue{background:linear-gradient(135deg,#0091AE,#4DB8CC)}
+.avatar.purple{background:linear-gradient(135deg,#7C3AED,#A78BFA)}
+
+.content{padding:24px;max-width:1440px;margin:0 auto}
+.view{display:none}
+.view.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-title{font-size:24px;font-weight:700}
+.page-sub{color:var(--muted);margin-top:2px;font-size:13px}
+
+/* Cards & KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.kpi-top{display:flex;justify-content:space-between;align-items:flex-start}
+.kpi-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi-value{font-size:28px;font-weight:800;margin:6px 0 4px}
+.kpi-sub{font-size:12px;color:var(--muted)}
+.trend{font-size:12px;font-weight:700;padding:3px 8px;border-radius:12px}
+.trend.up{background:var(--green-bg);color:#007A6E}
+.trend.down{background:var(--red-bg);color:var(--red)}
+.trend.flat{background:var(--bg);color:var(--muted)}
+.kpi-icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+
+.grid-2{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.grid-2b{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border)}
+.card-title{font-weight:700;font-size:15px}
+.card-body{padding:18px}
+.card-body.flush{padding:0}
+
+/* Bars */
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.bar-label{width:130px;font-size:13px;font-weight:500;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:22px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding:0 8px;color:#fff;font-size:11px;font-weight:700;min-width:0;white-space:nowrap}
+.bar-meta{width:110px;text-align:right;font-size:12px;color:var(--muted);flex-shrink:0}
+
+/* Month chart */
+.month-chart{display:flex;align-items:flex-end;gap:8px;height:160px;padding-top:10px}
+.month-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.month-bar{width:100%;max-width:44px;border-radius:5px 5px 0 0;position:relative;min-height:4px}
+.month-bar:hover{opacity:.85}
+.month-bar .tip{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;white-space:nowrap;display:none}
+.month-bar:hover .tip{display:block}
+.month-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase}
+
+/* Lists */
+.list-item{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)}
+.list-item:last-child{border-bottom:none}
+.list-item:hover{background:#FAFCFD}
+.list-main{flex:1;min-width:0}
+.list-title{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;white-space:nowrap}
+.pill.green{background:var(--green-bg);color:#007A6E}
+.pill.red{background:var(--red-bg);color:var(--red)}
+.pill.yellow{background:var(--yellow-bg);color:#8A6D00}
+.pill.blue{background:var(--blue-bg);color:var(--blue)}
+.pill.gray{background:var(--bg);color:var(--muted)}
+.pill.orange{background:var(--orange-light);color:var(--orange-dark)}
+.pill.purple{background:var(--purple-bg);color:var(--purple)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;padding:12px 16px;border-bottom:1px solid var(--border);background:#FAFCFD;white-space:nowrap}
+td{padding:13px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#FAFCFD}
+.cell-main{display:flex;align-items:center;gap:10px}
+.cell-name{font-weight:600}
+.cell-sub{font-size:12px;color:var(--muted)}
+.icon-btn{background:none;border:none;padding:6px;border-radius:5px;color:var(--muted);font-size:15px}
+.icon-btn:hover{background:var(--bg);color:var(--navy)}
+.icon-btn.danger:hover{background:var(--red-bg);color:var(--red)}
+
+/* Toolbar */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.toolbar .spacer{flex:1}
+.input,select.input,textarea.input{padding:9px 12px;border:1px solid var(--border2);border-radius:6px;background:#fff;outline:none;min-width:0}
+.input:focus{border-color:var(--orange)}
+.input::placeholder{color:#A8B8C8}
+
+/* Kanban */
+.kanban-wrap{display:flex;gap:14px;overflow-x:auto;padding-bottom:14px;align-items:flex-start}
+.kanban-col{background:#EDF2F7;border-radius:8px;min-width:272px;max-width:272px;flex-shrink:0;display:flex;flex-direction:column;max-height:calc(100vh - 260px)}
+.kanban-col-head{padding:12px 14px;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:8px}
+.kanban-col-head .stage-name{font-weight:700;font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kanban-col-meta{padding:8px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);background:rgba(255,255,255,.6)}
+.kanban-cards{padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;min-height:80px}
+.kanban-cards.drag-over{background:var(--orange-light);border-radius:0 0 8px 8px}
+.deal-card{background:#fff;border:1px solid var(--border);border-radius:7px;padding:12px;box-shadow:var(--shadow);cursor:grab;transition:.15s}
+.deal-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.deal-card:active{cursor:grabbing}
+.deal-card.dragging{opacity:.5}
+.deal-title{font-weight:700;font-size:13px;margin-bottom:4px}
+.deal-company{font-size:12px;color:var(--muted);margin-bottom:8px}
+.deal-amount{font-weight:800;font-size:15px;color:var(--navy)}
+.deal-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.deal-date{font-size:11px;color:var(--muted)}
+.mini-avatar{width:24px;height:24px;border-radius:50%;font-size:10px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.prob-bar{height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:8px}
+.prob-fill{height:100%;background:var(--green);border-radius:3px}
+.empty-col{text-align:center;color:var(--muted);font-size:12px;padding:18px 10px;border:1px dashed var(--border2);border-radius:6px;background:rgba(255,255,255,.5)}
+
+/* Company grid */
+.company-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.company-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.company-card:hover{box-shadow:var(--shadow-lg)}
+.company-head{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.company-logo{width:46px;height:46px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;flex-shrink:0}
+.company-stats{display:flex;gap:16px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.company-stat{flex:1}
+.company-stat .v{font-weight:800;font-size:15px}
+.company-stat .l{font-size:11px;color:var(--muted)}
+
+/* Tasks */
+.task-item{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.task-item:last-child{border-bottom:none}
+.task-check{width:22px;height:22px;border:2px solid var(--border2);border-radius:50%;background:#fff;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:1px;font-size:13px;color:#fff}
+.task-check.done{background:var(--green);border-color:var(--green)}
+.task-item.done .task-title{text-decoration:line-through;color:var(--muted)}
+.task-title{font-weight:600}
+.task-meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:12px;flex-wrap:wrap}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(51,71,91,.55);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:10px;width:100%;max-width:560px;box-shadow:var(--shadow-lg);animation:slideUp .2s ease;margin:auto}
+.modal.wide{max-width:720px}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:17px;font-weight:700}
+.modal-close{background:none;border:none;font-size:22px;color:var(--muted);line-height:1;padding:4px}
+.modal-close:hover{color:var(--navy)}
+.modal-body{padding:22px}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--border);background:#FAFCFD;border-radius:0 0 10px 10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:700;color:var(--navy)}
+.field .hint{font-size:11px;color:var(--muted);font-weight:400}
+.field input,.field select,.field textarea{padding:9px 12px;border:1px solid var(--border2);border-radius:6px;outline:none;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--orange)}
+
+/* Toast */
+.toasts{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:10px}
+.toast{background:var(--navy);color:#fff;padding:13px 18px;border-radius:8px;box-shadow:var(--shadow-lg);font-weight:600;font-size:13px;display:flex;align-items:center;gap:10px;animation:slideUp .2s ease;max-width:360px}
+.toast.success{background:#007A6E}
+.toast.error{background:var(--red)}
+
+/* Config */
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stage-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid var(--border);border-radius:7px;margin-bottom:8px;background:#fff}
+.stage-row .s-name{font-weight:600;flex:1}
+.stage-row .s-prob{font-size:12px;color:var(--muted);width:70px;text-align:center}
+.color-input{width:34px;height:34px;border:1px solid var(--border2);border-radius:6px;padding:2px;cursor:pointer;background:#fff}
+.pipeline-card{border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:14px;background:#fff}
+.pipeline-card.active-p{border-color:var(--orange);background:var(--orange-light)}
+.progress{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:var(--orange);border-radius:4px}
+
+/* Detail */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.detail-box{background:var(--bg);border-radius:8px;padding:14px}
+.detail-box .l{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.detail-box .v{font-weight:700;margin-top:3px}
+.timeline{border-left:2px solid var(--border);margin-left:8px;padding-left:18px}
+.timeline-item{position:relative;padding-bottom:16px}
+.timeline-item::before{content:"";position:absolute;left:-24px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--orange);border:2px solid #fff}
+.timeline-item .t-date{font-size:11px;color:var(--muted)}
+.timeline-item .t-text{font-size:13px;font-weight:500}
+
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
+.empty-state .big{font-size:44px;margin-bottom:10px}
+.empty-state h3{color:var(--navy);margin-bottom:6px}
+
+.funnel{display:flex;flex-direction:column;gap:8px}
+.funnel-row{display:flex;align-items:center;gap:12px}
+.funnel-bar{height:34px;border-radius:6px;display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:700;font-size:12px;min-width:60px;transition:.2s}
+.funnel-bar:hover{filter:brightness(1.1)}
+
+.hidden{display:none!important}
+.mt8{margin-top:8px}.mt16{margin-top:16px}.mb16{margin-bottom:16px}
+.flex{display:flex;align-items:center;gap:10px}
+.wrap{flex-wrap:wrap}
+.small{font-size:12px;color:var(--muted)}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.overlay-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:45;display:none}
+.overlay-bg.show{display:block}
+
+@media(max-width:1100px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.grid-2b,.config-grid{grid-template-columns:1fr}
+}
+@media(max-width:820px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:none;box-shadow:var(--shadow-lg)}
+  .main{margin-left:0}
+  .hamburger{display:block}
+  .form-grid,.detail-grid{grid-template-columns:1fr}
+  .content{padding:16px}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .search-box{display:none}
+}
+
+/* Login */
+.login-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#33475B 0%,#2E3E50 100%);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+.login-overlay.show{display:flex}
+.login-card{background:#fff;border-radius:14px;padding:36px 32px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.login-sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+.login-card .field{margin-bottom:14px}
+.login-error{background:var(--red-bg);color:var(--red);border-radius:6px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:14px;display:none}
+.login-demo{background:var(--bg);border:1px dashed var(--border2);border-radius:8px;padding:12px;font-size:12px;color:var(--muted);margin-top:16px;line-height:1.7}
+.login-demo code{background:#fff;border:1px solid var(--border2);border-radius:4px;padding:1px 6px;font-size:11px;color:var(--navy)}
+.login-optimizer-link{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0 0 14px;padding:10px 12px;border:1px solid #C8D8D2;border-radius:7px;background:#F3F8F5;color:#176653;font-weight:700;text-decoration:none;transition:background .15s,border-color .15s}.login-optimizer-link:hover{background:#E6F3EE;border-color:#91B8AA}
+
+.user-menu{position:relative}
+.user-chip{display:flex;align-items:center;gap:9px;background:none;border:1px solid var(--border2);border-radius:8px;padding:5px 10px 5px 5px;cursor:pointer}
+.user-chip:hover{background:var(--bg)}
+.user-chip .u-name{font-weight:600;font-size:13px;line-height:1.2;text-align:left}
+.user-chip .u-role{font-size:11px;color:var(--muted);line-height:1.2;text-align:left}
+.user-dropdown{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-lg);min-width:210px;padding:6px;display:none;z-index:60}
+.user-dropdown.open{display:block}
+.user-dropdown button{display:flex;width:100%;align-items:center;gap:9px;background:none;border:none;padding:9px 11px;border-radius:6px;font-size:13px;font-weight:500;color:var(--navy);cursor:pointer;text-align:left}
+.user-dropdown button:hover{background:var(--bg)}
+.role-pill{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:2px 8px;border-radius:10px}
+.role-admin{background:var(--orange-light);color:var(--orange-dark)}
+.role-gerencia{background:var(--purple-bg);color:var(--purple)}
+.role-empleado{background:var(--blue-bg);color:var(--blue)}
+
+/* Notificaciones */
+.notif-menu{position:relative}
+.notif-btn{position:relative;background:none;border:1px solid var(--border2);border-radius:8px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
+.notif-btn:hover{background:var(--bg)}
+.notif-badge{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 4px;border:2px solid #fff}
+.notif-badge.show{display:flex}
+.notif-panel{position:absolute;right:0;top:calc(100% + 8px);width:360px;max-width:90vw;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);z-index:70;display:none;overflow:hidden}
+.notif-panel.open{display:block}
+.notif-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border)}
+.notif-head strong{font-size:13px}
+.notif-head button{background:none;border:none;color:var(--blue);font-size:12px;font-weight:600;cursor:pointer;padding:2px 4px}
+.notif-list{max-height:400px;overflow-y:auto}
+.notif-item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);cursor:pointer;background:#fff}
+.notif-item:hover{background:var(--bg)}
+.notif-item.unread{background:#F5F9FF;border-left:3px solid var(--blue)}
+.notif-item.unread:hover{background:#EAF3FF}
+.notif-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.notif-ico.task{background:var(--blue-bg)}
+.notif-ico.overdue{background:var(--red-bg)}
+.notif-ico.due{background:var(--orange-light)}
+.notif-ico.deal{background:#E7F7EF}
+.notif-ico.system{background:var(--bg)}
+.notif-body{flex:1;min-width:0}
+.notif-title{font-size:12.5px;font-weight:700;color:var(--navy);line-height:1.3}
+.notif-msg{font-size:12px;color:var(--muted);line-height:1.4;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notif-time{font-size:10.5px;color:var(--muted);margin-top:3px}
+.notif-empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="overlay-bg" id="overlayBg" onclick="toggleSidebar(false)"></div>
+
+
+<!-- LOGIN -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo"><div class="logo-mark" style="width:44px;height:44px;font-size:22px">H</div><div><div style="font-size:22px;font-weight:800">Hub<span style="color:var(--orange)">CRM</span></div><div class="small">Gestión de Proyectos · SQL</div></div></div>
+    <p class="login-sub">Inicia sesión para acceder al sistema. Todos los empleados y gerencia comparten la misma información.</p>
+    <div class="login-error" id="loginError"></div>
+    <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="tu@email.cl" autocomplete="username"></div>
+    <div class="field"><label>Contraseña</label><input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="doLogin()">🔐 Ingresar</button>
+    <a class="login-optimizer-link" href="./optimizador/index.html">🪚 Ingresar al optimizador</a>
+    <div style="background:#E7F7EF;border-radius:8px;padding:10px 12px;font-size:12px;color:#0B6B3A;margin-bottom:14px;line-height:1.5">
+      ✅ <strong>Versión portátil:</strong> abrir y usar, sin instalar nada. Los datos se guardan en este navegador.
+    </div>
+    <div class="login-demo"><strong>🔑 Accesos demo (cámbialos después):</strong><br>
+    <a href="#" onclick="fillLogin('admin@hubcrm.cl','admin123');return false">Admin: <code>admin@hubcrm.cl</code> / <code>admin123</code></a><br>
+    <a href="#" onclick="fillLogin('gerente@hubcrm.cl','gerente123');return false">Gerencia: <code>gerente@hubcrm.cl</code> / <code>gerente123</code></a><br>
+    <a href="#" onclick="fillLogin('carlos@hubcrm.cl','empleado123');return false">Empleado: <code>carlos@hubcrm.cl</code> / <code>empleado123</code></a>
+    <div style="margin-top:8px;color:var(--navy)">👆 Haz clic en un acceso para rellenarlo automáticamente</div></div>
+  </div>
+</div>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="logo-mark">H</div>
+      <div>
+        <div class="logo-text">Hub<span>CRM</span></div>
+        <div class="logo-sub">Gestión de Proyectos · SQL</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Principal</div>
+      <button class="nav-item active" data-view="dashboard" onclick="showView('dashboard',this)"><span class="ico">📊</span> Dashboard</button>
+      <button class="nav-item" data-view="mywork" onclick="showView('mywork',this)"><span class="ico">🎯</span> Mi trabajo <span class="badge" id="navMyCount" style="background:var(--red)">0</span></button>
+      <button class="nav-item" data-view="kanban" onclick="showView('kanban',this)"><span class="ico">🗂️</span> Pipeline <span class="badge" id="navDealCount">0</span></button>
+      <button class="nav-item" data-view="tasks" onclick="showView('tasks',this)"><span class="ico">✅</span> Tareas <span class="badge" id="navTaskCount" style="background:#0091AE">0</span></button>
+      <div class="nav-label">CRM</div>
+      <button class="nav-item" data-view="contacts" onclick="showView('contacts',this)"><span class="ico">👥</span> Contactos</button>
+      <button class="nav-item" data-view="companies" onclick="showView('companies',this)"><span class="ico">🏢</span> Empresas</button>
+      <div class="nav-label">Análisis</div>
+      <button class="nav-item" data-view="reports" onclick="showView('reports',this)"><span class="ico">📈</span> Reportes</button>
+      <button class="nav-item" data-view="users" onclick="showView('users',this)"><span class="ico">🔐</span> Usuarios</button>
+      <button class="nav-item" data-view="config" onclick="showView('config',this)"><span class="ico">⚙️</span> Configuración</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="storage-info">
+        <strong>💾 Datos locales</strong><br>
+        <span id="storageInfo">Guardado en tu navegador</span><br>
+        <button class="btn btn-secondary btn-sm mt8" onclick="exportJSON()" style="width:100%;justify-content:center">⬇ Exportar respaldo</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" onclick="toggleSidebar(true)">☰</button>
+      <div class="search-box">
+        <span class="s-ico">🔍</span>
+        <input id="globalSearch" placeholder="Buscar proyectos, contactos, empresas…" oninput="onGlobalSearch(this.value)">
+      </div>
+      <div class="top-actions">
+        <div class="notif-menu">
+          <button class="notif-btn" onclick="toggleNotifPanel(event)" title="Notificaciones">
+            🔔<span class="notif-badge" id="notifBadge">0</span>
+          </button>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-head"><strong>Notificaciones</strong><button onclick="markAllRead()">Marcar todas leídas</button></div>
+            <div class="notif-list" id="notifList"><div class="notif-empty">Sin notificaciones</div></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="openDealModal()">＋ Nuevo proyecto</button>
+        <div class="user-menu">
+          <button class="user-chip" onclick="toggleUserMenu(event)">
+            <span class="avatar orange" id="topAvatar">?</span>
+            <span><div class="u-name" id="topUserName">Cargando…</div><div class="u-role" id="topUserRole"></div></span>
+            <span style="color:var(--muted)">▾</span>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <button onclick="openChangePassword()">🔑 Cambiar mi contraseña</button>
+            <button onclick="showViewById('users')">👥 Gestionar usuarios</button>
+            <button onclick="doLogout()" style="color:var(--red)">🚪 Cerrar sesión</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ============ DASHBOARD ============ -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-head">
+          <div>
+            <div class="page-title" id="dashWelcome">Hola, Equipo 👋</div>
+            <div class="page-sub" id="dashDate"></div>
+          </div>
+          <div class="flex wrap">
+            <select class="input" id="dashPipelineFilter" onchange="renderDashboard()"></select>
+            <button class="btn btn-secondary" onclick="showViewById('kanban')">Ver pipeline →</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Pipeline por etapa</span><span class="small" id="pipeTotalLabel"></span></div>
+            <div class="card-body" id="pipelineBars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Actividad reciente</span></div>
+            <div class="card-body flush" id="recentActivity" style="max-height:320px;overflow-y:auto"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Proyectos ganados por mes</span><span class="pill green" id="wonTotalPill"></span></div>
+            <div class="card-body"><div class="month-chart" id="monthChart"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Próximas tareas</span><button class="btn btn-ghost btn-sm" onclick="showViewById('tasks')">Ver todas →</button></div>
+            <div class="card-body flush" id="upcomingTasks" style="max-height:300px;overflow-y:auto"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Proyectos recientes</span><button class="btn btn-ghost btn-sm" onclick="showViewById('kanban')">Abrir pipeline →</button></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Proyecto</th><th>Empresa</th><th>Etapa</th><th>Monto</th><th>Cierre</th><th>Estado</th></tr></thead>
+            <tbody id="recentDealsBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ============ KANBAN ============ -->
+      <section class="view" id="view-kanban">
+        <div class="page-head">
+          <div>
+            <div class="page-title">Pipeline de Proyectos</div>
+            <div class="page-sub">Arrastra las tarjetas entre etapas para hacer avanzar el proyecto. Las etapas son 100% configurables.</div>
+          </div>
+          <div class="flex wrap">
+            <select class="input" id="kanbanPipelineSelect" onchange="renderKanban()"></select>
+            <button class="btn btn-secondary" onclick="showViewById('config')">⚙ Configurar etapas</button>
+            <button class="btn btn-primary" onclick="openDealModal()">＋ Nuevo proyecto</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <input class="input" id="kanbanSearch" placeholder="🔍 Buscar proyecto…" oninput="renderKanban()" style="min-width:220px">
+          <select class="input" id="kanbanOwnerFilter" onchange="renderKanban()"><option value="">Todos los responsables</option></select>
+          <select class="input" id="kanbanStatusFilter" onchange="renderKanban()">
+            <option value="open">Abiertos</option><option value="">Todos</option><option value="won">Ganados</option><option value="lost">Perdidos</option>
+          </select>
+          <div class="spacer"></div>
+          <span class="small" id="kanbanSummary"></span>
+        </div>
+        <div class="kanban-wrap" id="kanbanBoard"></div>
+      </section>
+
+      <!-- ============ CONTACTOS ============ -->
+      <section class="view" id="view-contacts">
+        <div class="page-head">
+          <div><div class="page-title">Contactos</div><div class="page-sub" id="contactsSub"></div></div>
+          <button class="btn btn-primary" onclick="openContactModal()">＋ Nuevo contacto</button>
+        </div>
+        <div class="toolbar">
+          <input class="input" id="contactSearch" placeholder="🔍 Buscar por nombre, email, teléfono…" oninput="renderContacts()" style="min-width:240px">
+          <select class="input" id="contactCompanyFilter" onchange="renderContacts()"><option value="">Todas las empresas</option></select>
+          <div class="spacer"></div>
+          <button class="btn btn-secondary btn-sm" onclick="exportContactsCSV()">⬇ Exportar CSV</button>
+        </div>
+        <div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Contacto</th><th>Empresa</th><th>Cargo</th><th>Teléfono</th><th>Estado</th><th>Última actividad</th><th></th></tr></thead>
+          <tbody id="contactsBody"></tbody>
+        </table></div></div>
+      </section>
+
+      <!-- ============ EMPRESAS ============ -->
+      <section class="view" id="view-companies">
+        <div class="page-head">
+          <div><div class="page-title">Empresas</div><div class="page-sub" id="companiesSub"></div></div>
+          <button class="btn btn-primary" onclick="openCompanyModal()">＋ Nueva empresa</button>
+        </div>
+        <div class="toolbar">
+          <input class="input" id="companySearch" placeholder="🔍 Buscar empresa, rubro, ciudad…" oninput="renderCompanies()" style="min-width:260px">
+          <select class="input" id="companyIndustryFilter" onchange="renderCompanies()"><option value="">Todos los rubros</option></select>
+        </div>
+        <div class="company-grid" id="companiesGrid"></div>
+      </section>
+
+      <!-- ============ TAREAS ============ -->
+
+      <!-- ============ MI TRABAJO ============ -->
+      <section class="view" id="view-mywork">
+        <div class="page-head">
+          <div><div class="page-title">Mi trabajo</div><div class="page-sub" id="myWorkSub">Tus tareas pendientes asignadas</div></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-secondary" onclick="openTaskModal()">＋ Nueva tarea</button>
+            <button class="btn btn-primary" onclick="showViewById('tasks')">Ver todas las tareas</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="myWorkKpis"></div>
+        <div id="myWorkContent"></div>
+      </section>
+
+      <section class="view" id="view-tasks">
+        <div class="page-head">
+          <div><div class="page-title">Tareas</div><div class="page-sub">Seguimiento y próximos pasos de cada proyecto</div></div>
+          <button class="btn btn-primary" onclick="openTaskModal()">＋ Nueva tarea</button>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-secondary btn-sm task-filter active-filter" data-f="all" onclick="setTaskFilter('all',this)">Todas</button>
+          <button class="btn btn-secondary btn-sm task-filter" data-f="todo" onclick="setTaskFilter('todo',this)">Pendientes</button>
+          <button class="btn btn-secondary btn-sm task-filter" data-f="overdue" onclick="setTaskFilter('overdue',this)">Vencidas</button>
+          <button class="btn btn-secondary btn-sm task-filter" data-f="done" onclick="setTaskFilter('done',this)">Completadas</button>
+          <button class="btn btn-secondary btn-sm" id="btnMineTasks" onclick="toggleMineFilter()">👤 Solo mis tareas</button>
+          <select id="taskAssigneeFilter" onchange="taskAssigneeSel=this.value;renderTasks()" style="padding:6px 10px;border:1px solid var(--border2);border-radius:6px;font-size:12.5px">
+            <option value="">Todos los empleados</option>
+          </select>
+          <div class="spacer"></div>
+          <span class="small" id="tasksSummary"></span>
+        </div>
+        <div class="card"><div id="tasksList"></div></div>
+      </section>
+
+      <!-- ============ REPORTES ============ -->
+      <section class="view" id="view-reports">
+        <div class="page-head">
+          <div><div class="page-title">Reportes</div><div class="page-sub">Resumen de rendimiento del pipeline</div></div>
+          <div class="flex wrap">
+            <button class="btn btn-secondary" onclick="exportDealsCSV()">⬇ Proyectos CSV</button>
+            <button class="btn btn-secondary" onclick="exportJSON()">⬇ Respaldo JSON</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="reportKpis"></div>
+        <div class="grid-2b">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Embudo de conversión</span></div>
+            <div class="card-body"><div class="funnel" id="funnelChart"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Top empresas por monto</span></div>
+            <div class="card-body" id="topCompanies"></div>
+          </div>
+        </div>
+        <div class="grid-2b">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Por responsable</span></div>
+            <div class="card-body" id="byOwner"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Por prioridad</span></div>
+            <div class="card-body" id="byPriority"></div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ============ USUARIOS ============ -->
+      <section class="view" id="view-users">
+        <div class="page-head">
+          <div><div class="page-title">Usuarios y acceso</div><div class="page-sub">Empleados y gerencia comparten la misma información. Cada proyecto y tarea tiene un responsable.</div></div>
+          <button class="btn btn-primary" onclick="openUserModal()">＋ Nuevo usuario</button>
+        </div>
+        <div class="kpi-grid" id="usersKpis"></div>
+        <div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Usuario</th><th>Email</th><th>Rol</th><th>Proyectos a cargo</th><th>Tareas a cargo</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table></div>
+        <div class="card mt16"><div class="card-head"><span class="card-title">Roles</span></div><div class="card-body small" style="line-height:1.8">
+          <p><span class="role-pill role-admin">Admin</span> Acceso total: gestiona usuarios, pipelines y todos los datos.</p>
+          <p><span class="role-pill role-gerencia">Gerencia</span> Ve todo el CRM, reportes y gestiona usuarios. Ideal para jefaturas.</p>
+          <p><span class="role-pill role-empleado">Empleado</span> Ve el pipeline y sus proyectos/tareas asignadas. Crea y edita proyectos y tareas.</p>
+          <p class="mt8">💡 Todos ven la información en conjunto. El responsable de cada proyecto/tarea se asigna al crear o editar (menú desplegable de usuarios).</p>
+        </div></div>
+      </section>
+
+      <!-- ============ CONFIG ============ -->
+      <section class="view" id="view-config">
+        <div class="page-head">
+          <div><div class="page-title">Configuración</div><div class="page-sub">Configura pipelines y etapas para que tus proyectos avancen a tu manera</div></div>
+        </div>
+        <div class="config-grid">
+          <div>
+            <div class="flex" style="justify-content:space-between;margin-bottom:12px">
+              <strong style="font-size:15px">Pipelines</strong>
+              <button class="btn btn-primary btn-sm" onclick="openPipelineModal()">＋ Nuevo pipeline</button>
+            </div>
+            <div id="pipelinesList"></div>
+
+            <div class="card mt16">
+              <div class="card-head"><span class="card-title">Etapas del pipeline seleccionado</span></div>
+              <div class="card-body">
+                <div id="stagesList"></div>
+                <button class="btn btn-secondary btn-sm mt8" onclick="openStageModal()">＋ Agregar etapa</button>
+                <p class="small mt8">💡 Usa ↑ ↓ para reordenar. La probabilidad indica el % de cierre estimado de esa etapa.</p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-head"><span class="card-title">Datos y respaldo</span></div>
+              <div class="card-body">
+                <p class="small mb16">Tus datos se guardan automáticamente en este navegador (localStorage). Exporta respaldos regularmente.</p>
+                <div class="flex wrap">
+                  <button class="btn btn-secondary btn-sm" onclick="exportJSON()">⬇ Exportar JSON</button>
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer">⬆ Importar JSON<input type="file" accept=".json" class="hidden" onchange="importJSON(this)"></label>
+                  <button class="btn btn-secondary btn-sm" onclick="exportDealsCSV()">⬇ Proyectos CSV</button>
+                  <button class="btn btn-secondary btn-sm" onclick="exportContactsCSV()">⬇ Contactos CSV</button>
+                </div>
+                <div class="divider"></div>
+                <p class="small mb16"><strong>Zona de peligro:</strong> restablecer borra todos tus datos y vuelve a los datos demo chilenos.</p>
+                <button class="btn btn-danger btn-sm" onclick="resetDemo()">↺ Restablecer datos demo</button>
+                <button class="btn btn-secondary btn-sm" onclick="clearAll()">🗑 Vaciar todo</button>
+              </div>
+            </div>
+            <div class="card mt16">
+              <div class="card-head"><span class="card-title">Cómo alojarlo gratis</span></div>
+              <div class="card-body small" style="line-height:1.7">
+                <p><strong>Este CRM es un solo archivo HTML</strong> (menos de 200 KB). No necesita servidor ni base de datos.</p>
+                <p class="mt8"><strong>Opciones 100% gratuitas:</strong></p>
+                <p>• <strong>Netlify Drop:</strong> arrastra el archivo en netlify.com/drop<br>
+                • <strong>GitHub Pages:</strong> sube el archivo a un repo y activa Pages<br>
+                • <strong>Vercel / Cloudflare Pages:</strong> deploy en 1 clic<br>
+                • <strong>Tu propio servidor:</strong> copia el archivo a cualquier carpeta web (Apache/Nginx)</p>
+                <p class="mt8">⚠️ Los datos viven en el navegador de cada usuario. Para equipo multiusuario, usa la exportación/importación JSON o migra luego a Supabase (gratis).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox">
+    <div class="modal-head"><span class="modal-title" id="modalTitle"></span><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+window.addEventListener('error', function(ev){
+  try{
+    var d = document.getElementById('__bootErr');
+    if(!d){
+      d = document.createElement('div'); d.id='__bootErr';
+      d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#B42318;color:#fff;padding:10px 14px;font:13px/1.5 system-ui,sans-serif';
+      document.body.appendChild(d);
+    }
+    d.textContent='⚠️ Error en el navegador: ' + (ev.message || ev.error) + (ev.lineno ? ' (línea '+ev.lineno+')' : '');
+  }catch(e){}
+}, true);
+</script>
+<script>
+/* ===== BACKEND LOCAL (sin servidor) — emula la API usando el navegador ===== */
+(function(){
+  'use strict';
+  var K_USERS='hubcrm_users_v2', K_STATE='hubcrm_state_v2', K_NOTIF='hubcrm_notifs_v2', K_TOK='hubcrm_tokens_v2';
+
+  /* ---- Si el navegador bloquea localStorage (file://, modo restringido), usamos memoria ---- */
+  try{ window.localStorage.setItem('__hc_test','1'); window.localStorage.removeItem('__hc_test'); }
+  catch(e0){
+    var _mem0 = {};
+    var fake = {
+      getItem:function(k){ return (k in _mem0) ? _mem0[k] : null; },
+      setItem:function(k,v){ _mem0[k]=String(v); },
+      removeItem:function(k){ delete _mem0[k]; },
+      clear:function(){ _mem0={}; },
+      key:function(i){ var ks=Object.keys(_mem0); return ks[i]||null; }
+    };
+    try{ Object.defineProperty(window,'localStorage',{configurable:true,get:function(){ return fake; }}); }
+    catch(e1){ try{ window.localStorage = fake; }catch(e2){} }
+  }
+  var MEM = {}, STORAGE_OK = true;
+  (function(){ try{ window.localStorage.setItem('__hc_test','1'); window.localStorage.removeItem('__hc_test'); }catch(e){ STORAGE_OK=false; } })();
+  function rawGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ STORAGE_OK=false; return (k in MEM)?MEM[k]:null; } }
+  function rawSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){ STORAGE_OK=false; MEM[k]=v; } }
+  function rawDel(k){ try{ window.localStorage.removeItem(k); }catch(e){ delete MEM[k]; } }
+  function lsGet(k, def){ try{ var v=rawGet(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
+  function lsSet(k,v){ try{ rawSet(k, JSON.stringify(v)); }catch(e){} }
+  function hash(s){ var x=5381,i; s=String(s); for(i=0;i<s.length;i++){ x=((x<<5)+x+s.charCodeAt(i))|0; } return 'h'+Math.abs(x).toString(36); }
+  function nid(p){ return (p||'id')+'_'+Math.random().toString(36).slice(2,10); }
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function addDays(s,n){ var d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+
+  var DEMO_USERS=[
+    {id:'u_admin',  name:'Administrador',   email:'admin@hubcrm.cl',   pass:'admin123',   role:'admin'},
+    {id:'u_ger',    name:'Gerente General', email:'gerente@hubcrm.cl', pass:'gerente123', role:'gerencia'},
+    {id:'u_carlos', name:'Carlos Rojas',    email:'carlos@hubcrm.cl',  pass:'empleado123',role:'empleado'},
+    {id:'u_ana',    name:'Ana Martínez',    email:'ana@hubcrm.cl',     pass:'empleado123',role:'empleado'},
+    {id:'u_maria',  name:'María González',  email:'maria@hubcrm.cl',   pass:'empleado123',role:'empleado'}
+  ];
+  function getUsers(){
+    var u=lsGet(K_USERS,null);
+    if(!u || !u.length){
+      u=DEMO_USERS.map(function(x){ return {id:x.id,name:x.name,email:x.email,password_hash:hash(x.pass),role:x.role,active:1,createdAt:'2026-01-01'}; });
+      lsSet(K_USERS,u);
+    }
+    return u;
+  }
+  function saveUsers(u){ lsSet(K_USERS,u); }
+  function publicUser(u){ return {id:u.id,name:u.name,email:u.email,role:u.role,active:u.active}; }
+
+  function buildSeedState(){
+    var st = (typeof window.seedData==='function') ? window.seedData() : {companies:[],contacts:[],deals:[],tasks:[],pipelines:[],activities:[],users:[]};
+    var us=getUsers();
+    var emp=us.filter(function(x){ return x.role==='empleado'; });
+    var all=us.filter(function(x){ return x.active; });
+    (st.deals||[]).forEach(function(d,i){
+      var u = emp.length? emp[i%emp.length] : all[0];
+      if(u){ d.ownerId=u.id; d.owner=u.name; }
+    });
+    (st.tasks||[]).forEach(function(t,i){
+      var u = emp.length? emp[(i+1)%emp.length] : all[0];
+      if(u){ t.assigneeId=u.id; t.assignee=u.name; }
+    });
+    st.users = us.map(publicUser);
+    return st;
+  }
+  function getState(){
+    var s=lsGet(K_STATE,null);
+    if(!s || !s.pipelines || !s.pipelines.length){ s=buildSeedState(); lsSet(K_STATE,s); }
+    return s;
+  }
+
+  function tokens(){ return lsGet(K_TOK,{}); }
+  function saveTokens(t){ lsSet(K_TOK,t); }
+  function userFromRequest(opts){
+    var tok='';
+    try{
+      var h=(opts&&opts.headers)||{};
+      tok = h.Authorization || h.authorization || '';
+      tok = String(tok).replace('Bearer ','');
+    }catch(e){}
+    if(!tok){ try{ tok=sessionStorage.getItem('hubcrm_token')||''; }catch(e){} }
+    if(!tok) return null;
+    var map=tokens(), uid=map[tok];
+    if(!uid) return null;
+    var u=getUsers().filter(function(x){ return x.id===uid && x.active; })[0];
+    return u||null;
+  }
+
+  function notifs(){ return lsGet(K_NOTIF,[]); }
+  function saveNotifs(n){ lsSet(K_NOTIF,n); }
+  function autoNotifs(uid){
+    var st=getState(), hoy=today(), pronto=addDays(hoy,2), out=[];
+    (st.tasks||[]).forEach(function(t){
+      if(t.assigneeId!==uid || t.status==='done' || !t.dueDate) return;
+      if(t.dueDate<hoy) out.push({id:'auto_overdue_'+t.id,user_id:uid,type:'overdue',title:'Tarea vencida',message:t.title,deal_id:t.dealId,task_id:t.id,is_read:0,created_at:t.dueDate,auto:true});
+      else if(t.dueDate<=pronto) out.push({id:'auto_due_'+t.id,user_id:uid,type:'due',title:'Vence pronto',message:t.title,deal_id:t.dealId,task_id:t.id,is_read:0,created_at:t.dueDate,auto:true});
+    });
+    return out;
+  }
+
+  function res(status,data){
+    return Promise.resolve({ ok:status>=200&&status<300, status:status,
+      json:function(){ return Promise.resolve(data); },
+      text:function(){ return Promise.resolve(JSON.stringify(data)); } });
+  }
+  function parseBody(opts){
+    try{ return JSON.parse((opts&&opts.body)||'{}'); }catch(e){ return {}; }
+  }
+
+  var origFetch = window.fetch;
+
+  window.fetch = function(url, opts){
+    var u=String(url), p=u.split('?')[0], m=((opts&&opts.method)||'GET').toUpperCase(), body=parseBody(opts), me;
+
+    if(p.indexOf('/api/')!==0){
+      if(origFetch) return origFetch.apply(window, arguments);
+      return Promise.reject(new Error('Sin conexión'));
+    }
+
+    if(p==='/api/auth/login' && m==='POST'){
+      var email=String(body.email||'').trim().toLowerCase();
+      var us=getUsers(), uu=us.filter(function(x){ return x.email===email; })[0];
+      if(!uu || uu.password_hash!==hash(body.password||'')) return res(401,{error:'Email o contraseña incorrectos.'});
+      if(!uu.active) return res(403,{error:'Usuario desactivado. Contacta a gerencia.'});
+      var tok='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+      var map=tokens(); map[tok]=uu.id; saveTokens(map);
+      return res(200,{ok:true,token:tok,user:publicUser(uu)});
+    }
+    if(p==='/api/auth/logout' && m==='POST'){
+      var h2=String(((opts&&opts.headers)||{}).Authorization||'').replace('Bearer ','');
+      if(!h2){ try{ h2=sessionStorage.getItem('hubcrm_token')||''; }catch(e){} }
+      var mp=tokens(); delete mp[h2]; saveTokens(mp);
+      return res(200,{ok:true});
+    }
+    if(p==='/api/auth/me'){
+      me=userFromRequest(opts);
+      return me? res(200,{user:publicUser(me)}) : res(401,{error:'No autenticado.'});
+    }
+    if(p==='/api/auth/change-password' && m==='POST'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      if(me.password_hash!==hash(body.current||'')) return res(400,{error:'La contraseña actual no coincide.'});
+      if(String(body.new||'').length<6) return res(400,{error:'La nueva contraseña debe tener al menos 6 caracteres.'});
+      var us2=getUsers();
+      us2.forEach(function(x){ if(x.id===me.id) x.password_hash=hash(body.new); });
+      saveUsers(us2);
+      return res(200,{ok:true});
+    }
+
+    if(p==='/api/state' && m==='GET'){
+      if(!userFromRequest(opts)) return res(401,{error:'No autenticado. Inicia sesión.'});
+      var st=getState(); st.users=getUsers().map(publicUser);
+      return res(200,st);
+    }
+    if(p==='/api/state' && m==='POST'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado. Inicia sesión.'});
+      var nuevo=body||{};
+      delete nuevo.users;
+      lsSet(K_STATE,nuevo);
+      return res(200,{ok:true,message:'Estado guardado'});
+    }
+    if(p==='/api/health'){
+      return res(200,{status:'ok',db:'navegador',time:new Date().toISOString()});
+    }
+
+    if(p==='/api/users' && m==='GET'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      return res(200,getUsers().map(publicUser));
+    }
+    if(p==='/api/users' && m==='POST'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      if(me.role!=='admin' && me.role!=='gerencia') return res(403,{error:'Requiere rol gerencia o administrador.'});
+      var emailN=String(body.email||'').trim().toLowerCase();
+      if(!emailN || !String(body.name||'').trim()) return res(400,{error:'Nombre y email son obligatorios.'});
+      var list=getUsers();
+      if(list.some(function(x){ return x.email===emailN; })) return res(400,{error:'Ya existe un usuario con ese email.'});
+      if(String(body.password||'').length<6) return res(400,{error:'La contraseña debe tener al menos 6 caracteres.'});
+      var nu={id:nid('u'),name:String(body.name).trim(),email:emailN,password_hash:hash(body.password),role:body.role||'empleado',active:1,createdAt:today()};
+      list.push(nu); saveUsers(list);
+      return res(201,{id:nu.id});
+    }
+    if(p.indexOf('/api/users/')===0 && m==='PUT'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      if(me.role!=='admin' && me.role!=='gerencia') return res(403,{error:'Requiere rol gerencia o administrador.'});
+      var uid=p.replace('/api/users/',''), list2=getUsers(), found=false;
+      list2.forEach(function(x){
+        if(x.id!==uid) return;
+        found=true;
+        if(body.name) x.name=String(body.name).trim();
+        if(body.role) x.role=body.role;
+        if(typeof body.active!=='undefined') x.active=body.active?1:0;
+        if(body.password && String(body.password).length>=6) x.password_hash=hash(body.password);
+      });
+      if(!found) return res(404,{error:'Usuario no encontrado.'});
+      saveUsers(list2);
+      return res(200,{ok:true});
+    }
+    if(p.indexOf('/api/users/')===0 && m==='DELETE'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      if(me.role!=='admin' && me.role!=='gerencia') return res(403,{error:'Requiere rol gerencia o administrador.'});
+      var uid2=p.replace('/api/users/','');
+      if(uid2===me.id) return res(400,{error:'No puedes eliminar tu propio usuario.'});
+      saveUsers(getUsers().filter(function(x){ return x.id!==uid2; }));
+      var stx=getState();
+      (stx.deals||[]).forEach(function(d){ if(d.ownerId===uid2){ d.ownerId=null; d.owner='Equipo'; } });
+      (stx.tasks||[]).forEach(function(t){ if(t.assigneeId===uid2){ t.assigneeId=null; t.assignee='Equipo'; } });
+      lsSet(K_STATE,stx);
+      return res(200,{ok:true});
+    }
+
+    if(p==='/api/notifications' && m==='GET'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      var propias=notifs().filter(function(n){ return n.user_id===me.id; });
+      var todas=propias.concat(autoNotifs(me.id));
+      var noLeidas=todas.filter(function(n){ return !n.is_read; }).length;
+      return res(200,{notifications:todas,unread:noLeidas});
+    }
+    if(p==='/api/notifications' && m==='POST'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      if(!body.userId) return res(400,{error:'userId requerido'});
+      var arr=notifs();
+      var nn={id:nid('n'),user_id:body.userId,type:body.type||'task',title:body.title||'Notificación',
+              message:body.message||'',deal_id:body.dealId||null,task_id:body.taskId||null,is_read:0,created_at:new Date().toISOString()};
+      arr.unshift(nn); saveNotifs(arr);
+      return res(201,{id:nn.id});
+    }
+    if(p==='/api/notifications/read' && m==='POST'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      var a2=notifs(); a2.forEach(function(n){ if(n.user_id===me.id) n.is_read=1; }); saveNotifs(a2);
+      return res(200,{ok:true});
+    }
+    var mOne=p.match(/^\/api\/notifications\/([^\/]+)\/read$/);
+    if(mOne && m==='POST'){
+      me=userFromRequest(opts);
+      if(!me) return res(401,{error:'No autenticado.'});
+      var a3=notifs(); a3.forEach(function(n){ if(n.id===mOne[1] && n.user_id===me.id) n.is_read=1; }); saveNotifs(a3);
+      return res(200,{ok:true});
+    }
+
+    return res(404,{error:'Ruta no encontrada: '+p});
+  };
+
+  if(!STORAGE_OK){
+    try{
+      document.addEventListener('DOMContentLoaded', function(){
+        var d=document.createElement('div');
+        d.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#B54708;color:#fff;padding:8px 14px;font:12.5px system-ui,sans-serif;text-align:center';
+        d.textContent='⚠️ Este navegador no permite guardar datos: los cambios se perderán al cerrar la pestaña. Para que se guarden, usa Chrome, Edge o Firefox actualizados.';
+        document.body.appendChild(d);
+      });
+    }catch(e){}
+  }
+
+  window.HUBCRM_LOCAL = {
+    reset:function(){ [K_USERS,K_STATE,K_NOTIF,K_TOK].forEach(function(k){ try{ rawDel(k); }catch(e){} }); },
+    users:getUsers, state:getState, storageOK:function(){ return STORAGE_OK; }
+  };
+})();
+
+</script>
+<script>
+/* ================= ESTADO ================= */
+const DB_KEY = 'hubcrm_v1';
+let state = loadState();
+let taskFilter = 'all';
+let taskOnlyMine = false;
+let taskAssigneeSel = '';
+let selectedPipelineId = state.pipelines[0]?.id || null;
+let configPipelineId = state.pipelines[0]?.id || null;
+let globalQuery = '';
+let currentUser = null;
+/* Token de sesión: funciona aunque el navegador bloquee cookies (iframes, modo incógnito, etc.) */
+let AUTH_TOKEN = null;
+try{ AUTH_TOKEN = sessionStorage.getItem('hubcrm_token'); }catch(e){ /* storage bloqueado: seguimos en memoria */ }
+const _rawFetch = (typeof window.fetch === 'function') ? window.fetch.bind(window) : null;
+window.fetch = function(url, opts){
+  if(!_rawFetch) return Promise.reject(new Error('fetch no disponible'));
+  opts = opts || {};
+  if(AUTH_TOKEN){
+    const h = Object.assign({}, (opts.headers && typeof opts.headers==='object' && !(opts.headers instanceof Headers)) ? opts.headers : {}, {'Authorization':'Bearer '+AUTH_TOKEN});
+    opts.headers = h;
+  }
+  return _rawFetch(url, opts);
+};
+function setToken(t){
+  AUTH_TOKEN = t || null;
+  try{ if(t) sessionStorage.setItem('hubcrm_token', t); else sessionStorage.removeItem('hubcrm_token'); }catch(e){}
+}
+
+let API_ONLINE = false;
+let _saveTimer = null;
+function loadState(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && s.pipelines) return s; }
+  }catch(e){}
+  const s = seedData();
+  localStorage.setItem(DB_KEY, JSON.stringify(s));
+  return s;
+}
+function save(){
+  localStorage.setItem(DB_KEY, JSON.stringify(state));
+  updateStorageInfo();
+  // Sincroniza con la base SQL (si el backend está disponible)
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(syncToSQL, 400);
+}
+async function syncToSQL(){
+  try{
+    const r = await fetch('/api/state', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(state)});
+    if(r.status===401){ showLogin(); return; }
+    if(r.ok){ API_ONLINE = true; updateStorageInfo(); }
+  }catch(e){ /* backend no disponible: sigue en modo local */ }
+}
+async function loadFromSQL(){
+  try{
+    const r = await fetch('/api/state');
+    if(r.status===401){ showLogin(); return; }
+    if(!r.ok) return;
+    const s = await r.json();
+    if(s && s.pipelines && s.pipelines.length){
+      state = s;
+      selectedPipelineId = state.pipelines[0]?.id || null;
+      configPipelineId = state.pipelines[0]?.id || null;
+      API_ONLINE = true;
+      localStorage.setItem(DB_KEY, JSON.stringify(state));
+      renderAll();
+      toast('✅ Datos cargados', 'success');
+    }
+  }catch(e){ /* modo local */ }
+}
+function uid(){ return 'id_' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtCLP(n){ return new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(n)||0); }
+function fmtDate(d){ if(!d) return '—'; const dt = new Date(d+'T00:00:00'); if(isNaN(dt)) return d; return dt.toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'}); }
+function fmtDateTime(d){ if(!d) return '—'; return new Date(d).toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function initials(name){ return (name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+function avatarClass(name){ const c=['orange','green','blue','purple']; let h=0; for(const ch of (name||'')) h+=ch.charCodeAt(0); return c[h%c.length]; }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function addDays(dateStr, days){ const d=new Date(dateStr+'T00:00:00'); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); }
+function companyById(id){ return state.companies.find(c=>c.id===id); }
+function contactById(id){ return state.contacts.find(c=>c.id===id); }
+function pipelineById(id){ return state.pipelines.find(p=>p.id===id); }
+function stageOf(deal){ const p=pipelineById(deal.pipelineId); return p ? p.stages.find(s=>s.id===deal.stageId) : null; }
+function isOverdue(t){ return t.status!=='done' && t.dueDate && t.dueDate < todayStr(); }
+function isDueSoon(t){ if(t.status==='done'||!t.dueDate) return false; const diff=(new Date(t.dueDate)-new Date(todayStr()))/86400000; return diff>=0 && diff<=3; }
+
+/* ================= DATOS DEMO CHILENOS ================= */
+function seedData(){
+  const p1 = uid(), p2 = uid();
+  const s = (name,color,prob)=>({id:uid(),name,color,probability:prob});
+  const stages1 = [ s('Nuevo lead','#7C8B9A',10), s('Contacto inicial','#0091AE',25), s('Propuesta enviada','#FFC107',50), s('Negociación','#FF7A59',75), s('Ganado','#00BDA5',100), s('Perdido','#F2545B',0) ];
+  const stages2 = [ s('Inicio','#7C8B9A',10), s('Planificación','#0091AE',30), s('Ejecución','#FF7A59',60), s('Revisión','#7C3AED',85), s('Entregado','#00BDA5',100) ];
+  const pipelines = [
+    {id:p1,name:'Ventas / Proyectos',stages:stages1},
+    {id:p2,name:'Ejecución de proyectos',stages:stages2}
+  ];
+  const c1=uid(),c2=uid(),c3=uid(),c4=uid(),c5=uid(),c6=uid(),c7=uid(),c8=uid();
+  const companies = [
+    {id:c1,name:'Constructora Andes SpA',rut:'76.123.456-7',industry:'Construcción',city:'Santiago',website:'constructoraandes.cl',email:'contacto@constructoraandes.cl',phone:'+56 2 2345 6789',createdAt:'2026-01-10'},
+    {id:c2,name:'Inmobiliaria Pacífico',rut:'76.987.654-3',industry:'Inmobiliaria',city:'Viña del Mar',website:'inmopacifico.cl',email:'hola@inmopacifico.cl',phone:'+56 32 234 5678',createdAt:'2026-01-15'},
+    {id:c3,name:'Logística Sur Ltda.',rut:'76.555.111-2',industry:'Logística',city:'Concepción',website:'logisticasur.cl',email:'ops@logisticasur.cl',phone:'+56 41 234 5678',createdAt:'2026-02-01'},
+    {id:c4,name:'Retail Central S.A.',rut:'96.111.222-5',industry:'Retail',city:'Santiago',website:'retailcentral.cl',email:'compras@retailcentral.cl',phone:'+56 2 3456 7890',createdAt:'2026-02-05'},
+    {id:c5,name:'Salud Vida Clínica',rut:'76.333.444-6',industry:'Salud',city:'Valparaíso',website:'saludvida.cl',email:'admin@saludvida.cl',phone:'+56 32 345 6789',createdAt:'2026-02-12'},
+    {id:c6,name:'AgroExport Chile',rut:'76.777.888-9',industry:'Agroindustrial',city:'Rancagua',website:'agroexport.cl',email:'export@agroexport.cl',phone:'+56 72 234 5678',createdAt:'2026-03-01'},
+    {id:c7,name:'Municipalidad de Providencia',rut:'69.070.210-9',industry:'Sector público',city:'Santiago',website:'providencia.cl',email:'licitaciones@providencia.cl',phone:'+56 2 684 4000',createdAt:'2026-03-08'},
+    {id:c8,name:'TechNova Soluciones',rut:'76.999.000-1',industry:'Tecnología',city:'Santiago',website:'technova.cl',email:'ventas@technova.cl',phone:'+56 2 4567 8901',createdAt:'2026-03-15'}
+  ];
+  const contacts = [
+    {id:uid(),name:'María González',email:'maria.gonzalez@constructoraandes.cl',phone:'+56 9 8765 4321',companyId:c1,position:'Gerente de Proyectos',status:'Cliente',lastActivity:'2026-10-28',createdAt:'2026-01-10'},
+    {id:uid(),name:'Juan Pérez',email:'juan.perez@inmopacifico.cl',phone:'+56 9 7654 3210',companyId:c2,position:'Director Comercial',status:'Cliente',lastActivity:'2026-11-02',createdAt:'2026-01-15'},
+    {id:uid(),name:'Ana Martínez',email:'ana.martinez@logisticasur.cl',phone:'+56 9 6543 2109',companyId:c3,position:'Jefa de Operaciones',status:'Prospecto',lastActivity:'2026-10-20',createdAt:'2026-02-01'},
+    {id:uid(),name:'Carlos Rojas',email:'carlos.rojas@retailcentral.cl',phone:'+56 9 5432 1098',companyId:c4,position:'Gerente de Compras',status:'Cliente',lastActivity:'2026-11-05',createdAt:'2026-02-05'},
+    {id:uid(),name:'Fernanda Silva',email:'fernanda.silva@saludvida.cl',phone:'+56 9 4321 0987',companyId:c5,position:'Administradora',status:'Prospecto',lastActivity:'2026-10-15',createdAt:'2026-02-12'},
+    {id:uid(),name:'Diego Torres',email:'diego.torres@agroexport.cl',phone:'+56 9 3210 9876',companyId:c6,position:'Gerente de Exportaciones',status:'Cliente',lastActivity:'2026-11-01',createdAt:'2026-03-01'},
+    {id:uid(),name:'Valentina Paredes',email:'valentina.paredes@providencia.cl',phone:'+56 2 684 4123',companyId:c7,position:'Encargada de Licitaciones',status:'Prospecto',lastActivity:'2026-10-30',createdAt:'2026-03-08'},
+    {id:uid(),name:'Martín Herrera',email:'martin.herrera@technova.cl',phone:'+56 9 2109 8765',companyId:c8,position:'CTO',status:'Cliente',lastActivity:'2026-11-08',createdAt:'2026-03-15'}
+  ];
+  const d = (title,companyId,contactId,amount,stageIdx,closeIn,owner,priority,desc,pipelineIdx,status='open')=>{
+    const p = pipelines[pipelineIdx||0];
+    return {id:uid(),title,companyId,contactId,amount,stageId:p.stages[stageIdx].id,pipelineId:p.id,closeDate:addDays(todayStr(),closeIn),owner,priority,description:desc,status,createdAt:addDays(todayStr(),-30),updatedAt:addDays(todayStr(),-2)};
+  };
+  const deals = [
+    d('Remodelación oficina central — Constructora Andes',c1,contacts[0].id,45000000,3,12,'Equipo','Alta','Remodelación integral de oficinas en Santiago Centro. Incluye tabiquería, electricidad y climatización.',0),
+    d('Proyecto residencial Vista al Mar — Etapa 2',c2,contacts[1].id,120000000,2,25,'Equipo','Alta','Desarrollo de 24 departamentos con vista al mar en Viña del Mar.',0),
+    d('Optimización bodega logística Concepción',c3,contacts[2].id,18500000,1,18,'Equipo','Media','Implementación de sistema WMS y reordenamiento de bodega.',0),
+    d('Renovación sucursales Retail Central (x6)',c4,contacts[3].id,78000000,3,8,'Equipo','Alta','Renovación de imagen corporativa en 6 sucursales de la RM.',0),
+    d('Clínica Salud Vida — Ampliación pabellones',c5,contacts[4].id,65000000,0,40,'Equipo','Media','Ampliación de 2 pabellones quirúrgicos y sala de recuperación.',0),
+    d('Planta de proceso AgroExport — Línea 3',c6,contacts[5].id,95000000,2,30,'Equipo','Alta','Nueva línea de proceso y empaque para exportación de fruta.',0),
+    d('Licitación mantención vial Providencia',c7,contacts[6].id,32000000,1,22,'Equipo','Media','Mantención de calles y veredas sector oriente.',0),
+    d('Migración a la nube TechNova',c8,contacts[7].id,24000000,4,-15,'Equipo','Alta','Migración completa de infraestructura a la nube. Proyecto ganado.',0,'won'),
+    d('Oficinas co-work Las Condes',c1,contacts[0].id,38000000,4,-30,'Equipo','Media','Habilitación de oficinas co-work. Proyecto ganado.',0,'won'),
+    d('Bodega central Retail Central',c4,contacts[3].id,15000000,5,-10,'Equipo','Baja','Proyecto no adjudicado en licitación.',0,'lost'),
+    d('Ejecución — Remodelación oficina central',c1,contacts[0].id,45000000,2,15,'Equipo','Alta','Ejecución en terreno de la remodelación.',1),
+    d('Ejecución — Renovación sucursales',c4,contacts[3].id,78000000,1,20,'Equipo','Alta','Ejecución por sucursal según cronograma.',1)
+  ];
+  const t = (title,dealIdx,dueIn,priority,assignee,status='todo')=>({id:uid(),title,dealId:deals[dealIdx].id,dueDate:addDays(todayStr(),dueIn),priority,assignee,status,createdAt:addDays(todayStr(),-5)});
+  const tasks = [
+    t('Enviar propuesta actualizada a María González',0,1,'Alta','Equipo'),
+    t('Reunión de seguimiento — Inmobiliaria Pacífico',1,3,'Alta','Equipo'),
+    t('Cotizar materiales bodega Concepción',2,2,'Media','Equipo'),
+    t('Aprobar presupuesto sucursal 3 Retail Central',3,5,'Alta','Equipo'),
+    t('Visita técnica Clínica Salud Vida',4,-1,'Media','Equipo'),
+    t('Revisar contrato AgroExport',5,4,'Alta','Equipo'),
+    t('Preparar antecedentes licitación Providencia',6,7,'Media','Equipo'),
+    t('Cierre de proyecto TechNova — acta final',7,-3,'Baja','Equipo','done'),
+    t('Llamar a Ana Martínez (Logística Sur)',2,0,'Media','Equipo'),
+    t('Enviar informe avance remodelación',10,2,'Alta','Equipo')
+  ];
+  const activities = [
+    {id:uid(),type:'deal',text:'Proyecto creado: Remodelación oficina central',date:addDays(todayStr(),-28)},
+    {id:uid(),type:'deal',text:'Etapa actualizada: Negociación — Retail Central',date:addDays(todayStr(),-2)},
+    {id:uid(),type:'task',text:'Tarea completada: Cierre TechNova',date:addDays(todayStr(),-3)},
+    {id:uid(),type:'contact',text:'Nuevo contacto: Martín Herrera (TechNova)',date:addDays(todayStr(),-5)},
+    {id:uid(),type:'deal',text:'Proyecto ganado: Migración a la nube TechNova — $24.000.000',date:addDays(todayStr(),-15)},
+    {id:uid(),type:'deal',text:'Proyecto ganado: Oficinas co-work Las Condes — $38.000.000',date:addDays(todayStr(),-30)}
+  ];
+  return {companies,contacts,deals,tasks,pipelines,activities,users:[]};
+}
+
+/* ================= NAVEGACIÓN ================= */
+function showView(id, btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.view===id));
+  toggleSidebar(false);
+  updateNavCounts();
+  try{ window.scrollTo({top:0}); }catch(e){}
+  if(id==='dashboard') renderDashboard();
+  if(id==='mywork') renderMyWork();
+  if(id==='kanban') renderKanban();
+  if(id==='contacts') renderContacts();
+  if(id==='companies') renderCompanies();
+  if(id==='tasks') renderTasks();
+  if(id==='reports') renderReports();
+  if(id==='users') renderUsers();
+  if(id==='config') renderConfig();
+}
+function showViewById(id){ showView(id); }
+function toggleSidebar(open){
+  const sb=document.getElementById('sidebar'), ov=document.getElementById('overlayBg');
+  if(open){ sb.classList.add('open'); ov.classList.add('show'); }
+  else{ sb.classList.remove('open'); ov.classList.remove('show'); }
+}
+function onGlobalSearch(q){
+  globalQuery=q.trim().toLowerCase();
+  const active=document.querySelector('.view.active')?.id;
+  if(active==='view-kanban') renderKanban();
+  if(active==='view-contacts') renderContacts();
+  if(active==='view-companies') renderCompanies();
+}
+
+/* ================= MODAL / TOAST ================= */
+function openModal(title, bodyHTML, footHTML, wide){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=bodyHTML;
+  document.getElementById('modalFoot').innerHTML=footHTML||'';
+  document.getElementById('modalBox').classList.toggle('wide', !!wide);
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); }
+function toast(msg, type){
+  const box=document.getElementById('toasts');
+  const el=document.createElement('div');
+  el.className='toast '+(type||'');
+  el.innerHTML=(type==='success'?'✅ ':type==='error'?'⛔ ':'ℹ️ ')+esc(msg);
+  box.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); },3200);
+}
+function confirmAction(msg, onYes){
+  openModal('Confirmar', `<p>${esc(msg)}</p>`, `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-danger" id="confirmYes">Sí, continuar</button>`);
+  document.getElementById('confirmYes').onclick=()=>{ closeModal(); onYes(); };
+}
+function logActivity(text, type){
+  state.activities.unshift({id:uid(),type:type||'deal',text,date:todayStr(),userId:currentUser?.id||null,userName:currentUser?.name||''});
+  state.activities=state.activities.slice(0,60);
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const now=new Date();
+  document.getElementById('dashDate').textContent = now.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const sel=document.getElementById('dashPipelineFilter');
+  const cur=sel.value||selectedPipelineId;
+  sel.innerHTML = state.pipelines.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}</option>`).join('');
+  const pid = sel.value || selectedPipelineId;
+  const deals = state.deals.filter(d=>d.pipelineId===pid);
+  const open = deals.filter(d=>d.status==='open');
+  const won = deals.filter(d=>d.status==='won');
+  const lost = deals.filter(d=>d.status==='lost');
+  const openValue = open.reduce((a,d)=>a+(Number(d.amount)||0),0);
+  const wonValue = won.reduce((a,d)=>a+(Number(d.amount)||0),0);
+  const total = deals.length;
+  const winRate = total? Math.round(won.length/total*100) : 0;
+  const pendingTasks = state.tasks.filter(t=>t.status!=='done').length;
+  const overdue = state.tasks.filter(isOverdue).length;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi"><div class="kpi-top"><div><div class="kpi-label">Proyectos abiertos</div><div class="kpi-value">${open.length}</div><div class="kpi-sub">de ${total} totales</div></div><div class="kpi-icon" style="background:var(--orange-light)">🗂️</div></div></div>
+    <div class="kpi"><div class="kpi-top"><div><div class="kpi-label">Valor en pipeline</div><div class="kpi-value" style="font-size:22px">${fmtCLP(openValue)}</div><div class="kpi-sub">monto abierto</div></div><div class="kpi-icon" style="background:var(--blue-bg)">💰</div></div></div>
+    <div class="kpi"><div class="kpi-top"><div><div class="kpi-label">Ganados</div><div class="kpi-value">${won.length} <span style="font-size:14px;color:var(--muted)">/ ${fmtCLP(wonValue)}</span></div><div class="kpi-sub">tasa de cierre ${winRate}%</div></div><div class="kpi-icon" style="background:var(--green-bg)">🏆</div></div></div>
+    <div class="kpi"><div class="kpi-top"><div><div class="kpi-label">Tareas pendientes</div><div class="kpi-value">${pendingTasks}</div><div class="kpi-sub">${overdue? `<span style="color:var(--red);font-weight:700">${overdue} vencidas</span>` : 'sin vencimientos'}</div></div><div class="kpi-icon" style="background:${overdue?'var(--red-bg)':'var(--yellow-bg)'}">✅</div></div></div>`;
+
+  // Pipeline bars
+  const p = pipelineById(pid);
+  document.getElementById('pipeTotalLabel').textContent = p ? p.name : '';
+  const maxAmt = Math.max(1, ...p.stages.map(s=> deals.filter(d=>d.stageId===s.id && d.status==='open').reduce((a,d)=>a+Number(d.amount),0)));
+  document.getElementById('pipelineBars').innerHTML = p.stages.map(s=>{
+    const ds = deals.filter(d=>d.stageId===s.id && d.status==='open');
+    const amt = ds.reduce((a,d)=>a+Number(d.amount),0);
+    const pct = Math.round(amt/maxAmt*100);
+    return `<div class="bar-row"><div class="bar-label"><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(pct, ds.length?8:0)}%;background:${s.color}">${ds.length? ds.length+' proy.':''}</div></div><div class="bar-meta">${fmtCLP(amt)}</div></div>`;
+  }).join('') || '<p class="small">Sin etapas. Configura etapas en Configuración.</p>';
+
+  // Activity
+  document.getElementById('recentActivity').innerHTML = state.activities.slice(0,8).map(a=>`
+    <div class="list-item"><div class="avatar ${a.type==='task'?'blue':a.type==='contact'?'green':'orange'}" style="width:30px;height:30px;font-size:11px">${a.type==='task'?'✓':a.type==='contact'?'👤':'◆'}</div><div class="list-main"><div class="list-title">${esc(a.text)}</div><div class="list-sub">${fmtDate(a.date)}</div></div></div>`).join('') || '<div class="empty-state"><div class="big">📭</div><p>Sin actividad aún</p></div>';
+
+  // Month chart (won last 6 months)
+  const months=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const buckets = Array.from({length:6},(_,i)=>{ const d=new Date(now.getFullYear(), now.getMonth()-5+i, 1); return {key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'), label:months[d.getMonth()], total:0}; });
+  won.forEach(d=>{ const k=(d.closeDate||'').slice(0,7); const b=buckets.find(x=>x.key===k); if(b) b.total+=Number(d.amount)||0; });
+  const maxM = Math.max(1,...buckets.map(b=>b.total));
+  document.getElementById('monthChart').innerHTML = buckets.map(b=>{
+    const h = b.total? Math.max(6, Math.round(b.total/maxM*100)) : 4;
+    return `<div class="month-col"><div class="month-bar" style="height:${h}%;background:${b.total?'linear-gradient(180deg,#FF7A59,#FF9A7A)':'#EAF0F6'}"><span class="tip">${fmtCLP(b.total)}</span></div><div class="month-label">${b.label}</div></div>`;
+  }).join('');
+  document.getElementById('wonTotalPill').textContent = fmtCLP(wonValue)+' ganados';
+
+  // Upcoming tasks
+  const upcoming = state.tasks.filter(t=>t.status!=='done').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')).slice(0,6);
+  document.getElementById('upcomingTasks').innerHTML = upcoming.map(t=>{
+    const deal=state.deals.find(d=>d.id===t.dealId);
+    const od=isOverdue(t);
+    return `<div class="list-item"><div class="task-check" onclick="toggleTask('${t.id}')" title="Marcar completada"></div><div class="list-main"><div class="list-title">${esc(t.title)}</div><div class="list-sub">${deal? esc(deal.title):'Sin proyecto'} · ${fmtDate(t.dueDate)}</div></div>${od?'<span class="pill red">Vencida</span>':isDueSoon(t)?'<span class="pill yellow">Pronto</span>':''}</div>`;
+  }).join('') || '<div class="empty-state"><div class="big">🎉</div><p>No hay tareas pendientes</p></div>';
+
+  // Recent deals
+  const recent=[...deals].sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||'')).slice(0,6);
+  document.getElementById('recentDealsBody').innerHTML = recent.map(d=>{
+    const st=stageOf(d), co=companyById(d.companyId);
+    const pill = d.status==='won'?'<span class="pill green">Ganado</span>':d.status==='lost'?'<span class="pill red">Perdido</span>':`<span class="pill gray"><span class="dot" style="background:${st?st.color:'#999'}"></span>${esc(st?st.name:'—')}</span>`;
+    return `<tr><td><div class="cell-main"><div><div class="cell-name">${esc(d.title)}</div><div class="cell-sub">${esc(d.owner||'')}</div></div></div></td><td>${co?esc(co.name):'—'}</td><td>${pill}</td><td><strong>${fmtCLP(d.amount)}</strong></td><td>${fmtDate(d.closeDate)}</td><td>${d.status==='won'?'<span class="pill green">Ganado</span>':d.status==='lost'?'<span class="pill red">Perdido</span>':'<span class="pill blue">Abierto</span>'}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">Sin proyectos en este pipeline</td></tr>';
+}
+
+/* ================= KANBAN ================= */
+function renderKanban(){
+  const sel=document.getElementById('kanbanPipelineSelect');
+  const cur=sel.value||selectedPipelineId;
+  sel.innerHTML=state.pipelines.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}</option>`).join('');
+  selectedPipelineId = sel.value || selectedPipelineId;
+  const p=pipelineById(selectedPipelineId);
+  const q=(document.getElementById('kanbanSearch').value||'').toLowerCase();
+  const ownerF=document.getElementById('kanbanOwnerFilter').value;
+  const statusF=document.getElementById('kanbanStatusFilter').value;
+  const owners=[...new Set(state.deals.map(d=>d.owner).filter(Boolean))];
+  const ownerSel=document.getElementById('kanbanOwnerFilter');
+  const curOwner=ownerSel.value;
+  ownerSel.innerHTML='<option value="">Todos los responsables</option>'+owners.map(o=>`<option ${o===curOwner?'selected':''}>${esc(o)}</option>`).join('');
+
+  if(!p){ document.getElementById('kanbanBoard').innerHTML='<div class="empty-state"><div class="big">⚙️</div><h3>Sin pipelines</h3><p>Crea un pipeline en Configuración.</p></div>'; return; }
+
+  let filtered=state.deals.filter(d=>d.pipelineId===p.id);
+  if(statusF) filtered=filtered.filter(d=>d.status===statusF);
+  if(ownerF) filtered=filtered.filter(d=>d.owner===ownerF);
+  if(q||globalQuery){ const qq=q||globalQuery; filtered=filtered.filter(d=> (d.title+' '+(companyById(d.companyId)?.name||'')+' '+(d.owner||'')).toLowerCase().includes(qq)); }
+
+  const openTotal=filtered.filter(d=>d.status==='open').reduce((a,d)=>a+Number(d.amount),0);
+  document.getElementById('kanbanSummary').textContent=`${filtered.length} proyectos · ${fmtCLP(openTotal)} en pipeline`;
+
+  document.getElementById('kanbanBoard').innerHTML = p.stages.map(stage=>{
+    const ds=filtered.filter(d=>d.stageId===stage.id).sort((a,b)=>(a.closeDate||'').localeCompare(b.closeDate||''));
+    const total=ds.reduce((a,d)=>a+Number(d.amount),0);
+    return `<div class="kanban-col">
+      <div class="kanban-col-head"><span class="dot" style="background:${stage.color};width:10px;height:10px"></span><span class="stage-name">${esc(stage.name)}</span><span class="pill gray">${ds.length}</span></div>
+      <div class="kanban-col-meta">${fmtCLP(total)} · prob. ${stage.probability}%</div>
+      <div class="kanban-cards" data-stage="${stage.id}" ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+        ${ds.map(d=>dealCardHTML(d,stage)).join('') || '<div class="empty-col">Arrastra aquí</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+function dealCardHTML(d, stage){
+  const co=companyById(d.companyId);
+  const prob=stage?stage.probability:0;
+  const statusPill = d.status==='won'?'<span class="pill green">Ganado</span>':d.status==='lost'?'<span class="pill red">Perdido</span>':'';
+  const prio = d.priority==='Alta'?'<span class="pill red">Alta</span>':d.priority==='Media'?'<span class="pill yellow">Media</span>':'<span class="pill gray">Baja</span>';
+  return `<div class="deal-card" draggable="true" data-id="${d.id}" ondragstart="onDragStart(event,'${d.id}')" ondragend="onDragEnd(event)" onclick="openDealDetail('${d.id}')">
+    <div class="deal-title">${esc(d.title)}</div>
+    <div class="deal-company">🏢 ${co?esc(co.name):'Sin empresa'}</div>
+    <div class="flex" style="justify-content:space-between"><span class="deal-amount">${fmtCLP(d.amount)}</span>${statusPill||prio}</div>
+    <div class="prob-bar"><div class="prob-fill" style="width:${prob}%;background:${stage?stage.color:'#999'}"></div></div>
+    <div class="deal-foot"><span class="deal-date">📅 ${fmtDate(d.closeDate)}</span><span class="mini-avatar ${avatarClass(d.owner||'E')}" title="${esc(d.owner||'')}">${initials(d.owner||'E')}</span></div>
+  </div>`;
+}
+let dragDealId=null;
+function onDragStart(e,id){ dragDealId=id; e.dataTransfer.effectAllowed='move'; e.currentTarget.classList.add('dragging'); }
+function onDragEnd(e){ e.currentTarget.classList.remove('dragging'); document.querySelectorAll('.kanban-cards').forEach(c=>c.classList.remove('drag-over')); }
+function onDragOver(e){ e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function onDragLeave(e){ e.currentTarget.classList.remove('drag-over'); }
+function onDrop(e){
+  e.preventDefault();
+  const stageId=e.currentTarget.dataset.stage;
+  const deal=state.deals.find(d=>d.id===dragDealId);
+  if(!deal||!stageId) return;
+  if(deal.stageId!==stageId){
+    const oldStage=stageOf(deal);
+    deal.stageId=stageId; deal.updatedAt=todayStr();
+    const newStage=pipelineById(deal.pipelineId)?.stages.find(s=>s.id===stageId);
+    // Auto status: if stage prob 100 -> won, 0 -> lost, else open (unless already won/lost keep? set open)
+    if(newStage){ if(newStage.probability>=100) deal.status='won'; else if(newStage.probability===0) deal.status='lost'; else if(deal.status!=='open') deal.status='open'; }
+    logActivity(`"${deal.title}" movido de ${oldStage?oldStage.name:'—'} a ${newStage?newStage.name:'—'}`);
+    save(); renderKanban(); renderDashboard(); updateNavCounts();
+    toast(`Movido a ${newStage?newStage.name:''}`,'success');
+  }
+  dragDealId=null;
+}
+
+/* ================= DETALLE PROYECTO ================= */
+function openDealDetail(id){
+  const d=state.deals.find(x=>x.id===id); if(!d) return;
+  const co=companyById(d.companyId), ct=contactById(d.contactId), st=stageOf(d);
+  const p=pipelineById(d.pipelineId);
+  const relatedTasks=state.tasks.filter(t=>t.dealId===id);
+  const body=`
+    <div class="flex wrap mb16">
+      <span class="pill ${d.status==='won'?'green':d.status==='lost'?'red':'blue'}">${d.status==='won'?'Ganado':d.status==='lost'?'Perdido':'Abierto'}</span>
+      <span class="pill gray"><span class="dot" style="background:${st?st.color:'#999'}"></span>${esc(st?st.name:'—')}</span>
+      <span class="pill ${d.priority==='Alta'?'red':d.priority==='Media'?'yellow':'gray'}">Prioridad ${esc(d.priority||'Media')}</span>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-box"><div class="l">Monto</div><div class="v" style="font-size:20px">${fmtCLP(d.amount)}</div></div>
+      <div class="detail-box"><div class="l">Cierre estimado</div><div class="v">${fmtDate(d.closeDate)}</div></div>
+      <div class="detail-box"><div class="l">Empresa</div><div class="v">${co?esc(co.name):'—'}</div></div>
+      <div class="detail-box"><div class="l">Contacto</div><div class="v">${ct?esc(ct.name):'—'}</div></div>
+      <div class="detail-box"><div class="l">Responsable</div><div class="v">${esc(d.owner||'—')}</div></div>
+      <div class="detail-box"><div class="l">Pipeline</div><div class="v">${p?esc(p.name):'—'}</div></div>
+    </div>
+    ${d.description?`<p class="small" style="color:var(--navy);margin-bottom:14px"><strong>Descripción:</strong> ${esc(d.description)}</p>`:''}
+    <div class="divider"></div>
+    <strong>Tareas (${relatedTasks.filter(t=>t.status!=='done').length} pendientes)</strong>
+    <div class="mt8">${relatedTasks.map(t=>`<div class="flex" style="padding:7px 0;border-bottom:1px solid var(--border)"><span class="task-check ${t.status==='done'?'done':''}" onclick="toggleTask('${t.id}');openDealDetail('${id}')">${t.status==='done'?'✓':''}</span><span style="flex:1;${t.status==='done'?'text-decoration:line-through;color:var(--muted)':''}">${esc(t.title)}</span><span class="small">${fmtDate(t.dueDate)}</span></div>`).join('')||'<p class="small mt8">Sin tareas. Crea una abajo.</p>'}</div>
+    <div class="flex mt8"><input class="input" id="quickTaskTitle" placeholder="Nueva tarea… (Enter para crear)" style="flex:1" onkeydown="if(event.key==='Enter')quickAddTask('${id}')"><button class="btn btn-secondary btn-sm" onclick="quickAddTask('${id}')">+ Tarea</button></div>
+  `;
+  const foot=`
+    <button class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteDeal('${id}')">🗑 Eliminar</button>
+    ${d.status!=='won'?`<button class="btn btn-green" onclick="setDealStatus('${id}','won')">🏆 Marcar ganado</button>`:''}
+    ${d.status!=='lost'?`<button class="btn btn-secondary" onclick="setDealStatus('${id}','lost')">Perdido</button>`:''}
+    <button class="btn btn-secondary" onclick="closeModal()">Cerrar</button>
+    <button class="btn btn-primary" onclick="openDealModal('${id}')">✏️ Editar</button>`;
+  openModal(d.title, body, foot, true);
+}
+function quickAddTask(dealId){
+  const inp=document.getElementById('quickTaskTitle');
+  const title=inp.value.trim(); if(!title) return;
+  state.tasks.unshift({id:uid(),title,dealId,dueDate:addDays(todayStr(),3),priority:'Media',assigneeId:currentUser?.id||null,assignee:currentUser?.name||'Equipo',status:'todo',createdAt:todayStr()});
+  logActivity(`Tarea creada: ${title}`,'task'); save(); updateNavCounts(); openDealDetail(dealId); toast('Tarea creada','success');
+}
+function setDealStatus(id,status){
+  const d=state.deals.find(x=>x.id===id); if(!d) return;
+  d.status=status; d.updatedAt=todayStr();
+  // Move to won/lost stage if exists
+  const p=pipelineById(d.pipelineId);
+  if(p){ const target=p.stages.find(s=> status==='won'? s.probability>=100 : s.probability===0); if(target) d.stageId=target.id; }
+  logActivity(`Proyecto ${status==='won'?'ganado':'perdido'}: ${d.title} — ${fmtCLP(d.amount)}`);
+  save(); closeModal(); renderAll();
+  const dv2=state.deals.find(d=>d.id===did);
+  if(dv2?.ownerId) notifyUser(dv2.ownerId,'deal',status==='won'?'Proyecto ganado 🏆':'Proyecto perdido',dv2.title,did,null);
+  toast(status==='won'?'🏆 Proyecto ganado':'Proyecto marcado perdido','success');
+}
+function deleteDeal(id){
+  confirmAction('¿Eliminar este proyecto? Esta acción no se puede deshacer.', ()=>{
+    state.deals=state.deals.filter(d=>d.id!==id);
+    state.tasks=state.tasks.filter(t=>t.dealId!==id);
+    save(); closeModal(); renderAll(); toast('Proyecto eliminado');
+  });
+}
+
+/* ================= MODALES CRUD ================= */
+function companyOptions(sel){ return '<option value="">— Sin empresa —</option>'+state.companies.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join(''); }
+function contactOptions(sel){ return '<option value="">— Sin contacto —</option>'+state.contacts.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join(''); }
+function pipelineOptions(sel){ return state.pipelines.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join(''); }
+function userOptions(selId, selName){
+  const users = (state.users||[]).filter(u=>u.active);
+  let opts = users.map(u=>`<option value="${u.id}" ${u.id===selId?'selected':''}>${esc(u.name)} (${esc(u.role)})</option>`).join('');
+  if(!selId && selName && !users.some(u=>u.name===selName)) opts += `<option value="" selected>${esc(selName||'Equipo')}</option>`;
+  if(!opts) opts = '<option value="">Sin usuarios (crea uno en Usuarios)</option>';
+  return opts;
+}
+function userNameById(id){ const u=(state.users||[]).find(x=>x.id===id); return u?u.name:''; }
+function stageOptions(pipelineId, sel){
+  const p=pipelineById(pipelineId); if(!p) return '';
+  return p.stages.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)} (${s.probability}%)</option>`).join('');
+}
+
+function openDealModal(id){
+  const d = id? state.deals.find(x=>x.id===id) : null;
+  const pid = d? d.pipelineId : (selectedPipelineId||state.pipelines[0]?.id);
+  const body=`
+  <div class="form-grid">
+    <div class="field full"><label>Título del proyecto *</label><input id="f_title" value="${d?esc(d.title):''}" placeholder="Ej: Remodelación oficina central"></div>
+    <div class="field"><label>Empresa</label><select id="f_company">${companyOptions(d?.companyId)}</select></div>
+    <div class="field"><label>Contacto</label><select id="f_contact">${contactOptions(d?.contactId)}</select></div>
+    <div class="field"><label>Monto (CLP) *</label><input id="f_amount" type="number" min="0" value="${d?d.amount:''}" placeholder="Ej: 15000000"></div>
+    <div class="field"><label>Fecha de cierre</label><input id="f_close" type="date" value="${d?d.closeDate:todayStr()}"></div>
+    <div class="field"><label>Pipeline</label><select id="f_pipeline" onchange="document.getElementById('f_stage').innerHTML=stageOptions(this.value)">${pipelineOptions(pid)}</select></div>
+    <div class="field"><label>Etapa</label><select id="f_stage">${stageOptions(pid, d?.stageId)}</select></div>
+    <div class="field"><label>Responsable del proyecto *</label><select id="f_owner">${userOptions(d?.ownerId, d?.owner)}</select></div>
+    <div class="field"><label>Prioridad</label><select id="f_priority">${['Alta','Media','Baja'].map(x=>`<option ${d?.priority===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="field"><label>Estado</label><select id="f_status">${['open','won','lost'].map(x=>`<option value="${x}" ${d?.status===x?'selected':''}>${x==='open'?'Abierto':x==='won'?'Ganado':'Perdido'}</option>`).join('')}</select></div>
+    <div class="field full"><label>Descripción</label><textarea id="f_desc" rows="3" placeholder="Detalles del proyecto…">${d?esc(d.description||''):''}</textarea></div>
+  </div>`;
+  const foot=`<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveDeal('${id||''}')">${d?'Guardar cambios':'Crear proyecto'}</button>`;
+  openModal(d?'Editar proyecto':'Nuevo proyecto', body, foot);
+}
+function saveDeal(id){
+  const title=document.getElementById('f_title').value.trim();
+  const amount=Number(document.getElementById('f_amount').value)||0;
+  if(!title){ toast('El título es obligatorio','error'); return; }
+  const ownerId=document.getElementById('f_owner').value||null;
+  if(!ownerId){ toast('Debes asignar un responsable al proyecto','error'); return; }
+  const data={title,amount,companyId:document.getElementById('f_company').value||null,contactId:document.getElementById('f_contact').value||null,closeDate:document.getElementById('f_close').value||todayStr(),pipelineId:document.getElementById('f_pipeline').value,stageId:document.getElementById('f_stage').value,ownerId,owner:userNameById(ownerId)||'Equipo',priority:document.getElementById('f_priority').value,status:document.getElementById('f_status').value,description:document.getElementById('f_desc').value.trim(),updatedAt:todayStr()};
+  if(id){
+    const dv=state.deals.find(d=>d.id===id);
+    const prevOwner=dv.ownerId;
+    Object.assign(dv,data);
+    logActivity(`Proyecto actualizado: ${title}`);
+    if(ownerId && ownerId!==prevOwner)
+      notifyUser(ownerId,'deal','Proyecto asignado',`${title} · ${fmtMoney(amount)}`,id,null);
+    toast('Proyecto actualizado','success');
+  }
+  else{
+    const nid=uid();
+    state.deals.unshift({id:nid,createdAt:todayStr(),...data});
+    logActivity(`Proyecto creado: ${title}`);
+    if(ownerId) notifyUser(ownerId,'deal','Nuevo proyecto asignado',`${title} · ${fmtMoney(amount)}`,nid,null);
+    toast(ownerId&&ownerId!==(currentUser?.id||'')?`Proyecto creado · notificado a ${userNameById(ownerId)}`:'Proyecto creado','success');
+  }
+  save(); closeModal(); renderAll();
+}
+
+function openContactModal(id){
+  const c=id? state.contacts.find(x=>x.id===id):null;
+  const body=`<div class="form-grid">
+    <div class="field full"><label>Nombre completo *</label><input id="c_name" value="${c?esc(c.name):''}" placeholder="Ej: María González"></div>
+    <div class="field"><label>Email</label><input id="c_email" type="email" value="${c?esc(c.email||''):''}" placeholder="nombre@empresa.cl"></div>
+    <div class="field"><label>Teléfono</label><input id="c_phone" value="${c?esc(c.phone||''):''}" placeholder="+56 9 …"></div>
+    <div class="field"><label>Empresa</label><select id="c_company">${companyOptions(c?.companyId)}</select></div>
+    <div class="field"><label>Cargo</label><input id="c_pos" value="${c?esc(c.position||''):''}" placeholder="Ej: Gerente"></div>
+    <div class="field"><label>Estado</label><select id="c_status">${['Cliente','Prospecto','Inactivo'].map(x=>`<option ${c?.status===x?'selected':''}>${x}</option>`).join('')}</select></div>
+  </div>`;
+  openModal(c?'Editar contacto':'Nuevo contacto', body, `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveContact('${id||''}')">Guardar</button>`);
+}
+function saveContact(id){
+  const name=document.getElementById('c_name').value.trim(); if(!name){ toast('El nombre es obligatorio','error'); return; }
+  const data={name,email:document.getElementById('c_email').value.trim(),phone:document.getElementById('c_phone').value.trim(),companyId:document.getElementById('c_company').value||null,position:document.getElementById('c_pos').value.trim(),status:document.getElementById('c_status').value,lastActivity:todayStr()};
+  if(id){ Object.assign(state.contacts.find(c=>c.id===id),data); } else { state.contacts.unshift({id:uid(),createdAt:todayStr(),...data}); logActivity(`Nuevo contacto: ${name}`,'contact'); }
+  save(); closeModal(); renderAll(); toast('Contacto guardado','success');
+}
+function deleteContact(id){ confirmAction('¿Eliminar este contacto?',()=>{ state.contacts=state.contacts.filter(c=>c.id!==id); save(); renderAll(); toast('Contacto eliminado'); }); }
+
+function openCompanyModal(id){
+  const c=id? state.companies.find(x=>x.id===id):null;
+  const body=`<div class="form-grid">
+    <div class="field full"><label>Nombre empresa *</label><input id="e_name" value="${c?esc(c.name):''}" placeholder="Ej: Constructora Andes SpA"></div>
+    <div class="field"><label>RUT</label><input id="e_rut" value="${c?esc(c.rut||''):''}" placeholder="76.123.456-7"></div>
+    <div class="field"><label>Rubro</label><input id="e_ind" value="${c?esc(c.industry||''):''}" placeholder="Construcción"></div>
+    <div class="field"><label>Ciudad</label><input id="e_city" value="${c?esc(c.city||''):''}" placeholder="Santiago"></div>
+    <div class="field"><label>Sitio web</label><input id="e_web" value="${c?esc(c.website||''):''}" placeholder="empresa.cl"></div>
+    <div class="field"><label>Email</label><input id="e_email" value="${c?esc(c.email||''):''}"></div>
+    <div class="field full"><label>Teléfono</label><input id="e_phone" value="${c?esc(c.phone||''):''}"></div>
+  </div>`;
+  openModal(c?'Editar empresa':'Nueva empresa', body, `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveCompany('${id||''}')">Guardar</button>`);
+}
+function saveCompany(id){
+  const name=document.getElementById('e_name').value.trim(); if(!name){ toast('El nombre es obligatorio','error'); return; }
+  const data={name,rut:document.getElementById('e_rut').value.trim(),industry:document.getElementById('e_ind').value.trim(),city:document.getElementById('e_city').value.trim(),website:document.getElementById('e_web').value.trim(),email:document.getElementById('e_email').value.trim(),phone:document.getElementById('e_phone').value.trim()};
+  if(id){ Object.assign(state.companies.find(c=>c.id===id),data); } else { state.companies.unshift({id:uid(),createdAt:todayStr(),...data}); }
+  save(); closeModal(); renderAll(); toast('Empresa guardada','success');
+}
+function deleteCompany(id){ confirmAction('¿Eliminar esta empresa? Los proyectos quedarán sin empresa.',()=>{ state.companies=state.companies.filter(c=>c.id!==id); save(); renderAll(); toast('Empresa eliminada'); }); }
+
+function openTaskModal(id){
+  const t=id? state.tasks.find(x=>x.id===id):null;
+  const body=`<div class="form-grid">
+    <div class="field full"><label>Título de la tarea *</label><input id="t_title" value="${t?esc(t.title):''}" placeholder="Ej: Enviar propuesta"></div>
+    <div class="field"><label>Proyecto vinculado</label><select id="t_deal"><option value="">— Sin proyecto —</option>${state.deals.map(d=>`<option value="${d.id}" ${t?.dealId===d.id?'selected':''}>${esc(d.title)}</option>`).join('')}</select></div>
+    <div class="field"><label>Vencimiento</label><input id="t_due" type="date" value="${t?t.dueDate:addDays(todayStr(),3)}"></div>
+    <div class="field"><label>Prioridad</label><select id="t_prio">${['Alta','Media','Baja'].map(x=>`<option ${t?.priority===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="field"><label>Asignada a (empleado) *</label><select id="t_assignee">${userOptions(t?.assigneeId || (t?'':currentUser?.id), t?.assignee)}</select>
+      <div class="small" style="margin-top:4px">Solo los usuarios con acceso pueden ser responsables.</div></div>
+  </div>`;
+  openModal(t?'Editar tarea':'Nueva tarea', body, `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveTask('${id||''}')">Guardar</button>`);
+}
+function saveTask(id){
+  const title=document.getElementById('t_title').value.trim(); if(!title){ toast('El título es obligatorio','error'); return; }
+  const assigneeId=document.getElementById('t_assignee').value||null;
+  if(!assigneeId){ toast('Debes asignar la tarea a un empleado con usuario','error'); return; }
+  const data={title,dealId:document.getElementById('t_deal').value||null,dueDate:document.getElementById('t_due').value||todayStr(),priority:document.getElementById('t_prio').value,assigneeId,assignee:userNameById(assigneeId)||'Equipo'};
+  if(id){
+    const t=state.tasks.find(x=>x.id===id);
+    const prevAssignee=t.assigneeId;
+    Object.assign(t,data);
+    if(assigneeId && assigneeId!==prevAssignee)
+      notifyUser(assigneeId,'task','Nueva tarea asignada',`${title} · vence ${fmtDate(data.dueDate)}`,data.dealId,id);
+    else if(assigneeId===prevAssignee && assigneeId)
+      notifyUser(assigneeId,'task','Tarea actualizada',`${title} · vence ${fmtDate(data.dueDate)}`,data.dealId,id);
+  } else {
+    const nid=uid();
+    state.tasks.unshift({id:nid,status:'todo',createdAt:todayStr(),...data});
+    logActivity(`Tarea creada: ${title}`,'task');
+    if(assigneeId) notifyUser(assigneeId,'task','Nueva tarea asignada',`${title} · vence ${fmtDate(data.dueDate)}`,data.dealId,nid);
+  }
+  save(); closeModal(); renderAll();
+  toast(assigneeId&&assigneeId!==(currentUser?.id||'')?`Tarea guardada · notificada a ${userNameById(assigneeId)}`:'Tarea guardada','success');
+}
+function toggleTask(id){
+  const t=state.tasks.find(x=>x.id===id); if(!t) return;
+  t.status = t.status==='done' ? 'todo' : 'done';
+  if(t.status==='done'){
+    logActivity(`Tarea completada: ${t.title}`,'task');
+    // Avisar al responsable del proyecto que una tarea suya se completó
+    const dv=state.deals.find(d=>d.id===t.dealId);
+    if(dv?.ownerId) notifyUser(dv.ownerId,'task','Tarea completada',`${t.title} (${dv.title})`,t.dealId,t.id);
+  }
+  save(); renderAll();
+}
+function deleteTask(id){ confirmAction('¿Eliminar esta tarea?',()=>{ state.tasks=state.tasks.filter(t=>t.id!==id); save(); renderAll(); toast('Tarea eliminada'); }); }
+function toggleMineFilter(){
+  taskOnlyMine=!taskOnlyMine;
+  const b=document.getElementById('btnMineTasks');
+  if(b) b.classList.toggle('active-filter', taskOnlyMine);
+  if(taskOnlyMine){ taskAssigneeSel=''; const s=document.getElementById('taskAssigneeFilter'); if(s) s.value=''; }
+  renderTasks();
+}
+function setTaskFilter(f,btn){ taskFilter=f; document.querySelectorAll('.task-filter').forEach(b=>b.classList.remove('active-filter')); btn.classList.add('active-filter'); renderTasks(); }
+
+/* ================= CONTACTOS / EMPRESAS / TAREAS ================= */
+function renderContacts(){
+  const q=(document.getElementById('contactSearch').value||globalQuery||'').toLowerCase();
+  const cf=document.getElementById('contactCompanyFilter').value;
+  const sel=document.getElementById('contactCompanyFilter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Todas las empresas</option>'+state.companies.map(c=>`<option value="${c.id}" ${c.id===cur?'selected':''}>${esc(c.name)}</option>`).join('');
+  let list=state.contacts;
+  if(cf) list=list.filter(c=>c.companyId===cf);
+  if(q) list=list.filter(c=>(c.name+' '+c.email+' '+c.phone+' '+(companyById(c.companyId)?.name||'')).toLowerCase().includes(q));
+  document.getElementById('contactsSub').textContent=`${list.length} de ${state.contacts.length} contactos`;
+  document.getElementById('contactsBody').innerHTML=list.map(c=>{
+    const co=companyById(c.companyId);
+    const pill=c.status==='Cliente'?'<span class="pill green">Cliente</span>':c.status==='Prospecto'?'<span class="pill blue">Prospecto</span>':'<span class="pill gray">Inactivo</span>';
+    return `<tr>
+      <td><div class="cell-main"><div class="avatar ${avatarClass(c.name)}">${initials(c.name)}</div><div><div class="cell-name">${esc(c.name)}</div><div class="cell-sub">${esc(c.email||'')}</div></div></div></td>
+      <td>${co?esc(co.name):'—'}</td><td>${esc(c.position||'—')}</td><td>${esc(c.phone||'—')}</td><td>${pill}</td><td>${fmtDate(c.lastActivity)}</td>
+      <td style="white-space:nowrap"><button class="icon-btn" onclick="openContactModal('${c.id}')" title="Editar">✏️</button><button class="icon-btn danger" onclick="deleteContact('${c.id}')" title="Eliminar">🗑</button></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px">Sin contactos. Crea el primero con el botón superior.</td></tr>';
+}
+function renderCompanies(){
+  const q=(document.getElementById('companySearch').value||globalQuery||'').toLowerCase();
+  const indF=document.getElementById('companyIndustryFilter').value;
+  const inds=[...new Set(state.companies.map(c=>c.industry).filter(Boolean))];
+  const sel=document.getElementById('companyIndustryFilter'); const cur=sel.value;
+  sel.innerHTML='<option value="">Todos los rubros</option>'+inds.map(i=>`<option ${i===cur?'selected':''}>${esc(i)}</option>`).join('');
+  let list=state.companies;
+  if(indF) list=list.filter(c=>c.industry===indF);
+  if(q) list=list.filter(c=>(c.name+' '+c.industry+' '+c.city+' '+c.rut).toLowerCase().includes(q));
+  document.getElementById('companiesSub').textContent=`${list.length} empresas`;
+  const colors=['#FF7A59','#0091AE','#00BDA5','#7C3AED','#F2545B','#33475B'];
+  document.getElementById('companiesGrid').innerHTML=list.map((c,i)=>{
+    const nContacts=state.contacts.filter(x=>x.companyId===c.id).length;
+    const ds=state.deals.filter(d=>d.companyId===c.id);
+    const total=ds.reduce((a,d)=>a+Number(d.amount),0);
+    const open=ds.filter(d=>d.status==='open').length;
+    return `<div class="company-card">
+      <div class="company-head"><div class="company-logo" style="background:${colors[i%colors.length]}">${esc(initials(c.name))}</div><div style="flex:1;min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div class="small">${esc(c.industry||'—')} · ${esc(c.city||'—')}</div><div class="small">${esc(c.rut||'')}</div></div>
+      <button class="icon-btn" onclick="openCompanyModal('${c.id}')">✏️</button><button class="icon-btn danger" onclick="deleteCompany('${c.id}')">🗑</button></div>
+      <div class="small">${esc(c.email||'')} ${c.phone?'· '+esc(c.phone):''}</div>
+      <div class="company-stats"><div class="company-stat"><div class="v">${nContacts}</div><div class="l">Contactos</div></div><div class="company-stat"><div class="v">${ds.length}</div><div class="l">Proyectos (${open} abiertos)</div></div><div class="company-stat"><div class="v">${fmtCLP(total)}</div><div class="l">Monto total</div></div></div>
+    </div>`;
+  }).join('')||'<div class="empty-state" style="grid-column:1/-1"><div class="big">🏢</div><h3>Sin empresas</h3><p>Crea la primera empresa.</p></div>';
+}
+function renderTasks(){
+  let list=[...state.tasks];
+  if(taskFilter==='todo') list=list.filter(t=>t.status!=='done');
+  if(taskFilter==='done') list=list.filter(t=>t.status==='done');
+  if(taskFilter==='overdue') list=list.filter(isOverdue);
+  if(taskAssigneeSel) list=list.filter(t=>t.assigneeId===taskAssigneeSel);
+  const selEl=document.getElementById('taskAssigneeFilter');
+  if(selEl){
+    const users=(state.users||[]).filter(u=>u.active);
+    selEl.innerHTML='<option value="">Todos los empleados</option>'+users.map(u=>`<option value="${u.id}" ${taskAssigneeSel===u.id?'selected':''}>${esc(u.name)}</option>`).join('');
+  }
+  if(taskOnlyMine && currentUser) list=list.filter(t=>t.assigneeId===currentUser.id);
+  list.sort((a,b)=>{ const da=a.status==='done'?1:0, db=b.status==='done'?1:0; if(da!==db) return da-db; return (a.dueDate||'9999').localeCompare(b.dueDate||'9999'); });
+  const pending=state.tasks.filter(t=>t.status!=='done').length;
+  const overdue=state.tasks.filter(isOverdue).length;
+  const sinResp=state.tasks.filter(t=>t.status!=='done'&&!t.assigneeId).length;
+  document.getElementById('tasksSummary').innerHTML=`${pending} pendientes · ${overdue} vencidas${sinResp?` · <span style="color:var(--red);font-weight:700">⚠️ ${sinResp} sin responsable</span>`:''}`;
+  document.getElementById('tasksList').innerHTML=list.map(t=>{
+    const deal=state.deals.find(d=>d.id===t.dealId);
+    const od=isOverdue(t);
+    const prio=t.priority==='Alta'?'<span class="pill red">Alta</span>':t.priority==='Media'?'<span class="pill yellow">Media</span>':'<span class="pill gray">Baja</span>';
+    return `<div class="task-item ${t.status==='done'?'done':''}">
+      <div class="task-check ${t.status==='done'?'done':''}" onclick="toggleTask('${t.id}')">${t.status==='done'?'✓':''}</div>
+      <div class="list-main"><div class="task-title">${esc(t.title)}</div><div class="task-meta"><span>📁 ${deal?esc(deal.title):'Sin proyecto'}</span><span>📅 ${fmtDate(t.dueDate)}</span><span>👤 ${t.assigneeId?`<span class="avatar ${avatarClass(t.assignee)}" style="width:16px;height:16px;font-size:8px;display:inline-flex;vertical-align:-3px">${initials(t.assignee)}</span> ${esc(t.assignee)}`:'<span style="color:var(--red);font-weight:600">⚠️ Sin responsable</span>'}</span></div></div>
+      ${od?'<span class="pill red">Vencida</span>':t.status==='done'?'<span class="pill green">Completada</span>':isDueSoon(t)?'<span class="pill yellow">Pronto</span>':''}
+      ${prio}
+      <button class="icon-btn" onclick="openTaskModal('${t.id}')">✏️</button><button class="icon-btn danger" onclick="deleteTask('${t.id}')">🗑</button>
+    </div>`;
+  }).join('')||'<div class="empty-state"><div class="big">✅</div><h3>Sin tareas aquí</h3><p>Crea una tarea con el botón superior.</p></div>';
+}
+
+/* ================= REPORTES ================= */
+function renderReports(){
+  const total=state.deals.length;
+  const won=state.deals.filter(d=>d.status==='won');
+  const lost=state.deals.filter(d=>d.status==='lost');
+  const open=state.deals.filter(d=>d.status==='open');
+  const wonVal=won.reduce((a,d)=>a+Number(d.amount),0);
+  const openVal=open.reduce((a,d)=>a+Number(d.amount),0);
+  const winRate=total?Math.round(won.length/total*100):0;
+  const avg=total?Math.round(state.deals.reduce((a,d)=>a+Number(d.amount),0)/total):0;
+  document.getElementById('reportKpis').innerHTML=`
+    <div class="kpi"><div class="kpi-label">Total proyectos</div><div class="kpi-value">${total}</div><div class="kpi-sub">${open.length} abiertos · ${lost.length} perdidos</div></div>
+    <div class="kpi"><div class="kpi-label">Monto ganado</div><div class="kpi-value" style="font-size:22px">${fmtCLP(wonVal)}</div><div class="kpi-sub">tasa de cierre ${winRate}%</div></div>
+    <div class="kpi"><div class="kpi-label">Pipeline abierto</div><div class="kpi-value" style="font-size:22px">${fmtCLP(openVal)}</div><div class="kpi-sub">valor potencial</div></div>
+    <div class="kpi"><div class="kpi-label">Ticket promedio</div><div class="kpi-value" style="font-size:22px">${fmtCLP(avg)}</div><div class="kpi-sub">por proyecto</div></div>`;
+
+  // Funnel: count per stage across all pipelines (open only)
+  const stageCounts={};
+  state.pipelines.forEach(p=>p.stages.forEach(s=>{ stageCounts[s.id]={name:s.name,color:s.color,count:0,amt:0}; }));
+  open.forEach(d=>{ if(stageCounts[d.stageId]){ stageCounts[d.stageId].count++; stageCounts[d.stageId].amt+=Number(d.amount)||0; } });
+  const arr=Object.values(stageCounts);
+  const maxC=Math.max(1,...arr.map(x=>x.count));
+  document.getElementById('funnelChart').innerHTML=arr.map(x=>`
+    <div class="funnel-row"><div class="bar-label" style="width:140px">${esc(x.name)}</div><div class="funnel-bar" style="width:${Math.max(12,Math.round(x.count/maxC*100))}%;background:${x.color}">${x.count}</div><div class="small">${fmtCLP(x.amt)}</div></div>`).join('')||'<p class="small">Sin datos</p>';
+
+  // Top companies
+  const byCo={};
+  state.deals.forEach(d=>{ const co=companyById(d.companyId); const name=co?co.name:'Sin empresa'; byCo[name]=(byCo[name]||0)+(Number(d.amount)||0); });
+  const top=Object.entries(byCo).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxCo=Math.max(1,...top.map(x=>x[1]));
+  document.getElementById('topCompanies').innerHTML=top.map(([name,val])=>`
+    <div class="bar-row"><div class="bar-label" style="width:160px">${esc(name)}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(val/maxCo*100)}%;background:var(--blue)"></div></div><div class="bar-meta">${fmtCLP(val)}</div></div>`).join('')||'<p class="small">Sin datos</p>';
+
+  // By owner
+  const byOwner={};
+  state.deals.forEach(d=>{ const o=d.owner||'Sin asignar'; byOwner[o]=byOwner[o]||{n:0,amt:0}; byOwner[o].n++; byOwner[o].amt+=Number(d.amount)||0; });
+  document.getElementById('byOwner').innerHTML=Object.entries(byOwner).map(([o,v])=>`<div class="list-item" style="padding:10px 0"><div class="mini-avatar ${avatarClass(o)}" style="width:30px;height:30px;font-size:11px">${initials(o)}</div><div class="list-main"><div class="list-title">${esc(o)}</div><div class="list-sub">${v.n} proyectos</div></div><strong>${fmtCLP(v.amt)}</strong></div>`).join('')||'<p class="small">Sin datos</p>';
+
+  // By priority
+  const byPrio={Alta:0,Media:0,Baja:0};
+  state.deals.forEach(d=>{ if(byPrio[d.priority]!==undefined) byPrio[d.priority]++; });
+  const maxP=Math.max(1,...Object.values(byPrio));
+  const prioColors={Alta:'#F2545B',Media:'#FFC107',Baja:'#7C8B9A'};
+  document.getElementById('byPriority').innerHTML=Object.entries(byPrio).map(([k,v])=>`
+    <div class="bar-row"><div class="bar-label" style="width:80px">${k}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/maxP*100)}%;background:${prioColors[k]}">${v}</div></div><div class="bar-meta">${v} proyectos</div></div>`).join('');
+}
+
+/* ================= CONFIG ================= */
+function renderConfig(){
+  document.getElementById('pipelinesList').innerHTML=state.pipelines.map(p=>{
+    const n=state.deals.filter(d=>d.pipelineId===p.id).length;
+    const active=p.id===configPipelineId;
+    return `<div class="pipeline-card ${active?'active-p':''}">
+      <div class="flex" style="justify-content:space-between"><div><strong>${esc(p.name)}</strong> <span class="pill gray">${p.stages.length} etapas · ${n} proyectos</span></div>
+      <div class="flex"><button class="btn btn-secondary btn-sm" onclick="configPipelineId='${p.id}';renderConfig()">${active?'✓ Seleccionado':'Seleccionar'}</button><button class="icon-btn" onclick="openPipelineModal('${p.id}')">✏️</button><button class="icon-btn danger" onclick="deletePipeline('${p.id}')">🗑</button></div></div>
+    </div>`;
+  }).join('')||'<p class="small">Sin pipelines. Crea uno nuevo.</p>';
+
+  const p=pipelineById(configPipelineId);
+  document.getElementById('stagesList').innerHTML = p? p.stages.map((s,i)=>`
+    <div class="stage-row">
+      <span class="dot" style="background:${s.color};width:12px;height:12px"></span>
+      <span class="s-name">${esc(s.name)}</span>
+      <span class="s-prob">${s.probability}%</span>
+      <button class="icon-btn" onclick="moveStage('${s.id}',-1)" title="Subir">↑</button>
+      <button class="icon-btn" onclick="moveStage('${s.id}',1)" title="Bajar">↓</button>
+      <button class="icon-btn" onclick="openStageModal('${s.id}')">✏️</button>
+      <button class="icon-btn danger" onclick="deleteStage('${s.id}')">🗑</button>
+    </div>`).join('') : '<p class="small">Selecciona un pipeline.</p>';
+}
+function openPipelineModal(id){
+  const p=id? pipelineById(id):null;
+  openModal(p?'Editar pipeline':'Nuevo pipeline',
+    `<div class="field"><label>Nombre del pipeline *</label><input id="p_name" value="${p?esc(p.name):''}" placeholder="Ej: Ventas, Ejecución, Soporte…"></div>
+     <p class="small mt8">Al crear un pipeline nuevo se generan etapas base que puedes editar después.</p>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="savePipeline('${id||''}')">Guardar</button>`);
+}
+function savePipeline(id){
+  const name=document.getElementById('p_name').value.trim(); if(!name){ toast('El nombre es obligatorio','error'); return; }
+  if(id){ pipelineById(id).name=name; }
+  else{
+    const np={id:uid(),name,stages:[{id:uid(),name:'Nuevo',color:'#7C8B9A',probability:10},{id:uid(),name:'En curso',color:'#FF7A59',probability:50},{id:uid(),name:'Ganado',color:'#00BDA5',probability:100},{id:uid(),name:'Perdido',color:'#F2545B',probability:0}]};
+    state.pipelines.push(np); configPipelineId=np.id; selectedPipelineId=np.id;
+  }
+  save(); closeModal(); renderAll(); toast('Pipeline guardado','success');
+}
+function deletePipeline(id){
+  if(state.pipelines.length<=1){ toast('Debes tener al menos un pipeline','error'); return; }
+  confirmAction('¿Eliminar este pipeline y sus proyectos?',()=>{
+    state.pipelines=state.pipelines.filter(p=>p.id!==id);
+    state.deals=state.deals.filter(d=>d.pipelineId!==id);
+    if(configPipelineId===id) configPipelineId=state.pipelines[0].id;
+    if(selectedPipelineId===id) selectedPipelineId=state.pipelines[0].id;
+    save(); renderAll(); toast('Pipeline eliminado');
+  });
+}
+function openStageModal(id){
+  const p=pipelineById(configPipelineId); if(!p){ toast('Selecciona un pipeline primero','error'); return; }
+  const s=id? p.stages.find(x=>x.id===id):null;
+  openModal(s?'Editar etapa':'Nueva etapa',
+    `<div class="form-grid">
+      <div class="field full"><label>Nombre de la etapa *</label><input id="s_name" value="${s?esc(s.name):''}" placeholder="Ej: Propuesta enviada"></div>
+      <div class="field"><label>Probabilidad de cierre (%)</label><input id="s_prob" type="number" min="0" max="100" value="${s?s.probability:25}"></div>
+      <div class="field"><label>Color</label><input id="s_color" type="color" class="color-input" value="${s?s.color:'#FF7A59'}"></div>
+    </div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveStage('${id||''}')">Guardar</button>`);
+}
+function saveStage(id){
+  const p=pipelineById(configPipelineId); if(!p) return;
+  const name=document.getElementById('s_name').value.trim(); if(!name){ toast('El nombre es obligatorio','error'); return; }
+  const prob=Math.max(0,Math.min(100,Number(document.getElementById('s_prob').value)||0));
+  const color=document.getElementById('s_color').value;
+  if(id){ Object.assign(p.stages.find(x=>x.id===id),{name,probability:prob,color}); }
+  else{ p.stages.push({id:uid(),name,probability:prob,color}); }
+  save(); closeModal(); renderAll(); toast('Etapa guardada','success');
+}
+function deleteStage(id){
+  const p=pipelineById(configPipelineId); if(!p) return;
+  if(p.stages.length<=1){ toast('El pipeline necesita al menos una etapa','error'); return; }
+  confirmAction('¿Eliminar esta etapa? Los proyectos en ella se moverán a la primera etapa.',()=>{
+    const first=p.stages.find(s=>s.id!==id);
+    state.deals.forEach(d=>{ if(d.stageId===id) d.stageId=first.id; });
+    p.stages=p.stages.filter(s=>s.id!==id);
+    save(); renderAll(); toast('Etapa eliminada');
+  });
+}
+function moveStage(id,dir){
+  const p=pipelineById(configPipelineId); if(!p) return;
+  const i=p.stages.findIndex(s=>s.id===id); const j=i+dir;
+  if(j<0||j>=p.stages.length) return;
+  [p.stages[i],p.stages[j]]=[p.stages[j],p.stages[i]];
+  save(); renderConfig();
+}
+
+/* ================= EXPORT / IMPORT ================= */
+function download(filename, content, type){
+  const blob=new Blob([content],{type:type||'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportJSON(){ download('hubcrm-respaldo.json', JSON.stringify(state,null,2), 'application/json'); toast('Respaldo exportado','success'); }
+function importJSON(input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const s=JSON.parse(reader.result);
+      if(!s.pipelines||!s.deals) throw new Error('formato');
+      state=s; selectedPipelineId=state.pipelines[0]?.id; configPipelineId=state.pipelines[0]?.id;
+      save(); renderAll(); toast('Datos importados correctamente','success');
+    }catch(e){ toast('Archivo inválido','error'); }
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+function toCSV(rows){ return rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n'); }
+function exportDealsCSV(){
+  const rows=[['Título','Empresa','Contacto','Monto CLP','Pipeline','Etapa','Probabilidad','Estado','Prioridad','Responsable','Cierre']];
+  state.deals.forEach(d=>{ const st=stageOf(d); rows.push([d.title,companyById(d.companyId)?.name||'',contactById(d.contactId)?.name||'',d.amount,pipelineById(d.pipelineId)?.name||'',st?st.name:'',st?st.probability:'',d.status,d.priority,d.owner,d.closeDate]); });
+  download('hubcrm-proyectos.csv','\ufeff'+toCSV(rows),'text/csv;charset=utf-8'); toast('CSV exportado','success');
+}
+function exportContactsCSV(){
+  const rows=[['Nombre','Email','Teléfono','Empresa','Cargo','Estado','Última actividad']];
+  state.contacts.forEach(c=>rows.push([c.name,c.email,c.phone,companyById(c.companyId)?.name||'',c.position,c.status,c.lastActivity]));
+  download('hubcrm-contactos.csv','\ufeff'+toCSV(rows),'text/csv;charset=utf-8'); toast('CSV exportado','success');
+}
+function resetDemo(){ confirmAction('¿Restablecer a los datos demo? Se perderán tus cambios.',()=>{ state=seedData(); selectedPipelineId=state.pipelines[0].id; configPipelineId=state.pipelines[0].id; save(); renderAll(); toast('Datos demo restaurados','success'); }); }
+function clearAll(){ confirmAction('¿Vaciar TODOS los datos? Quedará un CRM vacío (se mantiene 1 pipeline base).',()=>{
+  const np={id:uid(),name:'Pipeline principal',stages:[{id:uid(),name:'Nuevo',color:'#7C8B9A',probability:10},{id:uid(),name:'En curso',color:'#FF7A59',probability:50},{id:uid(),name:'Ganado',color:'#00BDA5',probability:100},{id:uid(),name:'Perdido',color:'#F2545B',probability:0}]};
+  state={companies:[],contacts:[],deals:[],tasks:[],pipelines:[np],activities:[]};
+  selectedPipelineId=np.id; configPipelineId=np.id; save(); renderAll(); toast('CRM vaciado');
+}); }
+
+/* ================= GENERAL ================= */
+function updateNavCounts(){
+  document.getElementById('navDealCount').textContent=state.deals.filter(d=>d.status==='open').length;
+  document.getElementById('navTaskCount').textContent=state.tasks.filter(t=>t.status!=='done').length;
+  const myN=currentUser?state.tasks.filter(t=>t.assigneeId===currentUser.id&&t.status!=='done').length:0;
+  const myBadge=document.getElementById('navMyCount');
+  if(myBadge){ myBadge.textContent=myN; myBadge.style.display=myN?'inline-block':'none'; }
+}
+function updateStorageInfo(){
+  try{
+    const kb=Math.round((localStorage.getItem(DB_KEY)||'').length/1024);
+    const mode = API_ONLINE ? '💾 Guardado en tu navegador' : '💾 Modo local';
+    document.getElementById('storageInfo').textContent=`${mode} · ${state.deals.length} proyectos · ${state.contacts.length} contactos · ${kb} KB`;
+  }catch(e){}
+}
+function renderAll(){
+  updateNavCounts(); updateStorageInfo();
+  const active=document.querySelector('.view.active')?.id?.replace('view-','')||'dashboard';
+  if(active==='dashboard') renderDashboard();
+  if(active==='mywork') renderMyWork();
+  if(active==='kanban') renderKanban();
+  if(active==='contacts') renderContacts();
+  if(active==='companies') renderCompanies();
+  if(active==='tasks') renderTasks();
+  if(active==='reports') renderReports();
+  if(active==='users') renderUsers();
+  if(active==='config') renderConfig();
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+
+
+/* ================= MI TRABAJO (vista personal) ================= */
+function myTasks(){
+  if(!currentUser) return state.tasks;
+  return state.tasks.filter(t=>t.assigneeId===currentUser.id);
+}
+function taskRow(t, extra){
+  const deal=state.deals.find(d=>d.id===t.dealId);
+  const od=isOverdue(t);
+  const prio=t.priority==='Alta'?'<span class="pill red">Alta</span>':t.priority==='Media'?'<span class="pill yellow">Media</span>':'<span class="pill gray">Baja</span>';
+  const estado=t.status==='done'?'<span class="pill green">Completada</span>':od?'<span class="pill red">Vencida</span>':isDueSoon(t)?'<span class="pill yellow">Pronto</span>':'<span class="pill gray">Pendiente</span>';
+  return `<div class="task-item ${t.status==='done'?'done':''}">
+    <div class="task-check ${t.status==='done'?'done':''}" onclick="toggleTask('${t.id}')">${t.status==='done'?'✓':''}</div>
+    <div class="list-main">
+      <div class="task-title">${esc(t.title)}</div>
+      <div class="task-meta"><span>📁 ${deal?esc(deal.title):'Sin proyecto'}</span><span>📅 ${fmtDate(t.dueDate)}</span>${extra||''}</div>
+    </div>
+    ${estado} ${prio}
+    <button class="icon-btn" onclick="openTaskModal('${t.id}')" title="Editar">✏️</button>
+    ${t.status!=='done'?`<button class="icon-btn" onclick="quickReschedule('${t.id}',1)" title="Pasar a mañana">➡️</button>`:''}
+  </div>`;
+}
+function quickReschedule(id, days){
+  const t=state.tasks.find(x=>x.id===id); if(!t) return;
+  t.dueDate=addDays(t.dueDate && t.dueDate>todayStr() ? t.dueDate : todayStr(), days);
+  save(); renderAll(); toast(`Reprogramada para ${fmtDate(t.dueDate)}`);
+}
+function block(titulo, items, icono, vacioTxt){
+  if(!items.length) return '';
+  return `<div class="card mt16">
+    <div class="card-head"><span class="card-title">${icono} ${titulo} <span class="pill gray" style="margin-left:6px">${items.length}</span></span></div>
+    <div class="card-body" style="padding:0">${items.map(t=>taskRow(t)).join('')}</div>
+  </div>`;
+}
+function renderMyWork(){
+  if(!currentUser){ return; }
+  const hoy=todayStr();
+  const mine=myTasks();
+  const pend=mine.filter(t=>t.status!=='done');
+  const vencidas=pend.filter(t=>isOverdue(t)).sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
+  const paraHoy=pend.filter(t=>t.dueDate===hoy);
+  const semana=pend.filter(t=>t.dueDate && t.dueDate>hoy && t.dueDate<=addDays(hoy,7) && t.dueDate!==hoy);
+  const despues=pend.filter(t=>!t.dueDate || t.dueDate>addDays(hoy,7));
+  const hechas=mine.filter(t=>t.status==='done').slice(0,6);
+
+  document.getElementById('myWorkSub').innerHTML =
+    `Tareas asignadas a <strong>${esc(currentUser.name)}</strong> · ${pend.length} pendientes`;
+
+  document.getElementById('myWorkKpis').innerHTML=`
+    <div class="kpi"><div class="kpi-label">Vencidas</div><div class="kpi-value" style="color:var(--red)">${vencidas.length}</div><div class="kpi-sub">requieren atención ya</div></div>
+    <div class="kpi"><div class="kpi-label">Para hoy</div><div class="kpi-value" style="color:var(--orange)">${paraHoy.length}</div><div class="kpi-sub">${fmtDate(hoy)}</div></div>
+    <div class="kpi"><div class="kpi-label">Próximos 7 días</div><div class="kpi-value">${semana.length}</div><div class="kpi-sub">programadas</div></div>
+    <div class="kpi"><div class="kpi-label">Completadas</div><div class="kpi-value" style="color:var(--green)">${mine.filter(t=>t.status==='done').length}</div><div class="kpi-sub">de ${mine.length} en total</div></div>`;
+
+  let out = '';
+  if(!mine.length){
+    out = `<div class="empty-state"><div class="big">🎯</div><h3>No tienes tareas asignadas</h3>
+      <p>Cuando gerencia te asigne una tarea aparecerá aquí y recibirás una notificación.</p></div>`;
+  } else {
+    out = block('Atrasadas',''); // placeholder reemplazado abajo
+    out = '';
+    out += block('Atrasadas', vencidas, '🔴');
+    out += block('Para hoy', paraHoy, '📅');
+    out += block('Próximos 7 días', semana, '📆');
+    out += block('Sin fecha o más adelante', despues, '🗓️');
+    if(!vencidas.length && !paraHoy.length && !semana.length && !despues.length){
+      out += `<div class="empty-state" style="background:#fff;border:1px solid var(--border);border-radius:10px"><div class="big">🎉</div><h3>¡Todo al día!</h3><p>No tienes tareas pendientes. Buen trabajo.</p></div>`;
+    }
+    if(hechas.length) out += block('Completadas recientemente', hechas, '✅');
+  }
+  document.getElementById('myWorkContent').innerHTML=out;
+}
+
+/* ================= NOTIFICACIONES ================= */
+let NOTIFS = [], NOTIF_SEEN = new Set(), notifTimer = null;
+
+function toggleNotifPanel(e){
+  e.stopPropagation();
+  const p=document.getElementById('notifPanel');
+  const wasOpen=p.classList.contains('open');
+  document.getElementById('userDropdown')?.classList.remove('open');
+  p.classList.toggle('open');
+  if(!wasOpen) loadNotifications();
+}
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.notif-menu')) document.getElementById('notifPanel')?.classList.remove('open');
+});
+async function loadNotifications(silent){
+  if(!currentUser) return;
+  try{
+    const r=await fetch('/api/notifications');
+    if(r.status===401){ return; }
+    if(!r.ok) return;
+    const d=await r.json();
+    const prevUnread=NOTIFS.filter(n=>!n.is_read && !n.auto).length;
+    NOTIFS=d.notifications||[];
+    renderNotifications();
+    // Aviso emergente si llega algo nuevo
+    const nuevas=NOTIFS.filter(n=>!n.is_read && !NOTIF_SEEN.has(n.id));
+    NOTIFS.forEach(n=>NOTIF_SEEN.add(n.id));
+    if(!silent && nuevas.length && prevUnread>=0 && NOTIF_SEEN.size>nuevas.length){
+      const n=nuevas[0];
+      toast(`🔔 ${n.title}: ${n.message}`,'success');
+    }
+  }catch(e){}
+}
+function renderNotifications(){
+  const badge=document.getElementById('notifBadge');
+  const unread=NOTIFS.filter(n=>!n.is_read).length;
+  if(badge){ badge.textContent=unread>9?'9+':unread; badge.classList.toggle('show',unread>0); }
+  const list=document.getElementById('notifList');
+  if(!list) return;
+  if(!NOTIFS.length){
+    list.innerHTML='<div class="notif-empty">🔔<br>Sin notificaciones por ahora</div>';
+    return;
+  }
+  const icons={task:'📋',overdue:'⚠️',due:'⏰',deal:'💼',system:'💬'};
+  list.innerHTML=NOTIFS.map(n=>{
+    const ico=icons[n.type]||'🔔';
+    const extra=n.auto?'<span class="pill gray" style="font-size:9px">automática</span>':'';
+    return `<div class="notif-item ${n.is_read?'':'unread'}" onclick="openNotif('${n.id}','${n.task_id||''}','${n.deal_id||''}',${n.auto?1:0})">
+      <div class="notif-ico ${n.type}">${ico}</div>
+      <div class="notif-body">
+        <div class="notif-title">${esc(n.title||'Notificación')} ${extra}</div>
+        <div class="notif-msg">${esc(n.message||'')}</div>
+        <div class="notif-time">${n.created_at?fmtDate(n.created_at.slice(0,10)):''}</div>
+      </div></div>`;
+  }).join('');
+}
+async function openNotif(id, taskId, dealId, isAuto){
+  document.getElementById('notifPanel').classList.remove('open');
+  if(!isAuto){
+    try{ await fetch('/api/notifications/'+id+'/read',{method:'POST'}); }catch(e){}
+    const n=NOTIFS.find(x=>x.id===id); if(n) n.is_read=1;
+    renderNotifications();
+  }
+  if(taskId){ showViewById('tasks'); setTimeout(()=>openTaskModal(taskId),150); }
+  else if(dealId){ showViewById('pipeline'); setTimeout(()=>openDealModal(dealId),150); }
+}
+async function markAllRead(){
+  try{ await fetch('/api/notifications/read',{method:'POST'}); }catch(e){}
+  NOTIFS.forEach(n=>n.is_read=1);
+  renderNotifications(); toast('Notificaciones marcadas como leídas');
+  setTimeout(()=>{ NOTIFS=NOTIFS.filter(n=>!n.auto); renderNotifications(); },400);
+}
+function notifyUser(userId, type, title, message, dealId, taskId){
+  if(!userId || (currentUser && userId===currentUser.id)) return; // no notificarse a sí mismo
+  fetch('/api/notifications',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({userId,type,title,message,dealId:dealId||null,taskId:taskId||null})})
+    .catch(()=>{});
+}
+function startNotifPolling(){
+  if(notifTimer) clearInterval(notifTimer);
+  loadNotifications(true);
+  notifTimer=setInterval(()=>loadNotifications(false), 30000);
+}
+
+/* ================= AUTENTICACIÓN Y USUARIOS ================= */
+function showLogin(){
+  document.getElementById('loginOverlay').classList.add('show');
+  setTimeout(()=>document.getElementById('loginEmail')?.focus(),100);
+}
+function hideLogin(){ document.getElementById('loginOverlay').classList.remove('show'); }
+function setTopUser(){
+  if(!currentUser) return;
+  document.getElementById('topUserName').textContent = currentUser.name;
+  document.getElementById('topUserRole').textContent = currentUser.role==='admin'?'Administrador':currentUser.role==='gerencia'?'Gerencia':'Empleado';
+  document.getElementById('topAvatar').textContent = initials(currentUser.name);
+  document.getElementById('topAvatar').className = 'avatar ' + avatarClass(currentUser.name);
+}
+function toggleUserMenu(e){
+  e.stopPropagation();
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+document.addEventListener('click', ()=>document.getElementById('userDropdown')?.classList.remove('open'));
+function fillLogin(email, pass){
+  document.getElementById('loginEmail').value = email;
+  document.getElementById('loginPass').value = pass;
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginPass').focus();
+}
+async function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginError');
+  err.style.display='none';
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const data=await r.json();
+    if(!r.ok){ err.textContent=data.error||('Error al ingresar (HTTP '+r.status+')'); err.style.display='block'; return; }
+    setToken(data.token);
+    currentUser=data.user;
+    hideLogin(); setTopUser();
+    await loadFromSQL();
+    startNotifPolling();
+    renderAll();
+    if(currentUser.role==='empleado') showViewById('mywork');
+    toast('Bienvenido, '+currentUser.name,'success');
+  }catch(e){
+    err.innerHTML='<strong>No se pudo conectar al servidor.</strong><br>Este archivo necesita el backend de Python corriendo (<code>python app.py</code>). Si abriste el index.html suelto, el login no funcionará.';
+    err.style.display='block';
+  }
+}
+async function doLogout(){
+  try{ await fetch('/api/auth/logout',{method:'POST'}); }catch(e){}
+  setToken(null);
+  currentUser=null;
+  if(notifTimer){ clearInterval(notifTimer); notifTimer=null; }
+  NOTIFS=[]; NOTIF_SEEN=new Set();
+  const b=document.getElementById('notifBadge'); if(b) b.classList.remove('show');
+  showLogin();
+  toast('Sesión cerrada');
+}
+async function checkAuth(){
+  try{
+    const r=await fetch('/api/auth/me');
+    if(r.ok){ const d=await r.json(); currentUser=d.user; setTopUser(); hideLogin(); startNotifPolling(); return true; }
+    if(r.status===401) setToken(null);
+  }catch(e){}
+  showLogin();
+  return false;
+}
+function openChangePassword(){
+  openModal('Cambiar mi contraseña',
+    `<div class="field" style="margin-bottom:12px"><label>Contraseña actual</label><input id="cp_cur" type="password"></div>
+     <div class="field"><label>Nueva contraseña (mín. 6 caracteres)</label><input id="cp_new" type="password"></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveChangePassword()">Guardar</button>`);
+}
+async function saveChangePassword(){
+  const cur=document.getElementById('cp_cur').value, nw=document.getElementById('cp_new').value;
+  const r=await fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({current:cur,new:nw})});
+  const d=await r.json();
+  if(!r.ok){ toast(d.error||'Error','error'); return; }
+  closeModal(); toast('Contraseña actualizada','success');
+}
+function renderUsers(){
+  const users=state.users||[];
+  const isManager=currentUser && (currentUser.role==='admin'||currentUser.role==='gerencia');
+  const nDeals=state.deals.length, nTasks=state.tasks.length;
+  document.getElementById('usersKpis').innerHTML=`
+    <div class="kpi"><div class="kpi-label">Usuarios activos</div><div class="kpi-value">${users.filter(u=>u.active).length}</div><div class="kpi-sub">de ${users.length} totales</div></div>
+    <div class="kpi"><div class="kpi-label">Gerencia / Admin</div><div class="kpi-value">${users.filter(u=>u.role!=='empleado').length}</div><div class="kpi-sub">acceso total</div></div>
+    <div class="kpi"><div class="kpi-label">Empleados</div><div class="kpi-value">${users.filter(u=>u.role==='empleado').length}</div><div class="kpi-sub">pueden ser responsables</div></div>
+    <div class="kpi"><div class="kpi-label">Asignaciones</div><div class="kpi-value">${nDeals+nTasks}</div><div class="kpi-sub">${nDeals} proyectos · ${nTasks} tareas</div></div>`;
+  document.getElementById('usersBody').innerHTML=users.map(u=>{
+    const nD=state.deals.filter(d=>d.ownerId===u.id).length;
+    const nT=state.tasks.filter(t=>t.assigneeId===u.id && t.status!=='done').length;
+    const rolePill=u.role==='admin'?'<span class="role-pill role-admin">Admin</span>':u.role==='gerencia'?'<span class="role-pill role-gerencia">Gerencia</span>':'<span class="role-pill role-empleado">Empleado</span>';
+    const actions=isManager?`<button class="icon-btn" onclick="openUserModal('${u.id}')" title="Editar">✏️</button><button class="icon-btn danger" onclick="deleteUser('${u.id}')" title="Eliminar">🗑</button>`:'<span class="small">Solo lectura</span>';
+    return `<tr>
+      <td><div class="cell-main"><div class="avatar ${avatarClass(u.name)}">${initials(u.name)}</div><div><div class="cell-name">${esc(u.name)}</div><div class="cell-sub">desde ${fmtDate(u.createdAt)}</div></div></div></td>
+      <td>${esc(u.email)}</td><td>${rolePill}</td><td>${nD}</td><td>${nT}</td>
+      <td>${u.active?'<span class="pill green">Activo</span>':'<span class="pill gray">Inactivo</span>'}</td>
+      <td style="white-space:nowrap">${actions}</td></tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px">Sin usuarios</td></tr>';
+}
+function openUserModal(id){
+  if(!currentUser || (currentUser.role!=='admin'&&currentUser.role!=='gerencia')){ toast('Solo gerencia/admin puede gestionar usuarios','error'); return; }
+  const u=id?(state.users||[]).find(x=>x.id===id):null;
+  openModal(u?'Editar usuario':'Nuevo usuario',
+    `<div class="form-grid">
+      <div class="field full"><label>Nombre completo *</label><input id="u_name" value="${u?esc(u.name):''}" placeholder="Ej: Carlos Rojas"></div>
+      <div class="field"><label>Email *</label><input id="u_email" type="email" value="${u?esc(u.email):''}" placeholder="nombre@empresa.cl" ${u?'disabled':''}></div>
+      <div class="field"><label>Rol</label><select id="u_role">${['empleado','gerencia','admin'].map(r=>`<option value="${r}" ${u?.role===r?'selected':''}>${r==='admin'?'Administrador':r==='gerencia'?'Gerencia':'Empleado'}</option>`).join('')}</select></div>
+      <div class="field"><label>${u?'Nueva contraseña (vacío = sin cambios)':'Contraseña * (mín. 6)'}</label><input id="u_pass" type="password" placeholder="••••••••"></div>
+      ${u?`<div class="field"><label>Estado</label><select id="u_active"><option value="1" ${u.active?'selected':''}>Activo</option><option value="0" ${!u.active?'selected':''}>Inactivo</option></select></div>`:''}
+    </div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveUser('${id||''}')">Guardar</button>`);
+}
+async function saveUser(id){
+  const name=document.getElementById('u_name').value.trim();
+  const email=document.getElementById('u_email').value.trim().toLowerCase();
+  const role=document.getElementById('u_role').value;
+  const pass=document.getElementById('u_pass').value.trim();
+  if(!name||!email){ toast('Nombre y email son obligatorios','error'); return; }
+  try{
+    let r;
+    if(id){
+      const active=document.getElementById('u_active')?.value==='1';
+      r=await fetch('/api/users/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,role,active,password:pass||undefined})});
+    }else{
+      if(pass.length<6){ toast('La contraseña debe tener al menos 6 caracteres','error'); return; }
+      r=await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,role,password:pass})});
+    }
+    const d=await r.json();
+    if(!r.ok){ toast(d.error||'Error','error'); return; }
+    closeModal(); await loadFromSQL(); renderAll(); toast('Usuario guardado','success');
+  }catch(e){ toast('Error de conexión','error'); }
+}
+async function deleteUser(id){
+  confirmAction('¿Eliminar este usuario? Sus proyectos/tareas quedarán sin responsable.', async ()=>{
+    const r=await fetch('/api/users/'+id,{method:'DELETE'});
+    const d=await r.json();
+    if(!r.ok){ toast(d.error||'Error','error'); return; }
+    await loadFromSQL(); renderAll(); toast('Usuario eliminado');
+  });
+}
+
+renderAll();
+checkAuth().then(ok=>{ if(ok) loadFromSQL(); });
+</script>
+</body>
+</html>
