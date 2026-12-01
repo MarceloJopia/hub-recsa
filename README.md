@@ -1,26 +1,20 @@
 # Hub Recsa
 
-Portal de RECSA con Hub Recsa y optimizador de cortes, publicado en GitHub Pages.
+Portal RECSA con un inicio unificado para el Hub Recsa y el optimizador de cortes.
 
-## Hub Recsa provisional
+## Acceso de demostración
 
-El CRM quedó sin proyectos, empresas, contactos ni tareas de demostración. Para permitir revisarlo antes de conectar la base compartida, se habilitaron cuentas provisionales:
+La pantalla solicita usuario y contraseña, pero todavía no valida cuentas: cualquier combinación no vacía entra temporalmente como administrador. La sesión dura hasta cerrar sesión o cerrar la pestaña. No es autenticación real ni existe una base de datos compartida conectada.
 
-| Rol | Email | Contraseña |
-|---|---|---|
-| Administrador | `admin@hubrecsa.cl` | `admin123` |
-| Gerencia | `gerente@hubrecsa.cl` | `gerente123` |
-| Empleado | `carlos@hubrecsa.cl` | `empleado123` |
-
-**Son credenciales públicas de prueba.** Los datos se guardan solamente en el navegador que los crea; todavía no se comparten entre personas. No ingreses información real de clientes hasta conectar la base de datos compartida.
+El Hub nuevo presenta las secciones iniciales **Contactos**, **Empresas**, **Usuarios** y **Configuración**. Sus flujos se completarán después de definir el MVP.
 
 ## Optimizador
 
-El optimizador de cortes está disponible en [abrir optimizador](https://marcelojopia.github.io/hub-recsa/optimizador/).
+El optimizador existente se conserva en [abrir optimizador](https://marcelojopia.github.io/hub-recsa/optimizador/). El cálculo, el dibujo del plano y el PDF siguen en su aplicación separada.
 
-## Próximo paso
+## Respaldo de la versión anterior
 
-Se evaluará Supabase para conectar autenticación y datos compartidos del equipo.
+La versión previa del Hub está preservada en la rama [backup/antes-mvp-2026-12-01](https://github.com/MarceloJopia/hub-recsa/tree/backup/antes-mvp-2026-12-01).
 
 ## Enlaces
 
