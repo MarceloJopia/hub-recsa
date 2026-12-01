@@ -286,8 +286,6 @@ tr:hover td{background:#FAFCFD}
 .login-sub{color:var(--muted);font-size:13px;margin-bottom:22px}
 .login-card .field{margin-bottom:14px}
 .login-error{background:var(--red-bg);color:var(--red);border-radius:6px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:14px;display:none}
-.login-demo{background:var(--bg);border:1px dashed var(--border2);border-radius:8px;padding:12px;font-size:12px;color:var(--muted);margin-top:16px;line-height:1.7}
-.login-demo code{background:#fff;border:1px solid var(--border2);border-radius:4px;padding:1px 6px;font-size:11px;color:var(--navy)}
 .login-optimizer-link{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0 0 14px;padding:10px 12px;border:1px solid #C8D8D2;border-radius:7px;background:#F3F8F5;color:#176653;font-weight:700;text-decoration:none;transition:background .15s,border-color .15s}.login-optimizer-link:hover{background:#E6F3EE;border-color:#91B8AA}
 
 .user-menu{position:relative}
@@ -342,20 +340,14 @@ tr:hover td{background:#FAFCFD}
 <div class="login-overlay" id="loginOverlay">
   <div class="login-card">
     <div class="login-logo"><div class="logo-mark" style="width:44px;height:44px;font-size:22px">H</div><div><div style="font-size:22px;font-weight:800">Hub<span style="color:var(--orange)">CRM</span></div><div class="small">Gestión de Proyectos · SQL</div></div></div>
-    <p class="login-sub">Inicia sesión para acceder al sistema. Todos los empleados y gerencia comparten la misma información.</p>
+    <p class="login-sub">HubCRM se está preparando para conectarse a una base de datos compartida. El optimizador está disponible mientras tanto.</p>
     <div class="login-error" id="loginError"></div>
-    <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="tu@email.cl" autocomplete="username"></div>
-    <div class="field"><label>Contraseña</label><input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
-    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="doLogin()">🔐 Ingresar</button>
+    <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="Pendiente de conexión" autocomplete="username" disabled></div>
+    <div class="field"><label>Contraseña</label><input id="loginPass" type="password" placeholder="Pendiente de conexión" autocomplete="current-password" disabled></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" disabled>⏳ Base compartida pendiente</button>
     <a class="login-optimizer-link" href="./optimizador/index.html">🪚 Ingresar al optimizador</a>
-    <div style="background:#E7F7EF;border-radius:8px;padding:10px 12px;font-size:12px;color:#0B6B3A;margin-bottom:14px;line-height:1.5">
-      ✅ <strong>Versión portátil:</strong> abrir y usar, sin instalar nada. Los datos se guardan en este navegador.
-    </div>
-    <div class="login-demo"><strong>🔑 Accesos demo (cámbialos después):</strong><br>
-    <a href="#" onclick="fillLogin('admin@hubcrm.cl','admin123');return false">Admin: <code>admin@hubcrm.cl</code> / <code>admin123</code></a><br>
-    <a href="#" onclick="fillLogin('gerente@hubcrm.cl','gerente123');return false">Gerencia: <code>gerente@hubcrm.cl</code> / <code>gerente123</code></a><br>
-    <a href="#" onclick="fillLogin('carlos@hubcrm.cl','empleado123');return false">Empleado: <code>carlos@hubcrm.cl</code> / <code>empleado123</code></a>
-    <div style="margin-top:8px;color:var(--navy)">👆 Haz clic en un acceso para rellenarlo automáticamente</div></div>
+    <div style="background:#FFF7E6;border-radius:8px;padding:10px 12px;font-size:12px;color:#8A4B08;margin-bottom:14px;line-height:1.5">⏳ Los registros de ejemplo fueron retirados. El acceso al CRM volverá a habilitarse cuando conectemos la base de datos del equipo.</div>
+
   </div>
 </div>
 <div class="app">
@@ -650,9 +642,8 @@ tr:hover td{background:#FAFCFD}
                   <button class="btn btn-secondary btn-sm" onclick="exportContactsCSV()">⬇ Contactos CSV</button>
                 </div>
                 <div class="divider"></div>
-                <p class="small mb16"><strong>Zona de peligro:</strong> restablecer borra todos tus datos y vuelve a los datos demo chilenos.</p>
-                <button class="btn btn-danger btn-sm" onclick="resetDemo()">↺ Restablecer datos demo</button>
-                <button class="btn btn-secondary btn-sm" onclick="clearAll()">🗑 Vaciar todo</button>
+                <p class="small mb16"><strong>Zona de peligro:</strong> vaciar elimina los registros del CRM en este navegador.</p>
+                <button class="btn btn-danger btn-sm" onclick="clearAll()">🗑 Vaciar CRM</button>
               </div>
             </div>
             <div class="card mt16">
@@ -703,7 +694,7 @@ window.addEventListener('error', function(ev){
 /* ===== BACKEND LOCAL (sin servidor) — emula la API usando el navegador ===== */
 (function(){
   'use strict';
-  var K_USERS='hubcrm_users_v2', K_STATE='hubcrm_state_v2', K_NOTIF='hubcrm_notifs_v2', K_TOK='hubcrm_tokens_v2';
+  var K_USERS='hubcrm_users_v3', K_STATE='hubcrm_state_v3', K_NOTIF='hubcrm_notifs_v3', K_TOK='hubcrm_tokens_v3';
 
   /* ---- Si el navegador bloquea localStorage (file://, modo restringido), usamos memoria ---- */
   try{ window.localStorage.setItem('__hc_test','1'); window.localStorage.removeItem('__hc_test'); }
@@ -724,6 +715,16 @@ window.addEventListener('error', function(ev){
   function rawGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ STORAGE_OK=false; return (k in MEM)?MEM[k]:null; } }
   function rawSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){ STORAGE_OK=false; MEM[k]=v; } }
   function rawDel(k){ try{ window.localStorage.removeItem(k); }catch(e){ delete MEM[k]; } }
+  /* Retira una sola vez los registros locales de demostración anteriores. */
+  (function(){
+    var marker='hubcrm_clean_start_v1';
+    try{
+      if(window.localStorage.getItem(marker)) return;
+      ['hubcrm_users_v2','hubcrm_state_v2','hubcrm_notifs_v2','hubcrm_tokens_v2','hubcrm_v1'].forEach(function(k){ window.localStorage.removeItem(k); });
+      try{ window.sessionStorage.removeItem('hubcrm_token'); }catch(e){}
+      window.localStorage.setItem(marker,'1');
+    }catch(e){}
+  })();
   function lsGet(k, def){ try{ var v=rawGet(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
   function lsSet(k,v){ try{ rawSet(k, JSON.stringify(v)); }catch(e){} }
   function hash(s){ var x=5381,i; s=String(s); for(i=0;i<s.length;i++){ x=((x<<5)+x+s.charCodeAt(i))|0; } return 'h'+Math.abs(x).toString(36); }
@@ -731,21 +732,7 @@ window.addEventListener('error', function(ev){
   function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function addDays(s,n){ var d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 
-  var DEMO_USERS=[
-    {id:'u_admin',  name:'Administrador',   email:'admin@hubcrm.cl',   pass:'admin123',   role:'admin'},
-    {id:'u_ger',    name:'Gerente General', email:'gerente@hubcrm.cl', pass:'gerente123', role:'gerencia'},
-    {id:'u_carlos', name:'Carlos Rojas',    email:'carlos@hubcrm.cl',  pass:'empleado123',role:'empleado'},
-    {id:'u_ana',    name:'Ana Martínez',    email:'ana@hubcrm.cl',     pass:'empleado123',role:'empleado'},
-    {id:'u_maria',  name:'María González',  email:'maria@hubcrm.cl',   pass:'empleado123',role:'empleado'}
-  ];
-  function getUsers(){
-    var u=lsGet(K_USERS,null);
-    if(!u || !u.length){
-      u=DEMO_USERS.map(function(x){ return {id:x.id,name:x.name,email:x.email,password_hash:hash(x.pass),role:x.role,active:1,createdAt:'2026-01-01'}; });
-      lsSet(K_USERS,u);
-    }
-    return u;
-  }
+  function getUsers(){ return lsGet(K_USERS,[]); }
   function saveUsers(u){ lsSet(K_USERS,u); }
   function publicUser(u){ return {id:u.id,name:u.name,email:u.email,role:u.role,active:u.active}; }
 
@@ -970,7 +957,7 @@ window.addEventListener('error', function(ev){
 </script>
 <script>
 /* ================= ESTADO ================= */
-const DB_KEY = 'hubcrm_v1';
+const DB_KEY = 'hubcrm_v2_clean';
 let state = loadState();
 let taskFilter = 'all';
 let taskOnlyMine = false;
@@ -1055,77 +1042,16 @@ function stageOf(deal){ const p=pipelineById(deal.pipelineId); return p ? p.stag
 function isOverdue(t){ return t.status!=='done' && t.dueDate && t.dueDate < todayStr(); }
 function isDueSoon(t){ if(t.status==='done'||!t.dueDate) return false; const diff=(new Date(t.dueDate)-new Date(todayStr()))/86400000; return diff>=0 && diff<=3; }
 
-/* ================= DATOS DEMO CHILENOS ================= */
+/* ================= ESTADO INICIAL VACÍO ================= */
 function seedData(){
-  const p1 = uid(), p2 = uid();
-  const s = (name,color,prob)=>({id:uid(),name,color,probability:prob});
-  const stages1 = [ s('Nuevo lead','#7C8B9A',10), s('Contacto inicial','#0091AE',25), s('Propuesta enviada','#FFC107',50), s('Negociación','#FF7A59',75), s('Ganado','#00BDA5',100), s('Perdido','#F2545B',0) ];
-  const stages2 = [ s('Inicio','#7C8B9A',10), s('Planificación','#0091AE',30), s('Ejecución','#FF7A59',60), s('Revisión','#7C3AED',85), s('Entregado','#00BDA5',100) ];
-  const pipelines = [
-    {id:p1,name:'Ventas / Proyectos',stages:stages1},
-    {id:p2,name:'Ejecución de proyectos',stages:stages2}
-  ];
-  const c1=uid(),c2=uid(),c3=uid(),c4=uid(),c5=uid(),c6=uid(),c7=uid(),c8=uid();
-  const companies = [
-    {id:c1,name:'Constructora Andes SpA',rut:'76.123.456-7',industry:'Construcción',city:'Santiago',website:'constructoraandes.cl',email:'contacto@constructoraandes.cl',phone:'+56 2 2345 6789',createdAt:'2026-01-10'},
-    {id:c2,name:'Inmobiliaria Pacífico',rut:'76.987.654-3',industry:'Inmobiliaria',city:'Viña del Mar',website:'inmopacifico.cl',email:'hola@inmopacifico.cl',phone:'+56 32 234 5678',createdAt:'2026-01-15'},
-    {id:c3,name:'Logística Sur Ltda.',rut:'76.555.111-2',industry:'Logística',city:'Concepción',website:'logisticasur.cl',email:'ops@logisticasur.cl',phone:'+56 41 234 5678',createdAt:'2026-02-01'},
-    {id:c4,name:'Retail Central S.A.',rut:'96.111.222-5',industry:'Retail',city:'Santiago',website:'retailcentral.cl',email:'compras@retailcentral.cl',phone:'+56 2 3456 7890',createdAt:'2026-02-05'},
-    {id:c5,name:'Salud Vida Clínica',rut:'76.333.444-6',industry:'Salud',city:'Valparaíso',website:'saludvida.cl',email:'admin@saludvida.cl',phone:'+56 32 345 6789',createdAt:'2026-02-12'},
-    {id:c6,name:'AgroExport Chile',rut:'76.777.888-9',industry:'Agroindustrial',city:'Rancagua',website:'agroexport.cl',email:'export@agroexport.cl',phone:'+56 72 234 5678',createdAt:'2026-03-01'},
-    {id:c7,name:'Municipalidad de Providencia',rut:'69.070.210-9',industry:'Sector público',city:'Santiago',website:'providencia.cl',email:'licitaciones@providencia.cl',phone:'+56 2 684 4000',createdAt:'2026-03-08'},
-    {id:c8,name:'TechNova Soluciones',rut:'76.999.000-1',industry:'Tecnología',city:'Santiago',website:'technova.cl',email:'ventas@technova.cl',phone:'+56 2 4567 8901',createdAt:'2026-03-15'}
-  ];
-  const contacts = [
-    {id:uid(),name:'María González',email:'maria.gonzalez@constructoraandes.cl',phone:'+56 9 8765 4321',companyId:c1,position:'Gerente de Proyectos',status:'Cliente',lastActivity:'2026-10-28',createdAt:'2026-01-10'},
-    {id:uid(),name:'Juan Pérez',email:'juan.perez@inmopacifico.cl',phone:'+56 9 7654 3210',companyId:c2,position:'Director Comercial',status:'Cliente',lastActivity:'2026-11-02',createdAt:'2026-01-15'},
-    {id:uid(),name:'Ana Martínez',email:'ana.martinez@logisticasur.cl',phone:'+56 9 6543 2109',companyId:c3,position:'Jefa de Operaciones',status:'Prospecto',lastActivity:'2026-10-20',createdAt:'2026-02-01'},
-    {id:uid(),name:'Carlos Rojas',email:'carlos.rojas@retailcentral.cl',phone:'+56 9 5432 1098',companyId:c4,position:'Gerente de Compras',status:'Cliente',lastActivity:'2026-11-05',createdAt:'2026-02-05'},
-    {id:uid(),name:'Fernanda Silva',email:'fernanda.silva@saludvida.cl',phone:'+56 9 4321 0987',companyId:c5,position:'Administradora',status:'Prospecto',lastActivity:'2026-10-15',createdAt:'2026-02-12'},
-    {id:uid(),name:'Diego Torres',email:'diego.torres@agroexport.cl',phone:'+56 9 3210 9876',companyId:c6,position:'Gerente de Exportaciones',status:'Cliente',lastActivity:'2026-11-01',createdAt:'2026-03-01'},
-    {id:uid(),name:'Valentina Paredes',email:'valentina.paredes@providencia.cl',phone:'+56 2 684 4123',companyId:c7,position:'Encargada de Licitaciones',status:'Prospecto',lastActivity:'2026-10-30',createdAt:'2026-03-08'},
-    {id:uid(),name:'Martín Herrera',email:'martin.herrera@technova.cl',phone:'+56 9 2109 8765',companyId:c8,position:'CTO',status:'Cliente',lastActivity:'2026-11-08',createdAt:'2026-03-15'}
-  ];
-  const d = (title,companyId,contactId,amount,stageIdx,closeIn,owner,priority,desc,pipelineIdx,status='open')=>{
-    const p = pipelines[pipelineIdx||0];
-    return {id:uid(),title,companyId,contactId,amount,stageId:p.stages[stageIdx].id,pipelineId:p.id,closeDate:addDays(todayStr(),closeIn),owner,priority,description:desc,status,createdAt:addDays(todayStr(),-30),updatedAt:addDays(todayStr(),-2)};
-  };
-  const deals = [
-    d('Remodelación oficina central — Constructora Andes',c1,contacts[0].id,45000000,3,12,'Equipo','Alta','Remodelación integral de oficinas en Santiago Centro. Incluye tabiquería, electricidad y climatización.',0),
-    d('Proyecto residencial Vista al Mar — Etapa 2',c2,contacts[1].id,120000000,2,25,'Equipo','Alta','Desarrollo de 24 departamentos con vista al mar en Viña del Mar.',0),
-    d('Optimización bodega logística Concepción',c3,contacts[2].id,18500000,1,18,'Equipo','Media','Implementación de sistema WMS y reordenamiento de bodega.',0),
-    d('Renovación sucursales Retail Central (x6)',c4,contacts[3].id,78000000,3,8,'Equipo','Alta','Renovación de imagen corporativa en 6 sucursales de la RM.',0),
-    d('Clínica Salud Vida — Ampliación pabellones',c5,contacts[4].id,65000000,0,40,'Equipo','Media','Ampliación de 2 pabellones quirúrgicos y sala de recuperación.',0),
-    d('Planta de proceso AgroExport — Línea 3',c6,contacts[5].id,95000000,2,30,'Equipo','Alta','Nueva línea de proceso y empaque para exportación de fruta.',0),
-    d('Licitación mantención vial Providencia',c7,contacts[6].id,32000000,1,22,'Equipo','Media','Mantención de calles y veredas sector oriente.',0),
-    d('Migración a la nube TechNova',c8,contacts[7].id,24000000,4,-15,'Equipo','Alta','Migración completa de infraestructura a la nube. Proyecto ganado.',0,'won'),
-    d('Oficinas co-work Las Condes',c1,contacts[0].id,38000000,4,-30,'Equipo','Media','Habilitación de oficinas co-work. Proyecto ganado.',0,'won'),
-    d('Bodega central Retail Central',c4,contacts[3].id,15000000,5,-10,'Equipo','Baja','Proyecto no adjudicado en licitación.',0,'lost'),
-    d('Ejecución — Remodelación oficina central',c1,contacts[0].id,45000000,2,15,'Equipo','Alta','Ejecución en terreno de la remodelación.',1),
-    d('Ejecución — Renovación sucursales',c4,contacts[3].id,78000000,1,20,'Equipo','Alta','Ejecución por sucursal según cronograma.',1)
-  ];
-  const t = (title,dealIdx,dueIn,priority,assignee,status='todo')=>({id:uid(),title,dealId:deals[dealIdx].id,dueDate:addDays(todayStr(),dueIn),priority,assignee,status,createdAt:addDays(todayStr(),-5)});
-  const tasks = [
-    t('Enviar propuesta actualizada a María González',0,1,'Alta','Equipo'),
-    t('Reunión de seguimiento — Inmobiliaria Pacífico',1,3,'Alta','Equipo'),
-    t('Cotizar materiales bodega Concepción',2,2,'Media','Equipo'),
-    t('Aprobar presupuesto sucursal 3 Retail Central',3,5,'Alta','Equipo'),
-    t('Visita técnica Clínica Salud Vida',4,-1,'Media','Equipo'),
-    t('Revisar contrato AgroExport',5,4,'Alta','Equipo'),
-    t('Preparar antecedentes licitación Providencia',6,7,'Media','Equipo'),
-    t('Cierre de proyecto TechNova — acta final',7,-3,'Baja','Equipo','done'),
-    t('Llamar a Ana Martínez (Logística Sur)',2,0,'Media','Equipo'),
-    t('Enviar informe avance remodelación',10,2,'Alta','Equipo')
-  ];
-  const activities = [
-    {id:uid(),type:'deal',text:'Proyecto creado: Remodelación oficina central',date:addDays(todayStr(),-28)},
-    {id:uid(),type:'deal',text:'Etapa actualizada: Negociación — Retail Central',date:addDays(todayStr(),-2)},
-    {id:uid(),type:'task',text:'Tarea completada: Cierre TechNova',date:addDays(todayStr(),-3)},
-    {id:uid(),type:'contact',text:'Nuevo contacto: Martín Herrera (TechNova)',date:addDays(todayStr(),-5)},
-    {id:uid(),type:'deal',text:'Proyecto ganado: Migración a la nube TechNova — $24.000.000',date:addDays(todayStr(),-15)},
-    {id:uid(),type:'deal',text:'Proyecto ganado: Oficinas co-work Las Condes — $38.000.000',date:addDays(todayStr(),-30)}
-  ];
-  return {companies,contacts,deals,tasks,pipelines,activities,users:[]};
+  const makeStage=(name,color,probability)=>({id:uid(),name,color,probability});
+  const pipeline={id:uid(),name:'Pipeline principal',stages:[
+    makeStage('Nuevo','#7C8B9A',10),
+    makeStage('En curso','#FF7A59',50),
+    makeStage('Ganado','#00BDA5',100),
+    makeStage('Perdido','#F2545B',0)
+  ]};
+  return {companies:[],contacts:[],deals:[],tasks:[],pipelines:[pipeline],activities:[],users:[]};
 }
 
 /* ================= NAVEGACIÓN ================= */
@@ -1789,7 +1715,6 @@ function exportContactsCSV(){
   state.contacts.forEach(c=>rows.push([c.name,c.email,c.phone,companyById(c.companyId)?.name||'',c.position,c.status,c.lastActivity]));
   download('hubcrm-contactos.csv','\ufeff'+toCSV(rows),'text/csv;charset=utf-8'); toast('CSV exportado','success');
 }
-function resetDemo(){ confirmAction('¿Restablecer a los datos demo? Se perderán tus cambios.',()=>{ state=seedData(); selectedPipelineId=state.pipelines[0].id; configPipelineId=state.pipelines[0].id; save(); renderAll(); toast('Datos demo restaurados','success'); }); }
 function clearAll(){ confirmAction('¿Vaciar TODOS los datos? Quedará un CRM vacío (se mantiene 1 pipeline base).',()=>{
   const np={id:uid(),name:'Pipeline principal',stages:[{id:uid(),name:'Nuevo',color:'#7C8B9A',probability:10},{id:uid(),name:'En curso',color:'#FF7A59',probability:50},{id:uid(),name:'Ganado',color:'#00BDA5',probability:100},{id:uid(),name:'Perdido',color:'#F2545B',probability:0}]};
   state={companies:[],contacts:[],deals:[],tasks:[],pipelines:[np],activities:[]};
@@ -2026,7 +1951,7 @@ async function doLogin(){
     if(currentUser.role==='empleado') showViewById('mywork');
     toast('Bienvenido, '+currentUser.name,'success');
   }catch(e){
-    err.innerHTML='<strong>No se pudo conectar al servidor.</strong><br>Este archivo necesita el backend de Python corriendo (<code>python app.py</code>). Si abriste el index.html suelto, el login no funcionará.';
+    err.innerHTML='<strong>El CRM aún no está conectado a la base de datos compartida.</strong><br>La función de acceso se habilitará cuando terminemos la configuración.';
     err.style.display='block';
   }
 }
