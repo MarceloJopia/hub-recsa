@@ -753,7 +753,7 @@ window.addEventListener('error', function(ev){
     }
     /* Actualiza el dominio provisional anterior sin perder las cuentas guardadas. */
     var migrated=false;
-    u.forEach(function(x){ if(typeof x.email==='string' && /@hubcrm\\.cl$/i.test(x.email)){ x.email=x.email.replace(/@hubcrm\\.cl$/i,'@hubrecsa.cl'); migrated=true; } });
+    u.forEach(function(x){ if(typeof x.email==='string' && /@hubcrm\.cl$/i.test(x.email)){ x.email=x.email.replace(/@hubcrm\.cl$/i,'@hubrecsa.cl'); migrated=true; } });
     if(migrated) lsSet(K_USERS,u);
     return u;
   }
