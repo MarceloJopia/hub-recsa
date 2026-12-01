@@ -1,4 +1,4 @@
-# Hub RECSA
+# Hub Recsa
 
 Portal de RECSA con Hub Recsa y optimizador de cortes, publicado en GitHub Pages.
 
