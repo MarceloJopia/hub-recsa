@@ -1,16 +1,16 @@
 # Hub RECSA
 
-Portal de RECSA con HubCRM y optimizador de cortes, publicado en GitHub Pages.
+Portal de RECSA con Hub Recsa y optimizador de cortes, publicado en GitHub Pages.
 
-## HubCRM provisional
+## Hub Recsa provisional
 
 El CRM quedó sin proyectos, empresas, contactos ni tareas de demostración. Para permitir revisarlo antes de conectar la base compartida, se habilitaron cuentas provisionales:
 
 | Rol | Email | Contraseña |
 |---|---|---|
-| Administrador | `admin@hubcrm.cl` | `admin123` |
-| Gerencia | `gerente@hubcrm.cl` | `gerente123` |
-| Empleado | `carlos@hubcrm.cl` | `empleado123` |
+| Administrador | `admin@hubrecsa.cl` | `admin123` |
+| Gerencia | `gerente@hubrecsa.cl` | `gerente123` |
+| Empleado | `carlos@hubrecsa.cl` | `empleado123` |
 
 **Son credenciales públicas de prueba.** Los datos se guardan solamente en el navegador que los crea; todavía no se comparten entre personas. No ingreses información real de clientes hasta conectar la base de datos compartida.
 
