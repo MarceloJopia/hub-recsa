@@ -5,7 +5,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#FF7A59">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HubCRM Portátil — Gestión de Proyectos estilo HubSpot</title>
+<title>Hub Recsa — Gestión de proyectos</title>
 <style>
 :root{
   --orange:#FF7A59; --orange-dark:#E66A4E; --orange-light:#FFF1EC;
@@ -339,8 +339,8 @@ tr:hover td{background:#FAFCFD}
 <!-- LOGIN -->
 <div class="login-overlay" id="loginOverlay">
   <div class="login-card">
-    <div class="login-logo"><div class="logo-mark" style="width:44px;height:44px;font-size:22px">H</div><div><div style="font-size:22px;font-weight:800">Hub<span style="color:var(--orange)">CRM</span></div><div class="small">Gestión de Proyectos · SQL</div></div></div>
-    <p class="login-sub">Ingresa con una cuenta provisional para revisar el HubCRM. Por ahora, los datos se guardan solo en este navegador.</p>
+    <div class="login-logo"><div class="logo-mark" style="width:44px;height:44px;font-size:22px">H</div><div><div style="font-size:22px;font-weight:800">Hub <span style="color:var(--orange)">Recsa</span></div><div class="small">Gestión de Proyectos · SQL</div></div></div>
+    <p class="login-sub">Ingresa con una cuenta provisional para revisar Hub Recsa. Por ahora, los datos se guardan solo en este navegador.</p>
     <div class="login-error" id="loginError"></div>
     <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="tu@email.cl" autocomplete="username"></div>
     <div class="field"><label>Contraseña</label><input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
@@ -348,9 +348,9 @@ tr:hover td{background:#FAFCFD}
     <a class="login-optimizer-link" href="./optimizador/index.html">🪚 Ingresar al optimizador</a>
     <div class="login-demo" style="background:var(--bg);border:1px dashed var(--border2);border-radius:8px;padding:12px;font-size:12px;color:var(--muted);margin-top:16px;line-height:1.7">
       <strong>🔑 Cuentas provisionales:</strong><br>
-      <a href="#" onclick="fillLogin('admin@hubcrm.cl','admin123');return false">Admin: <code>admin@hubcrm.cl</code> / <code>admin123</code></a><br>
-      <a href="#" onclick="fillLogin('gerente@hubcrm.cl','gerente123');return false">Gerencia: <code>gerente@hubcrm.cl</code> / <code>gerente123</code></a><br>
-      <a href="#" onclick="fillLogin('carlos@hubcrm.cl','empleado123');return false">Empleado: <code>carlos@hubcrm.cl</code> / <code>empleado123</code></a>
+      <a href="#" onclick="fillLogin('admin@hubrecsa.cl','admin123');return false">Admin: <code>admin@hubrecsa.cl</code> / <code>admin123</code></a><br>
+      <a href="#" onclick="fillLogin('gerente@hubrecsa.cl','gerente123');return false">Gerencia: <code>gerente@hubrecsa.cl</code> / <code>gerente123</code></a><br>
+      <a href="#" onclick="fillLogin('carlos@hubrecsa.cl','empleado123');return false">Empleado: <code>carlos@hubrecsa.cl</code> / <code>empleado123</code></a>
     </div>
     <div style="background:#FFF7E6;border-radius:8px;padding:10px 12px;font-size:12px;color:#8A4B08;margin-bottom:14px;line-height:1.5">⚠️ Cuentas provisionales de prueba. La información aún no se comparte entre navegadores.</div>
 
@@ -362,7 +362,7 @@ tr:hover td{background:#FAFCFD}
     <div class="logo">
       <div class="logo-mark">H</div>
       <div>
-        <div class="logo-text">Hub<span>CRM</span></div>
+        <div class="logo-text">Hub <span>Recsa</span></div>
         <div class="logo-sub">Gestión de Proyectos · SQL</div>
       </div>
     </div>
@@ -739,11 +739,11 @@ window.addEventListener('error', function(ev){
   function addDays(s,n){ var d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 
   var DEMO_USERS=[
-    {id:'u_admin',name:'Administrador',email:'admin@hubcrm.cl',pass:'admin123',role:'admin'},
-    {id:'u_ger',name:'Gerente General',email:'gerente@hubcrm.cl',pass:'gerente123',role:'gerencia'},
-    {id:'u_carlos',name:'Carlos Rojas',email:'carlos@hubcrm.cl',pass:'empleado123',role:'empleado'},
-    {id:'u_ana',name:'Ana Martínez',email:'ana@hubcrm.cl',pass:'empleado123',role:'empleado'},
-    {id:'u_maria',name:'María González',email:'maria@hubcrm.cl',pass:'empleado123',role:'empleado'}
+    {id:'u_admin',name:'Administrador',email:'admin@hubrecsa.cl',pass:'admin123',role:'admin'},
+    {id:'u_ger',name:'Gerente General',email:'gerente@hubrecsa.cl',pass:'gerente123',role:'gerencia'},
+    {id:'u_carlos',name:'Carlos Rojas',email:'carlos@hubrecsa.cl',pass:'empleado123',role:'empleado'},
+    {id:'u_ana',name:'Ana Martínez',email:'ana@hubrecsa.cl',pass:'empleado123',role:'empleado'},
+    {id:'u_maria',name:'María González',email:'maria@hubrecsa.cl',pass:'empleado123',role:'empleado'}
   ];
   function getUsers(){
     var u=lsGet(K_USERS,null);
@@ -751,6 +751,10 @@ window.addEventListener('error', function(ev){
       u=DEMO_USERS.map(function(x){ return {id:x.id,name:x.name,email:x.email,password_hash:hash(x.pass),role:x.role,active:1,createdAt:'2026-01-01'}; });
       lsSet(K_USERS,u);
     }
+    /* Actualiza el dominio provisional anterior sin perder las cuentas guardadas. */
+    var migrated=false;
+    u.forEach(function(x){ if(typeof x.email==='string' && /@hubcrm\\.cl$/i.test(x.email)){ x.email=x.email.replace(/@hubcrm\\.cl$/i,'@hubrecsa.cl'); migrated=true; } });
+    if(migrated) lsSet(K_USERS,u);
     return u;
   }
   function saveUsers(u){ lsSet(K_USERS,u); }
