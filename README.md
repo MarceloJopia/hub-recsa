@@ -4,7 +4,7 @@ Portal RECSA con un inicio unificado para el Hub Recsa y el optimizador de corte
 
 ## Acceso de demostración
 
-La pantalla solicita usuario y contraseña, pero todavía no valida cuentas: cualquier combinación no vacía entra temporalmente como administrador. La sesión dura hasta cerrar sesión o cerrar la pestaña. No es autenticación real ni existe una base de datos compartida conectada.
+La pantalla solicita usuario y contraseña, pero todavía no valida cuentas: cualquier combinación no vacía entra temporalmente como administrador. También incluye un acceso directo al optimizador. Al ingresar, se abre directamente el Hub. La sesión dura hasta cerrar sesión o cerrar la pestaña. No es autenticación real ni existe una base de datos compartida conectada.
 
 El Hub nuevo presenta las secciones iniciales **Contactos**, **Empresas**, **Usuarios** y **Configuración**. Sus flujos se completarán después de definir el MVP.
 
