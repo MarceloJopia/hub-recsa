@@ -64,7 +64,10 @@
     </header>
     <nav class="hub-sidebar" aria-label="Navegación del Hub Recsa">
       <div class="nav-section">Organización</div>
-      <button class="nav-item" type="button" data-hub-view="users"><span class="ico">👤</span>Usuarios</button>
+      <button class="nav-item active" type="button" data-hub-view="home"><span class="ico">⌂</span>Inicio</button>
+      <button class="nav-item" type="button" data-hub-view="projects"><span class="ico">📁</span>Proyectos</button>
+      <button class="nav-item" type="button" data-hub-view="calendar"><span class="ico">▦</span>Calendario / Gantt</button>
+      <button class="nav-item" type="button" data-hub-view="users"><span class="ico">👥</span>Equipo de trabajo</button>
       <div class="nav-section">Contactos</div>
       <button class="nav-item active" type="button" data-hub-view="contacts"><span class="ico">👥</span>Personas</button>
       <button class="nav-item" type="button" data-hub-view="companies"><span class="ico">🏢</span>Empresas</button>
@@ -86,7 +89,10 @@
   const details={
     contacts:{title:"Contactos",subtitle:"Base inicial para organizar la información del equipo.",icon:"👥",heading:"Contactos",body:"Aquí definiremos cómo registrar y consultar contactos cuando estén listos los flujos del MVP."},
     companies:{title:"Empresas",subtitle:"Organización de empresas y sus contactos.",icon:"🏢",heading:"Empresas",body:"Esta sección se construirá según la información y el proceso que defina el equipo."},
-    users:{title:"Usuarios",subtitle:"Perfiles del equipo y sus niveles de acceso.",icon:"👤",heading:"Usuarios y perfiles",body:"Aquí configuraremos quién puede ingresar y qué perfil tiene cada integrante."},
+    home:{title:"Inicio",subtitle:"Vista general de la organización.",icon:"⌂",heading:"Inicio",body:"Aquí reuniremos el resumen del trabajo y los accesos principales del equipo."},
+    projects:{title:"Proyectos",subtitle:"Proyectos y su avance.",icon:"📁",heading:"Proyectos",body:"Aquí organizaremos los proyectos del equipo."},
+    calendar:{title:"Calendario / Gantt",subtitle:"Planificación y fechas de trabajo.",icon:"▦",heading:"Calendario / Gantt",body:"Aquí visualizaremos la planificación del equipo y los hitos de cada proyecto."},
+    users:{title:"Equipo de trabajo",subtitle:"Integrantes y organización del equipo.",icon:"👥",heading:"Equipo de trabajo",body:"Aquí reuniremos los perfiles y la información del equipo."},
     config:{title:"Configuración",subtitle:"Preferencias generales del espacio de trabajo.",icon:"⚙",heading:"Configuración por definir",body:"Las opciones de configuración se incorporarán cuando definamos los flujos básicos del MVP."}
   };
   let userName="Administrador";
@@ -94,7 +100,7 @@
   function initials(name){return String(name||"A").trim().split(/\s+/).slice(0,2).map(function(x){return x.charAt(0);}).join("").toUpperCase()||"A";}
   function enterAsAdmin(name){userName=(name||"Administrador").trim()||"Administrador";try{sessionStorage.setItem(KEY,userName);}catch(e){}document.getElementById("hubName").textContent=userName;document.getElementById("hubAvatar").textContent=initials(userName);openHub();}
   function logout(){try{sessionStorage.removeItem(KEY);}catch(e){}document.getElementById("loginForm").reset();document.getElementById("loginError").style.display="none";show("login");}
-  function openHub(){show("hub");renderHubPage("contacts");}
+  function openHub(){show("hub");renderHubPage("home");}
   function renderHubPage(view){const d=details[view]||details.contacts;document.getElementById("hubPageTitle").textContent=d.title;document.getElementById("hubPageSub").textContent=d.subtitle;document.querySelectorAll("[data-hub-view]").forEach(function(b){b.classList.toggle("active",b.dataset.hubView===view);});document.getElementById("hubPageContent").innerHTML='<section class="page-card"><div><div class="empty-icon" aria-hidden="true">'+d.icon+'</div><h2>'+d.heading+'</h2><p>'+d.body+'</p></div></section>'; }
   document.getElementById("demoAdmin").addEventListener("click",function(){enterAsAdmin("Administrador");});
   document.getElementById("loginForm").addEventListener("submit",function(e){e.preventDefault();const name=document.getElementById("loginUser").value.trim();const password=document.getElementById("loginPassword").value;const error=document.getElementById("loginError");error.style.display="none";if(!name||!password){error.textContent="Ingresa tu usuario y contraseña para continuar.";error.style.display="block";return;}enterAsAdmin(name);});
