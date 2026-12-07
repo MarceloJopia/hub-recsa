@@ -12,6 +12,10 @@ create table if not exists public.hub_projects (
   updated_at timestamptz not null default now(),
   constraint hub_projects_dates_order check (sale_date is null or delivery_date is null or delivery_date >= sale_date)
 );
+alter table public.hub_projects add column if not exists sale_date date;
+alter table public.hub_projects add column if not exists delivery_date date;
+alter table public.hub_projects drop constraint if exists hub_projects_dates_order;
+alter table public.hub_projects add constraint hub_projects_dates_order check (sale_date is null or delivery_date is null or delivery_date >= sale_date);
 alter table public.hub_projects enable row level security;
 revoke all on table public.hub_projects from anon;
 grant select, insert, update, delete on table public.hub_projects to authenticated;
