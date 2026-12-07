@@ -28,8 +28,7 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const keyMap = Deno.env.get("SUPABASE_SECRET_KEYS");
   const secretKey = secret || (keyMap ? JSON.parse(keyMap).default : "");
-  const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
-  if (!url || !secretKey || !publishableKey) return json({ error: "Falta configurar Supabase en la función." }, 500);
+  if (!url || !secretKey) return json({ error: "Falta configurar Supabase en la función." }, 500);
 
   const authHeader = req.headers.get("Authorization") || "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
