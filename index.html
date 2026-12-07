@@ -39,14 +39,14 @@
           <span class="brand-mark">H</span><span><span class="brand-name">Hub <em>Recsa</em></span><span class="brand-sub">Acceso al equipo</span></span>
         </a>
         <h2>Bienvenido</h2>
-        <p class="login-intro">Ingresa con tu nombre de usuario y contraseña.</p>
+        <p class="login-intro">Ingresa con tu correo y contraseña.</p>
         <div id="loginError" class="login-error" role="alert"></div>
-        <div class="field"><label for="loginUser">Nombre de usuario</label><input id="loginUser" name="username" autocomplete="username" placeholder="Ej. administrador" required></div>
+        <div class="field"><label for="loginUser">Correo electrónico</label><input id="loginUser" name="email" type="email" autocomplete="username" placeholder="nombre@recsa.cl" required></div>
         <div class="field"><label for="loginPassword">Contraseña</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Ingresa tu contraseña" required></div>
         <button class="primary" type="submit">Ingresar <span aria-hidden="true">→</span></button>
         <button id="demoAdmin" class="secondary demo-login-button" type="button">Continuar como Administrador (temporal)</button>
         <a class="secondary optimizer-login-link" href="./optimizador/index.html">Abrir optimizador de cortes <span aria-hidden="true">→</span></a>
-        <div class="demo-note"><span>ⓘ</span><span><b>Acceso temporal de demostración.</b> Por ahora, el usuario que ingreses entrará como Administrador. La validación personal se activará al conectar la base de datos.</span></div>
+        <div class="demo-note"><span>ⓘ</span><span><b>Acceso con cuenta.</b> Ingresa con tu correo y contraseña registrados en Supabase. El botón de Administrador mantiene el acceso temporal de prueba.</span></div>
       </form>
     </main>
   </div>
@@ -87,6 +87,7 @@
 <script>
 (function(){
   const KEY="hub-recsa-demo-user";
+  const AUTH_MODE_KEY="hub-recsa-auth-mode";
   const screens={login:document.getElementById("loginScreen"),hub:document.getElementById("hubScreen")};
   const details={
     contacts:{title:"Contactos",subtitle:"Base inicial para organizar la información del equipo.",icon:"👥",heading:"Contactos",body:"Aquí definiremos cómo registrar y consultar contactos cuando estén listos los flujos del MVP."},
@@ -100,12 +101,12 @@
   let userName="Administrador";
   function show(screen){Object.keys(screens).forEach(function(k){screens[k].classList.toggle("hidden",k!==screen);});}
   function initials(name){return String(name||"A").trim().split(/\s+/).slice(0,2).map(function(x){return x.charAt(0);}).join("").toUpperCase()||"A";}
-  function enterAsAdmin(name){userName=(name||"Administrador").trim()||"Administrador";try{sessionStorage.setItem(KEY,userName);}catch(e){}document.getElementById("hubName").textContent=userName;document.getElementById("hubAvatar").textContent=initials(userName);openHub();}
-  function logout(){try{sessionStorage.removeItem(KEY);}catch(e){}document.getElementById("loginForm").reset();document.getElementById("loginError").style.display="none";show("login");}
+  function enterAsAdmin(name,authMode){userName=(name||"Administrador").trim()||"Administrador";try{sessionStorage.setItem(KEY,userName);if(authMode){sessionStorage.setItem(AUTH_MODE_KEY,authMode);}else{sessionStorage.removeItem(AUTH_MODE_KEY);}}catch(e){}document.getElementById("hubName").textContent=userName;document.getElementById("hubAvatar").textContent=initials(userName);openHub();}
+  async function logout(){let authMode=null;try{authMode=sessionStorage.getItem(AUTH_MODE_KEY);sessionStorage.removeItem(KEY);sessionStorage.removeItem(AUTH_MODE_KEY);}catch(e){}if(authMode==="supabase"&&window.recsaSupabase){try{await window.recsaSupabase.auth.signOut();}catch(err){console.error("No se pudo cerrar la sesión de Supabase.",err);}}document.getElementById("loginForm").reset();document.getElementById("loginError").style.display="none";show("login");}
   function openHub(){show("hub");renderHubPage("home");}
   function renderHubPage(view){const d=details[view]||details.contacts;document.getElementById("hubPageTitle").textContent=d.title;document.getElementById("hubPageSub").textContent=d.subtitle;document.querySelectorAll("[data-hub-view]").forEach(function(b){b.classList.toggle("active",b.dataset.hubView===view);});document.getElementById("hubPageContent").innerHTML='<section class="page-card"><div><div class="empty-icon" aria-hidden="true">'+d.icon+'</div><h2>'+d.heading+'</h2><p>'+d.body+'</p></div></section>'; }
   document.getElementById("demoAdmin").addEventListener("click",function(){enterAsAdmin("Administrador");});
-  document.getElementById("loginForm").addEventListener("submit",function(e){e.preventDefault();const name=document.getElementById("loginUser").value.trim();const password=document.getElementById("loginPassword").value;const error=document.getElementById("loginError");error.style.display="none";if(!name||!password){error.textContent="Ingresa tu usuario y contraseña para continuar.";error.style.display="block";return;}enterAsAdmin(name);});
+  document.getElementById("loginForm").addEventListener("submit",async function(e){e.preventDefault();const email=document.getElementById("loginUser").value.trim();const password=document.getElementById("loginPassword").value;const error=document.getElementById("loginError");const submit=this.querySelector('button[type="submit"]');error.style.display="none";if(!email||!password){error.textContent="Ingresa tu correo y contraseña para continuar.";error.style.display="block";return;}if(!window.recsaSupabase){error.textContent="No se pudo conectar con Supabase. Actualiza la página e inténtalo de nuevo.";error.style.display="block";return;}submit.disabled=true;submit.textContent="Validando…";try{const result=await window.recsaSupabase.auth.signInWithPassword({email:email,password:password});if(result.error)throw result.error;enterAsAdmin(email,"supabase");}catch(err){error.textContent="No se pudo iniciar sesión. Revisa el correo y la contraseña o confirma que la cuenta esté habilitada en Supabase.";error.style.display="block";}finally{submit.disabled=false;submit.innerHTML='Ingresar <span aria-hidden="true">→</span>';}});
   document.querySelectorAll("[data-hub-view]").forEach(function(button){button.addEventListener("click",function(){renderHubPage(button.dataset.hubView);});});
   document.getElementById("logoutHub").addEventListener("click",logout);
   let saved=null;try{saved=sessionStorage.getItem(KEY);}catch(e){}if(saved){enterAsAdmin(saved);}else{show("login");}
