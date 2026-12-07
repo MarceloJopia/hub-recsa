@@ -107,3 +107,5 @@ body{background:var(--hub-bg);color:var(--hub-navy)}
 .mode-option{border-color:var(--hub-border);color:var(--hub-navy)}.mode-option>b{color:var(--hub-orange-dark)}
 .group-toggle input,.manual-rotate input,.print-mode-toggle input{accent-color:var(--hub-orange)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline-color:var(--hub-orange)}
+
+.project-storage-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}.project-storage-bar .note{margin:0}.project-storage-bar button{flex:none}
