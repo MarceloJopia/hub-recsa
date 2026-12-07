@@ -1,16 +1,16 @@
--- Hub Recsa: proyectos compartidos para planificación y calendario Gantt
+-- Hub Recsa: proyectos compartidos para planificación y calendario Gantt (fecha de venta y entrega)
 -- Ejecutar una sola vez en Supabase > SQL Editor.
 create table if not exists public.hub_projects (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(trim(name)) > 0),
   description text not null default '',
   status text not null default 'backlog' check (status in ('backlog', 'planned', 'in_progress', 'done')),
-  start_date date,
-  end_date date,
+  sale_date date,
+  delivery_date date,
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint hub_projects_dates_order check (start_date is null or end_date is null or end_date >= start_date)
+  constraint hub_projects_dates_order check (sale_date is null or delivery_date is null or delivery_date >= sale_date)
 );
 alter table public.hub_projects enable row level security;
 revoke all on table public.hub_projects from anon;
