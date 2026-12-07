@@ -310,7 +310,9 @@ async function initializeProjectStorage(){
  const cached=loadProjects(projectCacheKey());let result;
  try{result=await cloud.from('cut_projects').select('id,user_id,name,state,created_at,updated_at').order('updated_at',{ascending:false})}catch(error){result={error}}
  if(result.error){projectStorageMode='account-cache';projects=cached;setProjectStorageStatus('La cuenta está reconocida, pero la tabla personal aún no está lista. Los cambios quedarán guardados en este navegador hasta ejecutar el SQL de configuración.',true);renderProjects();return}
- projects=(result.data||[]).map(projectFromDatabase);
+ let remote=(result.data||[]).map(projectFromDatabase),remoteIds=new Set(remote.map(project=>String(project.id))),pending=cached.filter(project=>!remoteIds.has(String(project.id)));
+ if(pending.length){let uploaded;try{uploaded=await cloud.from('cut_projects').upsert(pending.map(projectToDatabase),{onConflict:'user_id,id'})}catch(error){uploaded={error}}if(uploaded.error){projectStorageMode='account-cache';projects=[...remote,...pending];setProjectStorageStatus('No se pudo sincronizar la copia de esta cuenta. Los cambios siguen guardados aquí y se intentará de nuevo al cargar.',true);renderProjects();return}let refreshed;try{refreshed=await cloud.from('cut_projects').select('id,user_id,name,state,created_at,updated_at').order('updated_at',{ascending:false})}catch(error){refreshed={error}}if(refreshed.error){projectStorageMode='account-cache';projects=[...remote,...pending];setProjectStorageStatus('La copia se envió, pero no se pudo actualizar la lista. Recarga para verificar.',true);renderProjects();return}remote=(refreshed.data||[]).map(projectFromDatabase)}
+ projects=remote;
  try{localStorage.setItem(projectCacheKey(),JSON.stringify(projects))}catch{}
  setProjectStorageStatus('Con sesión: los proyectos se guardan en tu cuenta y solo tú puedes verlos.');renderProjects()
 }
