@@ -109,7 +109,7 @@
   document.getElementById("loginForm").addEventListener("submit",async function(e){e.preventDefault();const email=document.getElementById("loginUser").value.trim();const password=document.getElementById("loginPassword").value;const error=document.getElementById("loginError");const submit=this.querySelector('button[type="submit"]');error.style.display="none";if(!email||!password){error.textContent="Ingresa tu correo y contraseña para continuar.";error.style.display="block";return;}if(!window.recsaSupabase){error.textContent="No se pudo conectar con Supabase. Actualiza la página e inténtalo de nuevo.";error.style.display="block";return;}submit.disabled=true;submit.textContent="Validando…";try{const result=await window.recsaSupabase.auth.signInWithPassword({email:email,password:password});if(result.error)throw result.error;enterAsAdmin(email,"supabase");}catch(err){error.textContent="No se pudo iniciar sesión. Revisa el correo y la contraseña o confirma que la cuenta esté habilitada en Supabase.";error.style.display="block";}finally{submit.disabled=false;submit.innerHTML='Ingresar <span aria-hidden="true">→</span>';}});
   document.querySelectorAll("[data-hub-view]").forEach(function(button){button.addEventListener("click",function(){renderHubPage(button.dataset.hubView);});});
   document.getElementById("logoutHub").addEventListener("click",logout);
-  let saved=null;try{saved=sessionStorage.getItem(KEY);}catch(e){}if(saved){enterAsAdmin(saved);}else{show("login");}
+  let saved=null;let savedMode=null;try{saved=sessionStorage.getItem(KEY);savedMode=sessionStorage.getItem(AUTH_MODE_KEY);}catch(e){}if(saved){enterAsAdmin(saved,savedMode);}else{show("login");}
 })();
 </script>
 </body>
