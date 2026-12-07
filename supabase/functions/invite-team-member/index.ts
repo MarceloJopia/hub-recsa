@@ -40,8 +40,10 @@ Deno.serve(async (req) => {
   const caller = authResult.data.user;
   const callerRole = String(caller.app_metadata?.hub_role || "").toLowerCase();
   const bootstrapEmail = (Deno.env.get("HUB_TEAM_ADMIN_EMAIL") || "").trim().toLowerCase();
+  const inviteManagerEmail = (Deno.env.get("HUB_TEAM_INVITER_EMAIL") || "").trim().toLowerCase();
   const isAdmin = ["admin", "administrador"].includes(callerRole) || (!!bootstrapEmail && caller.email?.toLowerCase() === bootstrapEmail);
-  if (!isAdmin) return json({ error: "Solo administración puede enviar invitaciones." }, 403);
+  const canInvite = isAdmin || (!!inviteManagerEmail && caller.email?.toLowerCase() === inviteManagerEmail);
+  if (!canInvite) return json({ error: "Solo administración o la cuenta autorizada puede enviar invitaciones." }, 403);
 
   let body: { display_name?: unknown; email?: unknown; cargo?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
