@@ -90,7 +90,6 @@ Deno.serve(async (req) => {
   const callerRoleKey = normalize(caller.app_metadata?.hub_role);
   const callerEmail = normalize(caller.email);
   const bootstrapEmail = normalize(Deno.env.get("HUB_TEAM_ADMIN_EMAIL"));
-  const inviteManagerEmail = normalize(Deno.env.get("HUB_TEAM_INVITER_EMAIL"));
 
   let roles;
   try {
@@ -103,10 +102,9 @@ Deno.serve(async (req) => {
   const callerRole = roles.find((role) => normalize(role.role_key) === callerRoleKey);
   const isAdmin = (callerRole ? callerRole.admin_permissions : ["admin", "administrador"].includes(callerRoleKey)) ||
     (!!bootstrapEmail && callerEmail === bootstrapEmail);
-  const canManageTeam = isAdmin || !!callerRole?.can_manage_team || callerRoleKey === "jefe" ||
-    (!!inviteManagerEmail && callerEmail === inviteManagerEmail);
-  const canInvite = isAdmin || (!!inviteManagerEmail && callerEmail === inviteManagerEmail);
-  const canEditCargo = isAdmin || ["jefe", "diseñador", "disenador", "designer"].includes(callerRoleKey);
+  const canManageTeam = isAdmin;
+  const canInvite = isAdmin;
+  const canEditCargo = isAdmin;
 
   let body;
   try {
@@ -235,9 +233,9 @@ Deno.serve(async (req) => {
   }
 
   if (action === "create_person" || action === "archive_person" || action === "restore_person") {
-    if (!canManageTeam) return json({ error: "Solo administración, jefaturas o la cuenta autorizada puede administrar el equipo." }, 403);
+    if (!canManageTeam) return json({ error: "Solo un administrador puede administrar el equipo." }, 403);
   } else if (action === "invite") {
-    if (!canInvite) return json({ error: "Solo administración o la cuenta autorizada puede enviar invitaciones." }, 403);
+    if (!canInvite) return json({ error: "Solo un administrador puede enviar invitaciones." }, 403);
   } else {
     return json({ error: "Acción no reconocida." }, 400);
   }
