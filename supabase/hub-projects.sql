@@ -7,6 +7,7 @@ create table if not exists public.hub_projects (
   status text not null default 'backlog' check (status in ('backlog', 'planned', 'in_progress', 'done')),
   sale_date date,
   delivery_date date,
+  archived_at timestamptz,
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -14,6 +15,8 @@ create table if not exists public.hub_projects (
 );
 alter table public.hub_projects add column if not exists sale_date date;
 alter table public.hub_projects add column if not exists delivery_date date;
+alter table public.hub_projects add column if not exists archived_at timestamptz;
+create index if not exists hub_projects_archived_at_created_at_idx on public.hub_projects (archived_at, created_at);
 alter table public.hub_projects drop constraint if exists hub_projects_dates_order;
 alter table public.hub_projects add constraint hub_projects_dates_order check (sale_date is null or delivery_date is null or delivery_date >= sale_date);
 alter table public.hub_projects enable row level security;
