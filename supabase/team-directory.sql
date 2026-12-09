@@ -18,7 +18,7 @@ set search_path = ''
 as $$
   select (select auth.role()) = 'service_role'
     or lower(coalesce((select auth.jwt()->'app_metadata'->>'hub_role'), ''))
-      in ('admin', 'administrador', 'jefe', 'diseñador', 'disenador', 'designer');
+      in ('admin', 'administrador');
 $$;
 
 revoke all on function public.hub_can_edit_cargo() from public, anon;
