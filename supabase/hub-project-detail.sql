@@ -112,8 +112,10 @@ set search_path = ''
 as $$
 begin
   if tg_op = 'DELETE' then
-    insert into public.hub_project_activity (project_id, event_text, actor_id)
-    values (old.project_id, 'Quitó el archivo “' || old.original_name || '”', auth.uid());
+    if exists (select 1 from public.hub_projects where id = old.project_id) then
+      insert into public.hub_project_activity (project_id, event_text, actor_id)
+      values (old.project_id, 'Quitó el archivo “' || old.original_name || '”', auth.uid());
+    end if;
     return old;
   end if;
 
@@ -155,7 +157,7 @@ begin
     end if;
   end if;
 
-  if description is not null then
+  if description is not null and exists (select 1 from public.hub_projects where id = project_key) then
     insert into public.hub_project_activity (project_id, event_text, actor_id)
     values (project_key, description, auth.uid());
   end if;
