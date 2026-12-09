@@ -43,7 +43,7 @@
 .piece-remove-actions{display:flex;gap:5px}
 .piece-remove-actions button{min-height:32px;padding:5px 9px;border:1px solid #d4e1db;border-radius:5px;background:#fff;color:#33475B;font:inherit;font-weight:650;cursor:pointer}
 .piece-remove-actions button:hover{background:#edf5f1}
-.piece-remove-actions .piece-remove-row{border-color:#ead6d3;color:#a34f48}
+.piece-remove-actions .piece-remove-row{border-color:#ead6d3;color:#a34f48}.piece-list-edit-input{width:74px;min-height:30px;padding:4px 6px;border:1px solid #bfcfc6;border-radius:5px;background:#fff;color:#33475B;font:inherit}.piece-list-editing{background:#FFF8F5}.piece-list-editing .piece-remove-actions{display:flex;gap:4px;align-items:center}
 .piece-remove-actions .piece-remove-row:hover{background:#fbefee}
 
 /* Selector inicial de modalidad y modo manual */
