@@ -6,54 +6,41 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-type JobRole = {
-  id: string;
-  role_key: string;
-  name: string;
-  admin_permissions: boolean;
-  can_manage_team: boolean;
-};
-
-function json(body: unknown, status = 200) {
+function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }
 
-function normalize(value: unknown) {
+function normalize(value) {
   return String(value || "").trim().toLocaleLowerCase();
 }
 
-function slug(value: string) {
+function slug(value) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 48);
 }
 
-function validId(value: string) {
+function validId(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
-async function getRoles(admin: ReturnType<typeof createClient>): Promise<JobRole[]> {
+async function getRoles(admin) {
   const result = await admin.from("hub_job_roles")
     .select("id,role_key,name,admin_permissions,can_manage_team")
     .order("name", { ascending: true });
   if (result.error) throw result.error;
-  return (result.data || []) as JobRole[];
+  return result.data || [];
 }
 
-async function getUsers(admin: ReturnType<typeof createClient>) {
+async function getUsers(admin) {
   const result = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (result.error) throw result.error;
   return result.data.users || [];
 }
 
-async function hasOtherAdminUser(
-  admin: ReturnType<typeof createClient>,
-  roles: JobRole[],
-  excludedUserId: string,
-  bootstrapEmail: string,
-) {
+async function hasOtherAdminUser(admin, roles, excludedUserId, bootstrapEmail) {
   const users = await getUsers(admin);
   const adminKeys = new Set(roles.filter((role) => role.admin_permissions).map((role) => normalize(role.role_key)));
   return users.some((user) => {
@@ -64,7 +51,7 @@ async function hasOtherAdminUser(
   });
 }
 
-async function hasRoleAssignees(admin: ReturnType<typeof createClient>, role: JobRole) {
+async function hasRoleAssignees(admin, role) {
   const profiles = await admin.from("hub_user_profiles").select("id", { count: "exact", head: true }).eq("cargo", role.name);
   if (profiles.error) throw profiles.error;
   if ((profiles.count || 0) > 0) return true;
@@ -72,7 +59,7 @@ async function hasRoleAssignees(admin: ReturnType<typeof createClient>, role: Jo
   return users.some((user) => normalize(user.app_metadata?.hub_role) === normalize(role.role_key));
 }
 
-function findRole(roles: JobRole[], cargo: unknown) {
+function findRole(roles, cargo) {
   const wanted = normalize(cargo);
   return roles.find((role) => normalize(role.name) === wanted);
 }
@@ -105,7 +92,7 @@ Deno.serve(async (req) => {
   const bootstrapEmail = normalize(Deno.env.get("HUB_TEAM_ADMIN_EMAIL"));
   const inviteManagerEmail = normalize(Deno.env.get("HUB_TEAM_INVITER_EMAIL"));
 
-  let roles: JobRole[];
+  let roles;
   try {
     roles = await getRoles(admin);
   } catch (error) {
@@ -121,16 +108,7 @@ Deno.serve(async (req) => {
   const canInvite = isAdmin || (!!inviteManagerEmail && callerEmail === inviteManagerEmail);
   const canEditCargo = isAdmin || ["jefe", "diseñador", "disenador", "designer"].includes(callerRoleKey);
 
-  let body: {
-    action?: unknown;
-    display_name?: unknown;
-    email?: unknown;
-    cargo?: unknown;
-    profile_id?: unknown;
-    role_id?: unknown;
-    name?: unknown;
-    admin_permissions?: unknown;
-  };
+  let body;
   try {
     body = await req.json();
   } catch {
@@ -142,7 +120,7 @@ Deno.serve(async (req) => {
   if (action === "list_roles") {
     const profiles = await admin.from("hub_user_profiles").select("cargo").eq("active", true);
     if (profiles.error) return json({ error: "No se pudo consultar el uso de los cargos." }, 500);
-    const assigned = new Map<string, number>();
+    const assigned = new Map();
     for (const profile of profiles.data || []) {
       const key = normalize(profile.cargo);
       if (key) assigned.set(key, (assigned.get(key) || 0) + 1);
