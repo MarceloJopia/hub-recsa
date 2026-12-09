@@ -45,7 +45,7 @@ function pageShell(){
   host.onclick=handleClick;
   host.onchange=handleChange;
   host.onsubmit=handleSubmit;
-  host.onkeydown=function(event){if(event.key==="Escape"&&activeProjectId){activeProjectId=null;modalMessage="";draw();}};
+  host.onkeydown=function(event){if(event.key==="Escape"&&activeProjectId){activeProjectId=null;modalMessage="";draw();return;}var card=event.target.closest('.materials-card[role="button"]');if(card&&event.target===card&&(event.key==="Enter"||event.key===" ")){event.preventDefault();activeProjectId=card.dataset.id;showAddForm=false;showAddLink=false;pendingAddName="";pendingAddLink="";modalMessage="";modalMessageIsError=false;draw();}};
 }
 function itemIcon(){
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5 14 9.5"/><path d="M8 16H6.5a4.5 4.5 0 0 1 0-9H11"/><path d="M13 8h4.5a4.5 4.5 0 0 1 0 9H13"/></svg>';
@@ -54,14 +54,15 @@ function boughtCount(list){return list.filter(function(item){return item.purchas
 function cardMarkup(project){
   var id=String(project.id),list=projectItems(id),bought=boughtCount(list),progress=list.length?Math.round(bought/list.length*100):0;
   var card=projectCard(id),state=statusInfo(card.status),color=projectColor(project.color);
-  return '<article class="materials-card" style="--project-color:'+color+'">'+
+  return '<article class="materials-card" role="button" tabindex="0" aria-label="Abrir lista de materiales de '+esc(project.name)+'" data-action="open-card" data-id="'+esc(id)+'" style="--project-color:'+color+'">'+
     '<div class="materials-card-top"><span class="materials-status '+state.className+'">'+state.label+'</span><span class="materials-card-dot" style="background-color:'+color+'" aria-label="Color del proyecto" title="Color del proyecto"></span></div>'+
     '<h2>'+esc(project.name)+'</h2>'+
     (project.description?'<p class="materials-card-description">'+esc(project.description)+'</p>':'<p class="materials-card-description muted">Sin descripción del proyecto.</p>')+
     '<div class="materials-card-progress"><div class="materials-progress-track"><span style="width:'+progress+'%"></span></div><small>'+(list.length?bought+"/"+list.length+" artículos comprados":"0/0 artículos comprados")+'</small></div>'+
-    '<button class="materials-open-card" type="button" data-action="open-card" data-id="'+esc(id)+'">Abrir lista <span aria-hidden="true">→</span></button>'+
+    '<span class="materials-open-card" aria-hidden="true">Abrir lista <span aria-hidden="true">→</span></span>'+
     '</article>';
 }
+
 function itemMarkup(item){
   var link=normalizeLink(item.link);
   var linkControl='<button class="materials-item-link'+(link?" has-link":"")+'" type="button" data-action="edit-link" data-id="'+esc(item.id)+'" title="'+(link?"Cambiar enlace del accesorio":"Agregar enlace al accesorio")+'" aria-label="'+(link?"Cambiar enlace del accesorio":"Agregar enlace al accesorio")+'">'+itemIcon()+'</button>';
@@ -166,6 +167,7 @@ async function load(){
     if(!auth.data||!auth.data.user){showUnavailable("Inicia sesión para ver las listas de materiales compartidas.");return;}
     var projectResult=await client.from("hub_projects")
       .select("id,name,description,color,sale_date,delivery_date")
+      .is("archived_at",null)
       .order("created_at",{ascending:true});
     if(projectResult.error)throw new Error("No se pudieron cargar los proyectos. Verifica que el cambio de materiales esté aplicado en Supabase.");
     projects=projectResult.data||[];
@@ -312,7 +314,7 @@ async function handleClick(event){
 }
 function render(container,supabaseClient){
   destroy();
-  host=container;client=supabaseClient||null;projects=[];cardsByProject={};itemsByProject={};activeProjectId=null;showAddForm=false;
+  host=container;client=supabaseClient||null;projects=[];cardsByProject={};itemsByProject={};activeProjectId=null;showAddForm=false;showAddLink=false;pendingAddName="";pendingAddLink="";
   pageMessage="";pageMessageIsError=false;modalMessage="";modalMessageIsError=false;
   pageShell();subscribeRealtime();load();
 }
