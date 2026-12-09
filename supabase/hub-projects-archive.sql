@@ -1,6 +1,8 @@
 -- Add reversible project archiving and a separate project start date.
 -- Safe to run on an existing Hub Recsa project database.
-archive migration statement count
+alter table public.hub_projects
+  add column if not exists archived_at timestamptz,
+  add column if not exists start_date date;
 
 update public.hub_projects
 set start_date = sale_date
