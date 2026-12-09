@@ -209,25 +209,11 @@ Deno.serve(async (req) => {
       return json({ error: "Solo un administrador puede asignar un cargo con permisos de administrador." }, 403);
     }
 
-    if (callerRole?.admin_permissions && selectedRole && !selectedRole.admin_permissions) {
-      const hasOther = await hasOtherAdminUser(admin, roles, caller.id, bootstrapEmail);
-      if (!hasOther) return json({ error: "No puedes quitarte los permisos de administrador si eres la única cuenta administradora." }, 409);
-    }
-
-    const oldMetadata = caller.app_metadata || {};
-    if (selectedRole && normalize(selectedRole.role_key) !== callerRoleKey) {
-      const authUpdate = await admin.auth.admin.updateUserById(caller.id, {
-        app_metadata: { ...oldMetadata, hub_role: selectedRole.role_key },
-      });
-      if (authUpdate.error) return json({ error: "No se pudo actualizar el cargo de acceso de la cuenta." }, 500);
-    }
-
     const existing = await admin.from("hub_user_profiles")
       .select("display_name,email,phone,active,archived_at,created_by")
       .eq("user_id", caller.id)
       .maybeSingle();
     if (existing.error) {
-      if (selectedRole) await admin.auth.admin.updateUserById(caller.id, { app_metadata: oldMetadata });
       return json({ error: "No se pudo cargar el perfil del usuario." }, 500);
     }
     const profile = existing.data;
@@ -242,11 +228,10 @@ Deno.serve(async (req) => {
       created_by: profile?.created_by ?? null,
     }, { onConflict: "user_id" });
     if (saved.error) {
-      if (selectedRole) await admin.auth.admin.updateUserById(caller.id, { app_metadata: oldMetadata });
       console.error("No se pudo guardar el cargo:", saved.error.message);
       return json({ error: "No se pudo guardar el cargo del perfil." }, 500);
     }
-    return json({ updated: true, cargo: selectedRole?.name || null, role_key: selectedRole?.role_key || callerRoleKey });
+    return json({ updated: true, cargo: selectedRole?.name || null, role_key: callerRoleKey });
   }
 
   if (action === "create_person" || action === "archive_person" || action === "restore_person") {
