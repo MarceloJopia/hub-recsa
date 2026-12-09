@@ -17,11 +17,16 @@ create unique index if not exists hub_job_roles_name_lower_uidx
 insert into public.hub_job_roles (role_key, name, admin_permissions, can_manage_team)
 values
   ('admin', 'Administrador', true, true),
-  ('jefe', 'Jefe', false, true),
+  ('jefe', 'Jefe', false, false),
   ('diseñador', 'Diseñador', false, false),
   ('maestro', 'Maestro', false, false),
   ('ayudante', 'Ayudante', false, false)
 on conflict do nothing;
+
+-- Ningún cargo sin permisos de administrador conservará permisos heredados.
+update public.hub_job_roles
+set can_manage_team = admin_permissions
+where can_manage_team is distinct from admin_permissions;
 
 -- Normaliza valores antiguos usados como texto libre.
 update public.hub_user_profiles
@@ -51,8 +56,7 @@ create policy "Authenticated users read Hub job roles"
   on public.hub_job_roles for select to authenticated
   using (true);
 
--- Mantiene compatibilidad con jefaturas y diseñadores, y usa el catálogo
--- para cualquier cargo que tenga permisos de administración.
+-- Los permisos administrativos se determinan exclusivamente por el catálogo de cargos.
 create or replace function public.hub_can_edit_cargo()
 returns boolean
 language sql
@@ -66,8 +70,7 @@ as $$
       where lower(r.role_key) = lower(coalesce((select auth.jwt()->'app_metadata'->>'hub_role'), ''))
         and r.admin_permissions
     )
-    or lower(coalesce((select auth.jwt()->'app_metadata'->>'hub_role'), ''))
-      in ('jefe', 'diseñador', 'disenador', 'designer');
+;
 $$;
 
 revoke all on function public.hub_can_edit_cargo() from public, anon;
