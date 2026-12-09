@@ -227,6 +227,9 @@ Deno.serve(async (req) => {
     const requestedCargo = String(body.cargo || "").trim();
     const selectedRole = requestedCargo ? findRole(roles, requestedCargo) : null;
     if (requestedCargo && !selectedRole) return json({ error: "Selecciona un cargo disponible." }, 400);
+    if (selectedRole?.admin_permissions && !isAdmin) {
+      return json({ error: "Solo un administrador puede asignar un cargo con permisos de administrador." }, 403);
+    }
 
     if (callerRole?.admin_permissions && selectedRole && !selectedRole.admin_permissions) {
       const hasOther = await hasOtherAdminUser(admin, roles, caller.id, bootstrapEmail);
@@ -283,6 +286,9 @@ Deno.serve(async (req) => {
     if (!displayName || displayName.length > 120 || !role) {
       return json({ error: "Revisa el nombre y selecciona un cargo válido." }, 400);
     }
+    if (role.admin_permissions && !isAdmin) {
+      return json({ error: "Solo un administrador puede asignar un cargo con permisos de administrador." }, 403);
+    }
     const created = await admin.from("hub_user_profiles").insert({
       user_id: null,
       display_name: displayName,
@@ -330,6 +336,9 @@ Deno.serve(async (req) => {
   if (!displayName || displayName.length > 120 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !role) {
     return json({ error: "Revisa el nombre, correo y cargo." }, 400);
+  }
+  if (role.admin_permissions && !isAdmin) {
+    return json({ error: "Solo un administrador puede invitar a alguien con un cargo de administrador." }, 403);
   }
   if (email === callerEmail) return json({ error: "Ese correo ya es tu cuenta." }, 409);
 
