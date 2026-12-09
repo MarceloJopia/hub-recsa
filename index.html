@@ -90,18 +90,17 @@
       <button class="nav-item active" type="button" data-hub-view="home"><span class="ico" aria-hidden="true">🏠</span>Inicio</button>
       <button class="nav-item" type="button" data-hub-view="projects"><span class="ico" aria-hidden="true">📁</span>Proyectos</button>
       <button class="nav-item" type="button" data-hub-view="calendar"><span class="ico" aria-hidden="true">📅</span>Calendario / Gantt</button>
-      <button class="nav-item" type="button" data-hub-view="users"><span class="ico" aria-hidden="true">👥</span>Equipo de trabajo</button>
       <button class="nav-item" type="button" data-hub-view="materials"><span class="ico" aria-hidden="true">🧱</span>Materiales</button>
       <a class="nav-item" href="./optimizador/index.html"><span class="ico" aria-hidden="true">🪚</span>Optimizador</a>
-      <div class="nav-section">Contactos</div>
-      <button class="nav-item active" type="button" data-hub-view="contacts"><span class="ico" aria-hidden="true">👤</span>Personas</button>
-      <button class="nav-item" type="button" data-hub-view="companies"><span class="ico" aria-hidden="true">🏢</span>Empresas</button>
+      <div class="nav-section">Personas</div>
+      <button class="nav-item" type="button" data-hub-view="contacts"><span class="ico" aria-hidden="true">📇</span>Contactos y empresas</button>
+      <button class="nav-item" type="button" data-hub-view="users"><span class="ico" aria-hidden="true">👥</span>Equipo de trabajo</button>
       <div class="nav-section">Opciones</div>
       <button class="nav-item" type="button" data-hub-view="config"><span class="ico" aria-hidden="true">⚙️</span>Configuración</button>
       <div class="side-foot">Vista inicial del Hub Recsa<br>La información compartida se añadirá después.</div>
     </nav>
     <main class="hub-main">
-      <div class="hub-page-head"><div><p class="eyebrow">HUB RECSA · MVP</p><h1 id="hubPageTitle">Contactos</h1><p id="hubPageSub">Base inicial para organizar la información del equipo.</p></div></div>
+      <div class="hub-page-head"><div><p class="eyebrow">HUB RECSA · MVP</p><h1 id="hubPageTitle">Contactos y empresas</h1><p id="hubPageSub">Personas y empresas relacionadas con el trabajo del equipo.</p></div></div>
       <div id="hubPageContent"></div>
     </main>
   </div>
@@ -118,8 +117,7 @@
   const REMEMBER_KEY="hub-recsa-remember-session";
   const screens={login:document.getElementById("loginScreen"),hub:document.getElementById("hubScreen"),invite:document.getElementById("inviteSetupScreen")};
   const details={
-    contacts:{title:"Contactos",subtitle:"Base inicial para organizar la información del equipo.",icon:"👥",heading:"Contactos",body:"Aquí definiremos cómo registrar y consultar contactos cuando estén listos los flujos del MVP."},
-    companies:{title:"Empresas",subtitle:"Organización de empresas y sus contactos.",icon:"🏢",heading:"Empresas",body:"Esta sección se construirá según la información y el proceso que defina el equipo."},
+    contacts:{title:"Contactos y empresas",subtitle:"Personas y empresas relacionadas con el trabajo del equipo.",icon:"📇",heading:"Contactos y empresas",body:"Aquí reuniremos los contactos y las empresas en una sola vista para organizar la información de clientes y organizaciones."},
     home:{title:"Inicio",subtitle:"Vista general de la organización.",icon:"⌂",heading:"Inicio",body:"Aquí reuniremos el resumen del trabajo y los accesos principales del equipo."},
     projects:{title:"Proyectos",subtitle:"Planifica el trabajo y consulta las fechas de cada proyecto.",icon:"📁",heading:"Proyectos",body:"Planificación y calendario Gantt."},
     calendar:{title:"Calendario / Gantt",subtitle:"Planificación y fechas de trabajo.",icon:"▦",heading:"Calendario / Gantt",body:"Aquí visualizaremos la planificación del equipo y los hitos de cada proyecto."},
