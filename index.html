@@ -29,6 +29,30 @@
 .team-right-stack{display:grid;gap:16px}.team-role-create{display:grid;grid-template-columns:minmax(180px,.85fr) minmax(220px,1.15fr);gap:11px;align-items:end;margin:15px 0}.team-role-create>label,.team-role-editor>label{display:grid;gap:6px;font-size:11px;font-weight:700}.team-role-create input:not([type=checkbox]),.team-role-editor input:not([type=checkbox]){width:100%;height:40px;padding:0 10px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--navy);font:inherit;font-weight:400}.team-role-check{display:flex!important;align-items:flex-start;gap:9px!important;padding:10px;border:1px solid var(--border);border-radius:8px;background:#f9fbfc}.team-role-check input{width:17px;height:17px;margin:2px 0 0;accent-color:var(--orange)}.team-role-check span{display:grid;gap:3px}.team-role-check strong{font-size:11px}.team-role-check small{color:var(--muted);font-size:10px;font-weight:400;line-height:1.4}.team-role-create .team-notice{grid-column:1/-1}.team-role-create>.primary{grid-column:1/-1;width:auto;justify-self:end}.team-role-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}.team-role-item{padding:12px;border:1px solid var(--border);border-radius:9px;background:#fff}.team-role-summary{display:flex;align-items:center;justify-content:space-between;gap:12px}.team-role-summary[hidden],.team-role-editor[hidden]{display:none!important}.team-role-summary>div:first-child{display:grid;gap:5px}.team-role-summary strong{font-size:12px}.team-role-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:10px}.team-role-badge{padding:4px 7px;border-radius:20px;background:#EEF4F7;color:var(--navy);font-size:9px;font-weight:700}.team-role-badge.admin{background:#FFF1EC;color:#C85A40}.team-role-editor{display:grid;grid-template-columns:minmax(150px,.9fr) minmax(220px,1.1fr);gap:10px;align-items:end}.team-role-editor-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:7px}.team-role-editor-actions .primary{width:auto;min-height:34px;padding:6px 11px;font-size:10px}.team-role-editor-actions .team-action-button{min-height:34px}.team-role-create .team-role-check,.team-role-editor .team-role-check{min-height:60px}@media(max-width:760px){.team-role-create,.team-role-editor{grid-template-columns:1fr}.team-role-create .team-notice,.team-role-create>.primary,.team-role-editor-actions{grid-column:1}.team-role-summary{align-items:flex-start;flex-direction:column}.team-role-summary .team-roster-tools{width:100%}}
 
 @media(max-width:760px){.hub-topbar .top-buttons{width:100%;justify-content:flex-end;flex-wrap:wrap}.hub-view-preview{font-size:9px}}
+
+
+.hub-sidebar{display:flex;flex-direction:column;min-height:calc(100vh - 68px)}
+.sidebar-collapse-toggle{display:flex;align-items:center;gap:10px;width:100%;margin-top:auto;padding:11px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-size:11px;font-weight:700;text-align:left;cursor:pointer}
+.sidebar-collapse-toggle:hover{background:#F5F8FA;border-color:var(--border-strong)}
+.sidebar-collapse-icon{width:22px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;line-height:1}
+.hub-shell.sidebar-collapsed{grid-template-columns:70px minmax(0,1fr)}
+.hub-shell.sidebar-collapsed .hub-sidebar{align-items:center;padding-right:8px;padding-left:8px}
+.hub-shell.sidebar-collapsed .nav-section,.hub-shell.sidebar-collapsed .nav-label,.hub-shell.sidebar-collapsed .side-foot,.hub-shell.sidebar-collapsed .sidebar-collapse-label{display:none}
+.hub-shell.sidebar-collapsed .nav-item{justify-content:center;gap:0;padding-right:8px;padding-left:8px;font-size:0}
+.hub-shell.sidebar-collapsed .nav-item .ico{width:100%;font-size:17px}
+.hub-shell.sidebar-collapsed .sidebar-collapse-toggle{justify-content:center;width:46px;padding:10px}
+.team-page.worker-view .team-layout{grid-template-columns:minmax(0,1fr)}
+.team-page.worker-view .team-admin-stack{display:none}
+@media(max-width:760px){
+ .hub-sidebar{min-height:0;flex-direction:row}
+ .sidebar-collapse-toggle{width:auto;flex:none;margin:0 0 0 auto;align-self:center;white-space:nowrap}
+ .hub-shell.sidebar-collapsed{grid-template-columns:1fr}
+ .hub-shell.sidebar-collapsed .hub-sidebar{align-items:center}
+ .hub-shell.sidebar-collapsed .nav-item{width:auto;min-width:42px;flex:none}
+ .hub-shell.sidebar-collapsed .nav-item .ico{width:22px}
+ .hub-shell.sidebar-collapsed .sidebar-collapse-toggle{width:42px;min-width:42px;margin-left:auto}
+}
+
 </style>
 </head>
 <body>
@@ -97,17 +121,18 @@
     </header>
     <nav class="hub-sidebar" aria-label="Navegación del Hub Recsa">
       <div class="nav-section">Organización</div>
-      <button class="nav-item active" type="button" data-hub-view="home"><span class="ico" aria-hidden="true">🏠</span>Inicio</button>
-      <button class="nav-item" type="button" data-hub-view="projects"><span class="ico" aria-hidden="true">📁</span>Proyectos</button>
-      <button class="nav-item" type="button" data-hub-view="calendar"><span class="ico" aria-hidden="true">📅</span>Calendario / Gantt</button>
-      <button class="nav-item" type="button" data-hub-view="materials"><span class="ico" aria-hidden="true">🧱</span>Materiales</button>
-      <a class="nav-item" href="./optimizador/index.html"><span class="ico" aria-hidden="true">🪚</span>Optimizador</a>
+      <button class="nav-item active" type="button" data-hub-view="home" title="Inicio"><span class="ico" aria-hidden="true">🏠</span><span class="nav-label">Inicio</span></button>
+      <button class="nav-item" type="button" data-hub-view="projects" title="Proyectos"><span class="ico" aria-hidden="true">📁</span><span class="nav-label">Proyectos</span></button>
+      <button class="nav-item" type="button" data-hub-view="calendar" title="Calendario / Gantt"><span class="ico" aria-hidden="true">📅</span><span class="nav-label">Calendario / Gantt</span></button>
+      <button class="nav-item" type="button" data-hub-view="materials" title="Materiales"><span class="ico" aria-hidden="true">🧱</span><span class="nav-label">Materiales</span></button>
+      <a class="nav-item" href="./optimizador/index.html" title="Optimizador"><span class="ico" aria-hidden="true">🪚</span><span class="nav-label">Optimizador</span></a>
       <div class="nav-section">Personas</div>
-      <button class="nav-item" type="button" data-hub-view="contacts"><span class="ico" aria-hidden="true">📇</span>Contactos y empresas</button>
-      <button class="nav-item" type="button" data-hub-view="users"><span class="ico" aria-hidden="true">👥</span>Equipo de trabajo</button>
+      <button class="nav-item" type="button" data-hub-view="users" title="Equipo de trabajo"><span class="ico" aria-hidden="true">👥</span><span class="nav-label">Equipo de trabajo</span></button>
+      <button class="nav-item" type="button" data-hub-view="contacts" title="Contactos y empresas"><span class="ico" aria-hidden="true">📇</span><span class="nav-label">Contactos y empresas</span></button>
       <div class="nav-section">Opciones</div>
-      <button class="nav-item" type="button" data-hub-view="config"><span class="ico" aria-hidden="true">⚙️</span>Configuración</button>
+      <button class="nav-item" type="button" data-hub-view="config" title="Configuración"><span class="ico" aria-hidden="true">⚙️</span><span class="nav-label">Configuración</span></button>
       <div class="side-foot">Vista inicial del Hub Recsa<br>La información compartida se añadirá después.</div>
+      <button class="sidebar-collapse-toggle" id="hubSidebarToggle" type="button" aria-expanded="true" aria-label="Contraer navegación" title="Contraer navegación"><span class="sidebar-collapse-icon" aria-hidden="true">‹</span><span class="sidebar-collapse-label">Contraer navegación</span></button>
     </nav>
     <main class="hub-main">
       <div class="hub-page-head"><div><p class="eyebrow">HUB RECSA · MVP</p><h1 id="hubPageTitle">Contactos y empresas</h1><p id="hubPageSub">Personas y empresas relacionadas con el trabajo del equipo.</p></div></div>
@@ -118,14 +143,15 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-client.js"></script>
-<script src="./projects.js?v=20261209-process-stages"></script>
-<script src="./team.js?v=20261209-team-preview"></script>
+<script src="./projects.js?v=20261209-projects-render-fix"></script>
+<script src="./team.js?v=20261209-team-preview-layout"></script>
 <script>
 (function(){
   const KEY="hub-recsa-demo-user";
   const AUTH_MODE_KEY="hub-recsa-auth-mode";
   const REMEMBER_KEY="hub-recsa-remember-session";
   const PREVIEW_KEY="hub-recsa-access-preview";
+  const SIDEBAR_KEY="hub-recsa-sidebar-collapsed";
   const PREVIEW_USER_ID="3538e7cc-4eb7-4c87-89f8-69338e871a9f";
   const screens={login:document.getElementById("loginScreen"),hub:document.getElementById("hubScreen"),invite:document.getElementById("inviteSetupScreen")};
   const details={
@@ -180,6 +206,28 @@
     updateAccessPreview();
     window.dispatchEvent(new Event("hub-access-view-change"));
     if(currentHubView==="config")updateProfilePreviewControls();
+  });
+  const hubShell=document.querySelector(".hub-shell");
+  const sidebarToggle=document.getElementById("hubSidebarToggle");
+  let sidebarCollapsed=false;
+  function setSidebarCollapsed(collapsed){
+    sidebarCollapsed=!!collapsed;
+    if(hubShell)hubShell.classList.toggle("sidebar-collapsed",sidebarCollapsed);
+    if(sidebarToggle){
+      sidebarToggle.setAttribute("aria-expanded",String(!sidebarCollapsed));
+      sidebarToggle.setAttribute("aria-label",sidebarCollapsed?"Expandir navegación":"Contraer navegación");
+      sidebarToggle.title=sidebarCollapsed?"Expandir navegación":"Contraer navegación";
+      const icon=sidebarToggle.querySelector(".sidebar-collapse-icon");
+      const label=sidebarToggle.querySelector(".sidebar-collapse-label");
+      if(icon)icon.textContent=sidebarCollapsed?"›":"‹";
+      if(label)label.textContent=sidebarCollapsed?"Expandir navegación":"Contraer navegación";
+    }
+  }
+  try{sidebarCollapsed=localStorage.getItem(SIDEBAR_KEY)==="1";}catch(e){}
+  setSidebarCollapsed(sidebarCollapsed);
+  if(sidebarToggle)sidebarToggle.addEventListener("click",function(){
+    setSidebarCollapsed(!sidebarCollapsed);
+    try{localStorage.setItem(SIDEBAR_KEY,sidebarCollapsed?"1":"0");}catch(e){}
   });
   function show(screen){Object.keys(screens).forEach(function(k){screens[k].classList.toggle("hidden",k!==screen);});}
   function initials(name){return String(name||"A").trim().split(/\s+/).slice(0,2).map(function(x){return x.charAt(0);}).join("").toUpperCase()||"A";}
