@@ -223,9 +223,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-client.js"></script>
-<script src="./projects.js?v=20261209-project-color"></script>
-<script src="./team.js?v=20261209-team-preview-layout"></script>
-<script src="./materials.js?v=20261209-project-checklist"></script>
+<script src="./projects.js?v=20261209-project-dragdrop"></script>
+<script src="./team.js?v=20261209-team-admin-only"></script>
+<script src="./materials.js?v=20261209-project-materials-compact-add"></script>
 <script>
 (function(){
   const KEY="hub-recsa-demo-user";
@@ -277,7 +277,7 @@
         ?"Vista de trabajador simulada. Tus permisos reales de administrador no cambian."
         :profileCanEditCargo
           ?"Selecciona un cargo del catálogo. Administración puede mantener los cargos en Equipo de trabajo."
-          :"Solo administración, jefaturas o diseñadores pueden modificar el cargo.";
+          :"Solo administración puede modificar el cargo.";
     }
   }
   if(viewToggle)viewToggle.addEventListener("click",function(){
@@ -321,7 +321,7 @@
   function renderSettingsProfile(){
     profileCargoPermission=false;profileCanEditCargo=false;
     const host=document.getElementById("hubPageContent");
-    host.innerHTML='<div class="settings-stack"><section class="settings-panel"><div class="settings-heading"><div><p class="eyebrow">USUARIO O PERFIL</p><h2>Información personal</h2></div><span id="profileCargoBadge" class="profile-role-badge">Cargando perfil…</span></div><form id="profileForm"><div class="settings-grid"><label>Nombre<input id="profileName" type="text" maxlength="120" autocomplete="name" required></label><label>Correo<input id="profileEmail" type="email" autocomplete="email" required><small>Si lo cambias, Supabase puede pedir confirmar la nueva dirección.</small></label><label>Teléfono<input id="profilePhone" type="tel" maxlength="40" autocomplete="tel" placeholder="+56 9…"></label><label>Cargo<select id="profileCargo" disabled><option value="">Cargando cargos…</option></select><small id="profileCargoHelp">Solo administración, jefaturas o diseñadores pueden modificar el cargo.</small></label></div><div id="profileNotice" class="form-notice" role="status" hidden></div><div class="settings-actions"><button id="saveProfile" class="primary settings-primary" type="submit" disabled>Guardar perfil</button><button id="updateEmail" class="secondary" type="button" disabled>Actualizar correo</button></div></form></section><section class="settings-panel"><div><p class="eyebrow">SEGURIDAD</p><h2>Contraseña</h2><p class="settings-help">Cámbiala aquí; se actualizará la contraseña de tu cuenta de acceso.</p></div><form id="passwordForm"><div class="settings-grid"><label>Nueva contraseña<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label><label>Repetir nueva contraseña<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></label></div><div id="passwordNotice" class="form-notice" role="status" hidden></div><div class="settings-actions"><button id="updatePassword" class="primary settings-primary" type="submit" disabled>Cambiar contraseña</button></div></form></section></div>';
+    host.innerHTML='<div class="settings-stack"><section class="settings-panel"><div class="settings-heading"><div><p class="eyebrow">USUARIO O PERFIL</p><h2>Información personal</h2></div><span id="profileCargoBadge" class="profile-role-badge">Cargando perfil…</span></div><form id="profileForm"><div class="settings-grid"><label>Nombre<input id="profileName" type="text" maxlength="120" autocomplete="name" required></label><label>Correo<input id="profileEmail" type="email" autocomplete="email" required><small>Si lo cambias, Supabase puede pedir confirmar la nueva dirección.</small></label><label>Teléfono<input id="profilePhone" type="tel" maxlength="40" autocomplete="tel" placeholder="+56 9…"></label><label>Cargo<select id="profileCargo" disabled><option value="">Cargando cargos…</option></select><small id="profileCargoHelp">Solo administración puede modificar el cargo.</small></label></div><div id="profileNotice" class="form-notice" role="status" hidden></div><div class="settings-actions"><button id="saveProfile" class="primary settings-primary" type="submit" disabled>Guardar perfil</button><button id="updateEmail" class="secondary" type="button" disabled>Actualizar correo</button></div></form></section><section class="settings-panel"><div><p class="eyebrow">SEGURIDAD</p><h2>Contraseña</h2><p class="settings-help">Cámbiala aquí; se actualizará la contraseña de tu cuenta de acceso.</p></div><form id="passwordForm"><div class="settings-grid"><label>Nueva contraseña<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label><label>Repetir nueva contraseña<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></label></div><div id="passwordNotice" class="form-notice" role="status" hidden></div><div class="settings-actions"><button id="updatePassword" class="primary settings-primary" type="submit" disabled>Cambiar contraseña</button></div></form></section></div>';
     const profileForm=document.getElementById("profileForm"),passwordForm=document.getElementById("passwordForm");
     loadSettingsProfile();
     profileForm.addEventListener("submit",async function(event){
@@ -376,8 +376,7 @@
       if(roleResult.error)throw new Error("No se pudo cargar el catálogo de cargos. Ejecuta supabase/job-roles.sql en Supabase.");
       const roles=roleResult.data||[];
       const userRole=roles.find(function(role){return String(role.role_key||"").toLowerCase()===appRole;});
-      profileCargoPermission=(userRole?!!userRole.admin_permissions:["admin","administrador"].includes(appRole))||
-        ["jefe","diseñador","disenador","designer"].includes(appRole);
+      profileCargoPermission=(userRole?!!userRole.admin_permissions:["admin","administrador"].includes(appRole));
       profileCanEditCargo=profileCargoPermission&&!workerPreview;
       const query=await client.from("hub_user_profiles").select("user_id,display_name,phone,cargo").eq("user_id",profileAuthUser.id).maybeSingle();
       if(query.error)throw query.error;
