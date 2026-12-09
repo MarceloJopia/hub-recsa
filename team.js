@@ -69,7 +69,7 @@ async function render(host,client){
   try{await invoke(client,{action:action,profile_id:button.dataset.profileId});notice(rosterNotice,action==="archive_person"?"La persona se quitó de la lista.":"La persona se restauró en la lista.",false);await loadRoster();}
   catch(error){notice(rosterNotice,error.message||"No se pudo actualizar la lista.",true);button.disabled=false;console.error("Error actualizando la lista del equipo:",error);}
  });
- await Promise.all([loadPermissions(),loadRoster()]);
+ await loadPermissions();await loadRoster();
 }
 window.HubTeam={render:render};
 })();
