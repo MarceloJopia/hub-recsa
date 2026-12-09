@@ -1,6 +1,11 @@
 (function(){
 "use strict";
 
+let activePreviewRefresh=null;
+window.addEventListener("hub-access-view-change",function(){
+ if(typeof activePreviewRefresh==="function")activePreviewRefresh();
+});
+
 function esc(value){
  return String(value==null?"":value).replace(/[&<>"']/g,function(char){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];
@@ -46,12 +51,12 @@ async function render(host,client){
   '<span class="team-count" id="teamCount">Cargando…</span><button class="team-action-button" id="teamArchiveToggle" type="button" hidden>Ver archivados</button></div></div>',
   '<div class="team-notice" id="teamRosterNotice" role="status"></div><div id="teamRoster" class="team-loading">Cargando integrantes…</div>',
   '<div class="team-hint">Quitar una persona la oculta de la lista, pero no elimina ni bloquea su cuenta de acceso. Puedes restaurarla desde “Ver archivados”.</div></section>',
-  '<section class="team-panel hidden" id="teamRolesPanel"><div class="team-list-head"><div><h2>Cargos del equipo</h2><p>Administra los cargos disponibles para perfiles e invitaciones.</p></div></div>',
-  '<form class="team-role-create" id="teamRoleCreateForm"><label>Nuevo cargo<input name="name" maxlength="60" required placeholder="Ej. Encargado de taller"></label>',
+  '<details class="team-panel team-roles-panel hidden" id="teamRolesPanel"><summary class="team-roles-toggle"><span><strong>Cargos del equipo</strong><small>Administra los cargos disponibles para perfiles e invitaciones.</small></span><span class="team-roles-chevron" aria-hidden="true">⌄</span></summary>',
+  '<div class="team-roles-content"><form class="team-role-create" id="teamRoleCreateForm"><label>Nuevo cargo<input name="name" maxlength="60" required placeholder="Ej. Encargado de taller"></label>',
   '<label class="team-role-check"><input name="admin_permissions" type="checkbox"><span><strong>Permisos de administrador</strong><small>Este cargo podrá administrar cargos, equipo y opciones administrativas.</small></span></label>',
   '<div class="team-notice" id="teamRolesNotice" role="status"></div><button class="primary" type="submit">Agregar cargo</button></form>',
   '<ul class="team-role-list" id="teamRoleList"><li class="team-loading">Cargando cargos…</li></ul>',
-  '<div class="team-hint">Los cambios de permisos se aplican a las cuentas que tengan asignado ese cargo después de actualizar su sesión.</div></section>',
+  '<div class="team-hint">Los cambios de permisos se aplican a las cuentas que tengan asignado ese cargo después de actualizar su sesión.</div></div></details>',
   '</div></div></section>'
  ].join("");
 
@@ -128,12 +133,14 @@ async function render(host,client){
   try{serverPermissions=await invoke(client,{action:"permissions"});}catch(error){console.warn("No se pudieron consultar los permisos del equipo:",error);}
   let appRole="";
   try{const auth=await client.auth.getUser();appRole=String(auth.data?.user?.app_metadata?.hub_role||"").trim().toLowerCase();}catch(error){}
+  const workerPreview=window.HubAccessPreview?.isWorkerView()===true;
+  if(workerPreview)showArchived=false;
   const roleDefinition=roles.find(function(role){return String(role.role_key||"").toLowerCase()===appRole;});
-  canManageRoles=serverPermissions.canManageRoles===true||
-   (roleDefinition?roleDefinition.admin_permissions:["admin","administrador"].includes(appRole));
-  canManageTeam=serverPermissions.canManageTeam===true||canManageRoles||
-   !!roleDefinition?.can_manage_team||appRole==="jefe";
-  canInvite=serverPermissions.canInvite===true||canManageRoles;
+  canManageRoles=!workerPreview&&(serverPermissions.canManageRoles===true||
+   (roleDefinition?roleDefinition.admin_permissions:["admin","administrador"].includes(appRole)));
+  canManageTeam=!workerPreview&&(serverPermissions.canManageTeam===true||canManageRoles||
+   !!roleDefinition?.can_manage_team||appRole==="jefe");
+  canInvite=!workerPreview&&(serverPermissions.canInvite===true||canManageRoles);
   invitePanel.classList.toggle("hidden",!canInvite);
   manualPanel.classList.toggle("hidden",!canManageTeam);
   rolesPanel.classList.toggle("hidden",!canManageRoles);
@@ -327,6 +334,12 @@ async function render(host,client){
   }
  });
 
+ activePreviewRefresh=async function(){
+  if(!host.querySelector("#teamRolesPanel"))return;
+  if(window.HubAccessPreview?.isWorkerView())showArchived=false;
+  await loadPermissions();
+  await loadRoster();
+ };
  await loadRoles();
  await loadPermissions();
  await loadRoster();
