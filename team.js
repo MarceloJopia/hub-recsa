@@ -34,7 +34,7 @@ async function render(host,client){
  host.innerHTML=[
   '<section class="team-page"><div class="team-layout">',
   '<div class="team-admin-stack">',
-  '<section class="team-panel" id="teamInvitePanel"><h2>Invitar integrante</h2><p>Enviaremos un correo para que configure su contraseña y active su cuenta.</p>',
+  '<section class="team-panel hidden" id="teamInvitePanel"><h2>Invitar integrante</h2><p>Enviaremos un correo para que configure su contraseña y active su cuenta.</p>',
   '<form class="team-form" id="teamInviteForm"><label>Nombre<input name="display_name" maxlength="120" required placeholder="Nombre y apellido"></label>',
   '<label>Correo electrónico<input name="email" type="email" maxlength="254" required placeholder="nombre@recsa.cl"></label>',
   '<label>Cargo<select name="cargo" required><option value="">Cargando cargos…</option></select></label>',
@@ -138,9 +138,8 @@ async function render(host,client){
   const roleDefinition=roles.find(function(role){return String(role.role_key||"").toLowerCase()===appRole;});
   canManageRoles=!workerPreview&&(serverPermissions.canManageRoles===true||
    (roleDefinition?roleDefinition.admin_permissions:["admin","administrador"].includes(appRole)));
-  canManageTeam=!workerPreview&&(serverPermissions.canManageTeam===true||canManageRoles||
-   !!roleDefinition?.can_manage_team||appRole==="jefe");
-  canInvite=!workerPreview&&(serverPermissions.canInvite===true||canManageRoles);
+  canManageTeam=!workerPreview&&canManageRoles;
+  canInvite=!workerPreview&&canManageRoles;
   invitePanel.classList.toggle("hidden",!canInvite);
   manualPanel.classList.toggle("hidden",!canManageTeam);
   rolesPanel.classList.toggle("hidden",!canManageRoles);
