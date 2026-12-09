@@ -131,29 +131,29 @@ create trigger hub_project_material_items_recalculate_status
   for each row execute function public.hub_project_materials_recalculate_status();
 
 -- Habilita cambios en vivo para que diseño y compras vean actualizaciones compartidas.
-do $
+do $$
 begin
   alter publication supabase_realtime add table public.hub_project_materials;
 exception when duplicate_object then null;
   when undefined_object then null;
-end
-$;
+end;
+$$;
 
-do $
+do $$
 begin
   alter publication supabase_realtime add table public.hub_project_material_items;
 exception when duplicate_object then null;
   when undefined_object then null;
-end
-$;
+end;
+$$;
 
-do $
+do $$
 begin
   alter publication supabase_realtime add table public.hub_projects;
 exception when duplicate_object then null;
   when undefined_object then null;
-end
-$;
+end;
+$$;
 
 -- Backfill: cada proyecto ya existente recibe su tarjeta de compra.
 insert into public.hub_project_materials (project_id, status)
