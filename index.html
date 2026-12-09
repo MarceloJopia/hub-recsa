@@ -163,6 +163,15 @@
   .materials-checklist-progress span{transition:width .2s ease}
 }
 
+
+.project-archive-toggle{min-height:40px;padding:9px 14px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;color:var(--navy);font-size:12px;font-weight:700}
+.project-archive-toggle:hover{background:#F5F8FA}
+.project-archive-badge{display:inline-flex;margin-bottom:6px;padding:3px 7px;border-radius:12px;background:#EEF4F7;color:var(--muted);font-size:9px;font-weight:750}
+.project-card{cursor:pointer}
+.project-card:focus-visible,.materials-card:focus-visible{outline:3px solid rgba(0,145,174,.3);outline-offset:2px}
+.project-card-actions button.danger{max-width:145px;border-color:#F2D2CB;color:#A33E43;white-space:normal}
+.materials-card[role="button"]{cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -253,9 +262,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-client.js"></script>
-<script src="./projects.js?v=20261209-project-dragdrop"></script>
+<script src="./projects.js?v=20261209-project-archive-cards"></script>
 <script src="./team.js?v=20261209-team-admin-only"></script>
-<script src="./materials.js?v=20261209-project-materials-compact-add"></script>
+<script src="./materials.js?v=20261209-material-card-open"></script>
 <script>
 (function(){
   const KEY="hub-recsa-demo-user";
