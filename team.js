@@ -144,6 +144,8 @@ async function render(host,client){
   invitePanel.classList.toggle("hidden",!canInvite);
   manualPanel.classList.toggle("hidden",!canManageTeam);
   rolesPanel.classList.toggle("hidden",!canManageRoles);
+  const teamPage=host.querySelector(".team-page");
+  if(teamPage)teamPage.classList.toggle("worker-view",!canInvite&&!canManageTeam);
   archiveToggle.hidden=!canManageTeam;
  }
 
