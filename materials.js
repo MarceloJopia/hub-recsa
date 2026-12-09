@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 
-var host=null,client=null,projects=[],cardsByProject={},itemsByProject={},activeProjectId=null,realtimeChannel=null,reloadTimer=null;
+var host=null,client=null,projects=[],cardsByProject={},itemsByProject={},activeProjectId=null,realtimeChannel=null,reloadTimer=null,showAddForm=false;
 var pageMessage="",pageMessageIsError=false,modalMessage="",modalMessageIsError=false;
 var statusMeta={
   pendiente:{label:"Pendiente",className:"pending"},
@@ -73,30 +73,41 @@ function itemMarkup(item){
 }
 function modalMarkup(project){
   var id=String(project.id),list=projectItems(id),card=projectCard(id),state=statusInfo(card.status);
+  var bought=boughtCount(list),percent=list.length?Math.round(bought/list.length*100):0;
+  var complete=list.length>0&&bought===list.length;
   var statusControl;
   if(list.length){
-    statusControl='<div class="materials-status-readonly"><span class="materials-status '+state.className+'">'+state.label+'</span><small>El estado se actualiza automáticamente con la lista de compra.</small></div>';
+    statusControl='<div class="materials-status-readonly"><span class="materials-status '+state.className+'">'+state.label+'</span><small>El estado se actualiza automáticamente.</small></div>';
   }else{
     statusControl='<label class="materials-status-field">Estado de materiales<select data-action="status" data-project-id="'+esc(id)+'">'+
       '<option value="pendiente" '+(card.status==="pendiente"?"selected":"")+'>Pendiente</option>'+
       '<option value="por_comprar" '+(card.status==="por_comprar"?"selected":"")+'>Por comprar</option>'+
       '</select><small>Al agregar un artículo, pasará a “Por comprar”.</small></label>';
   }
-  var progress=list.length?boughtCount(list)+"/"+list.length+" comprados":"Aún no hay artículos";
-  var itemsMarkup=list.length?list.map(itemMarkup).join(""):'<li class="materials-checklist-empty">Agrega los accesorios que hay que comprar para este proyecto.</li>';
+  var progress=list.length?bought+"/"+list.length+" elementos":"0 elementos";
+  var itemsMarkup=list.length?list.map(itemMarkup).join(""):'<li class="materials-checklist-empty">Agrega los materiales y accesorios que hay que comprar para este proyecto.</li>';
+  var addControl=showAddForm?
+    '<form class="materials-add-form" id="materialsAddForm" data-project-id="'+esc(id)+'">'+
+      '<label class="materials-add-name">Nombre del material<input name="name" maxlength="160" required placeholder="Ej. Bisagras cierre suave" autofocus></label>'+
+      '<div class="materials-add-actions"><button class="materials-add-cancel" type="button" data-action="cancel-add">Cancelar</button><button class="materials-add-button" type="submit">Agregar</button></div>'+
+    '</form>':
+    '<button class="materials-add-toggle" type="button" data-action="add-item">＋ Añade un elemento</button>';
   return '<div class="materials-modal-backdrop">'+
     '<section class="materials-modal" role="dialog" aria-modal="true" aria-labelledby="materialsModalTitle">'+
       '<button class="materials-modal-close" type="button" data-action="close-modal" aria-label="Cerrar">×</button>'+
       '<div class="materials-modal-heading"><div><span class="materials-modal-eyebrow">MATERIALES DEL PROYECTO</span><h2 id="materialsModalTitle">'+esc(project.name)+'</h2></div>'+statusControl+'</div>'+
-      '<div class="materials-modal-progress"><strong>'+progress+'</strong><span>marca cada accesorio cuando esté comprado</span></div>'+
-      '<div class="materials-modal-notice" id="materialsModalNotice" role="status" '+(modalMessage?"":"hidden")+'>'+esc(modalMessage)+'</div>'+
-      '<ul class="materials-checklist">'+itemsMarkup+'</ul>'+
-      '<form class="materials-add-form" id="materialsAddForm" data-project-id="'+esc(id)+'">'+
-        '<label>Nuevo accesorio<input name="name" maxlength="160" required placeholder="Ej. Bisagras cierre suave"></label>'+
-        '<label>Enlace de referencia <span class="materials-optional">(opcional)</span><input name="link" type="url" placeholder="https://…"></label>'+
-        '<button class="materials-add-button" type="submit">＋ Agregar artículo</button>'+
-      '</form>'+
-      '<p class="materials-modal-footnote">Con todos los checks marcados, el estado pasa a “Listo”. Si agregas otro accesorio, vuelve a “Por comprar”.</p>'+
+      '<section class="materials-checklist-panel">'+
+        '<div class="materials-checklist-heading">'+
+          '<span class="materials-checklist-check'+(complete?" complete":"")+'" aria-label="'+(complete?"Lista completa":"Lista pendiente")+'">'+(complete?"✓":"")+'</span>'+
+          '<div class="materials-checklist-title"><h3>Lista de materiales</h3><small>'+progress+'</small></div>'+
+          '<strong class="materials-checklist-percent">'+percent+'%</strong>'+
+        '</div>'+
+        '<div class="materials-checklist-progress" role="progressbar" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100" aria-label="Avance de compra"><span style="width:'+percent+'%"></span></div>'+
+        '<div class="materials-modal-notice" id="materialsModalNotice" role="status" '+(modalMessage?"":"hidden")+'>'+esc(modalMessage)+'</div>'+
+        '<ul class="materials-checklist">'+itemsMarkup+'</ul>'+
+        addControl+
+      '</section>'+
+      '<p class="materials-modal-footnote">Marca cada artículo al comprarlo. El icono de vínculo junto al nombre permite guardar o abrir el enlace del producto.</p>'+
     '</section></div>';
 }
 function draw(){
@@ -144,7 +155,7 @@ function subscribeRealtime(){
 function destroy(){
   if(reloadTimer){clearTimeout(reloadTimer);reloadTimer=null;}
   if(realtimeChannel&&client&&client.removeChannel)client.removeChannel(realtimeChannel);
-  realtimeChannel=null;host=null;client=null;activeProjectId=null;
+  realtimeChannel=null;host=null;client=null;activeProjectId=null;showAddForm=false;
 }
 async function load(){
   if(!client||!client.auth){showUnavailable("Materiales requiere una sesión activa de Hub Recsa.");return;}
@@ -189,16 +200,15 @@ async function handleSubmit(event){
   event.preventDefault();
   var form=event.target,projectId=form.dataset.projectId;
   var data=new FormData(form),name=String(data.get("name")||"").trim();
-  var rawLink=String(data.get("link")||"").trim(),link=normalizeLink(rawLink);
   if(!name)return;
-  if(link===false){setMessage("Ingresa un enlace que comience con http:// o https://.",true,true);return;}
   var button=form.querySelector('button[type="submit"]');
   button.disabled=true;
   try{
     var result=await client.from("hub_project_material_items").insert({
-      project_id:projectId,name:name,link:link||null,purchased:false,sort_order:projectItems(projectId).length
+      project_id:projectId,name:name,link:null,purchased:false,sort_order:projectItems(projectId).length
     });
     if(result.error)throw result.error;
+    showAddForm=false;
     modalMessage="Artículo agregado. El estado quedó en “Por comprar”.";
     modalMessageIsError=false;
     await refreshKeepingOpen();
@@ -249,9 +259,11 @@ async function handleClick(event){
   if(!button)return;
   var action=button.dataset.action;
   if(action==="open-card"){
-    activeProjectId=button.dataset.id;modalMessage="";modalMessageIsError=false;draw();return;
+    activeProjectId=button.dataset.id;showAddForm=false;modalMessage="";modalMessageIsError=false;draw();return;
   }
-  if(action==="close-modal"){activeProjectId=null;modalMessage="";draw();return;}
+  if(action==="close-modal"){activeProjectId=null;showAddForm=false;modalMessage="";draw();return;}
+  if(action==="add-item"){showAddForm=true;modalMessage="";modalMessageIsError=false;draw();return;}
+  if(action==="cancel-add"){showAddForm=false;modalMessage="";draw();return;}
   if(action==="edit-link"){
     var itemId=button.dataset.id,item=null;
     Object.keys(itemsByProject).some(function(key){item=itemsByProject[key].find(function(row){return String(row.id)===String(itemId);})||null;return !!item;});
@@ -290,7 +302,7 @@ async function handleClick(event){
 }
 function render(container,supabaseClient){
   destroy();
-  host=container;client=supabaseClient||null;projects=[];cardsByProject={};itemsByProject={};activeProjectId=null;
+  host=container;client=supabaseClient||null;projects=[];cardsByProject={};itemsByProject={};activeProjectId=null;showAddForm=false;
   pageMessage="";pageMessageIsError=false;modalMessage="";modalMessageIsError=false;
   pageShell();subscribeRealtime();load();
 }
