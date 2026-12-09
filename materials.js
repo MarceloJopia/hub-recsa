@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 
-var host=null,client=null,projects=[],cardsByProject={},itemsByProject={},activeProjectId=null,realtimeChannel=null,reloadTimer=null,showAddForm=false;
+var host=null,client=null,projects=[],cardsByProject={},itemsByProject={},activeProjectId=null,realtimeChannel=null,reloadTimer=null,showAddForm=false,showAddLink=false,pendingAddName="",pendingAddLink="";
 var pageMessage="",pageMessageIsError=false,modalMessage="",modalMessageIsError=false;
 var statusMeta={
   pendiente:{label:"Pendiente",className:"pending"},
@@ -88,8 +88,10 @@ function modalMarkup(project){
   var itemsMarkup=list.length?list.map(itemMarkup).join(""):'<li class="materials-checklist-empty">Agrega los materiales y accesorios que hay que comprar para este proyecto.</li>';
   var addControl=showAddForm?
     '<form class="materials-add-form" id="materialsAddForm" data-project-id="'+esc(id)+'">'+
-      '<label class="materials-add-name">Nombre del material<input name="name" maxlength="160" required placeholder="Ej. Bisagras cierre suave" autofocus></label>'+
-      '<div class="materials-add-actions"><button class="materials-add-cancel" type="button" data-action="cancel-add">Cancelar</button><button class="materials-add-button" type="submit">Agregar</button></div>'+
+      '<div class="materials-add-row"><input name="name" aria-label="Nombre del material" maxlength="160" required placeholder="Añade un elemento" value="'+esc(pendingAddName)+'" autofocus>'+
+      '<button class="materials-add-link-toggle" type="button" data-action="toggle-add-link" aria-expanded="'+showAddLink+'" title="Agregar enlace de referencia" aria-label="Agregar enlace de referencia">'+itemIcon()+'</button>'+
+      '<button class="materials-add-button" type="submit">Añadir</button><button class="materials-add-cancel" type="button" data-action="cancel-add">Cancelar</button></div>'+
+      (showAddLink?'<label class="materials-add-link-field"><span>Enlace de referencia (opcional)</span><input name="link" type="url" maxlength="2048" placeholder="https://..." value="'+esc(pendingAddLink)+'"></label>':'')+
     '</form>':
     '<button class="materials-add-toggle" type="button" data-action="add-item">＋ Añade un elemento</button>';
   return '<div class="materials-modal-backdrop">'+
@@ -199,16 +201,18 @@ async function handleSubmit(event){
   if(!event.target.matches("#materialsAddForm"))return;
   event.preventDefault();
   var form=event.target,projectId=form.dataset.projectId;
-  var data=new FormData(form),name=String(data.get("name")||"").trim();
+  var data=new FormData(form),name=String(data.get("name")||"").trim(),rawLink=String(data.get("link")||"").trim(),link=normalizeLink(rawLink);
   if(!name)return;
+  if(link===false){pendingAddName=name;pendingAddLink=rawLink;setMessage("Ingresa un enlace que comience con http:// o https://.",true,true);return;}
+  pendingAddName=name;pendingAddLink=rawLink;
   var button=form.querySelector('button[type="submit"]');
   button.disabled=true;
   try{
     var result=await client.from("hub_project_material_items").insert({
-      project_id:projectId,name:name,link:null,purchased:false,sort_order:projectItems(projectId).length
+      project_id:projectId,name:name,link:link||null,purchased:false,sort_order:projectItems(projectId).length
     });
     if(result.error)throw result.error;
-    showAddForm=false;
+    showAddForm=false;showAddLink=false;pendingAddName="";pendingAddLink="";
     modalMessage="Artículo agregado. El estado quedó en “Por comprar”.";
     modalMessageIsError=false;
     await refreshKeepingOpen();
@@ -259,11 +263,17 @@ async function handleClick(event){
   if(!button)return;
   var action=button.dataset.action;
   if(action==="open-card"){
-    activeProjectId=button.dataset.id;showAddForm=false;modalMessage="";modalMessageIsError=false;draw();return;
+    activeProjectId=button.dataset.id;showAddForm=false;showAddLink=false;pendingAddName="";pendingAddLink="";modalMessage="";modalMessageIsError=false;draw();return;
   }
-  if(action==="close-modal"){activeProjectId=null;showAddForm=false;modalMessage="";draw();return;}
-  if(action==="add-item"){showAddForm=true;modalMessage="";modalMessageIsError=false;draw();return;}
-  if(action==="cancel-add"){showAddForm=false;modalMessage="";draw();return;}
+  if(action==="close-modal"){activeProjectId=null;showAddForm=false;showAddLink=false;pendingAddName="";pendingAddLink="";modalMessage="";draw();return;}
+  if(action==="add-item"){showAddForm=true;showAddLink=false;pendingAddName="";pendingAddLink="";modalMessage="";modalMessageIsError=false;draw();var nameInput=host.querySelector('#materialsAddForm [name="name"]');if(nameInput)nameInput.focus();return;}
+  if(action==="cancel-add"){showAddForm=false;showAddLink=false;pendingAddName="";pendingAddLink="";modalMessage="";draw();return;}
+  if(action==="toggle-add-link"){
+    var form=host.querySelector("#materialsAddForm");
+    if(form){pendingAddName=form.elements.name.value;pendingAddLink=form.elements.link?form.elements.link.value:"";}
+    showAddLink=!showAddLink;draw();
+    var nextFocus=host.querySelector(showAddLink?'#materialsAddForm [name="link"]':'#materialsAddForm [name="name"]');if(nextFocus)nextFocus.focus();return;
+  }
   if(action==="edit-link"){
     var itemId=button.dataset.id,item=null;
     Object.keys(itemsByProject).some(function(key){item=itemsByProject[key].find(function(row){return String(row.id)===String(itemId);})||null;return !!item;});
