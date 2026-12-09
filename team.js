@@ -1,75 +1,335 @@
 (function(){
 "use strict";
-function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function initials(n){return String(n||"?").trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||"";}).join("").toUpperCase();}
-function notice(el,text,isError){if(!el)return;el.textContent=text;el.classList.toggle("error",!!isError);}
+
+function esc(value){
+ return String(value==null?"":value).replace(/[&<>"']/g,function(char){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];
+ });
+}
+function initials(name){
+ return String(name||"?").trim().split(/\s+/).slice(0,2).map(function(part){return part[0]||"";}).join("").toUpperCase();
+}
+function notice(element,text,isError){
+ if(!element)return;
+ element.textContent=text;
+ element.classList.toggle("error",!!isError);
+}
 async function invoke(client,body){
  const result=await client.functions.invoke("invite-team-member",{body:body});
- if(result.error){let message=result.error.message;try{const payload=await result.error.context.json();message=payload.error||message;}catch(e){}throw new Error(message);}
+ if(result.error){
+  let message=result.error.message;
+  try{const payload=await result.error.context.json();message=payload.error||message;}catch(error){}
+  throw new Error(message);
+ }
  if(result.data&&result.data.error)throw new Error(result.data.error);
  return result.data||{};
 }
+
 async function render(host,client){
- host.innerHTML='<section class="team-page"><div class="team-layout"><div class="team-admin-stack"><section class="team-panel" id="teamInvitePanel"><h2>Invitar integrante</h2><p>Enviaremos un correo para que configure su contraseña y active su cuenta.</p><form class="team-form" id="teamInviteForm"><label>Nombre<input name="display_name" maxlength="120" required placeholder="Nombre y apellido"></label><label>Correo electrónico<input name="email" type="email" maxlength="254" required placeholder="nombre@recsa.cl"></label><label>Cargo<select name="cargo" required><option value="">Selecciona un cargo</option><option>Jefe</option><option>Diseñador</option><option>Maestro</option><option>Ayudante</option></select></label><div class="team-notice" id="teamInviteNotice" role="status"></div><button class="primary" type="submit">Enviar invitación</button></form><div class="team-hint">La persona recibirá un enlace para crear su contraseña e ingresar a la plataforma.</div></section><section class="team-panel hidden" id="teamManualPanel"><h2>Agregar sin invitación</h2><p>Crea un registro para una persona del taller que no usará la plataforma.</p><form class="team-form" id="teamManualForm"><label>Nombre<input name="display_name" maxlength="120" required placeholder="Ej. Manuelito"></label><label>Cargo<select name="cargo" required><option value="">Selecciona un cargo</option><option>Jefe</option><option>Diseñador</option><option>Maestro</option><option>Ayudante</option></select></label><div class="team-notice" id="teamManualNotice" role="status"></div><button class="primary" type="submit">Agregar a la lista</button></form><div class="team-hint">No se crea una cuenta ni se envía un correo. El perfil queda solo para organización administrativa.</div></section></div><section class="team-panel"><div class="team-list-head"><h2 id="teamRosterTitle">Integrantes registrados</h2><div class="team-roster-tools"><span class="team-count" id="teamCount">Cargando…</span><button class="team-action-button" id="teamArchiveToggle" type="button" hidden>Ver archivados</button></div></div><div class="team-notice" id="teamRosterNotice" role="status"></div><div id="teamRoster" class="team-loading">Cargando integrantes…</div><div class="team-hint">Quitar una persona la oculta de la lista, pero no elimina ni bloquea su cuenta de acceso. Puedes restaurarla desde “Ver archivados”.</div></section></div></section>';
- const invitePanel=host.querySelector("#teamInvitePanel"),manualPanel=host.querySelector("#teamManualPanel");
- const inviteForm=host.querySelector("#teamInviteForm"),manualForm=host.querySelector("#teamManualForm");
- const inviteNotice=host.querySelector("#teamInviteNotice"),manualNotice=host.querySelector("#teamManualNotice");
- const roster=host.querySelector("#teamRoster"),rosterNotice=host.querySelector("#teamRosterNotice");
- const count=host.querySelector("#teamCount"),title=host.querySelector("#teamRosterTitle");
+ host.innerHTML=[
+  '<section class="team-page"><div class="team-layout">',
+  '<div class="team-admin-stack">',
+  '<section class="team-panel" id="teamInvitePanel"><h2>Invitar integrante</h2><p>Enviaremos un correo para que configure su contraseña y active su cuenta.</p>',
+  '<form class="team-form" id="teamInviteForm"><label>Nombre<input name="display_name" maxlength="120" required placeholder="Nombre y apellido"></label>',
+  '<label>Correo electrónico<input name="email" type="email" maxlength="254" required placeholder="nombre@recsa.cl"></label>',
+  '<label>Cargo<select name="cargo" required><option value="">Cargando cargos…</option></select></label>',
+  '<div class="team-notice" id="teamInviteNotice" role="status"></div><button class="primary" type="submit">Enviar invitación</button></form>',
+  '<div class="team-hint">La persona recibirá un enlace para crear su contraseña e ingresar a la plataforma.</div></section>',
+  '<section class="team-panel hidden" id="teamManualPanel"><h2>Agregar sin invitación</h2><p>Crea un registro para una persona del taller que no usará la plataforma.</p>',
+  '<form class="team-form" id="teamManualForm"><label>Nombre<input name="display_name" maxlength="120" required placeholder="Ej. Manuelito"></label>',
+  '<label>Cargo<select name="cargo" required><option value="">Cargando cargos…</option></select></label>',
+  '<div class="team-notice" id="teamManualNotice" role="status"></div><button class="primary" type="submit">Agregar a la lista</button></form>',
+  '<div class="team-hint">No se crea una cuenta ni se envía un correo. El perfil queda solo para organización administrativa.</div></section>',
+  '</div>',
+  '<div class="team-right-stack">',
+  '<section class="team-panel"><div class="team-list-head"><h2 id="teamRosterTitle">Integrantes registrados</h2><div class="team-roster-tools">',
+  '<span class="team-count" id="teamCount">Cargando…</span><button class="team-action-button" id="teamArchiveToggle" type="button" hidden>Ver archivados</button></div></div>',
+  '<div class="team-notice" id="teamRosterNotice" role="status"></div><div id="teamRoster" class="team-loading">Cargando integrantes…</div>',
+  '<div class="team-hint">Quitar una persona la oculta de la lista, pero no elimina ni bloquea su cuenta de acceso. Puedes restaurarla desde “Ver archivados”.</div></section>',
+  '<section class="team-panel hidden" id="teamRolesPanel"><div class="team-list-head"><div><h2>Cargos del equipo</h2><p>Administra los cargos disponibles para perfiles e invitaciones.</p></div></div>',
+  '<form class="team-role-create" id="teamRoleCreateForm"><label>Nuevo cargo<input name="name" maxlength="60" required placeholder="Ej. Encargado de taller"></label>',
+  '<label class="team-role-check"><input name="admin_permissions" type="checkbox"><span><strong>Permisos de administrador</strong><small>Este cargo podrá administrar cargos, equipo y opciones administrativas.</small></span></label>',
+  '<div class="team-notice" id="teamRolesNotice" role="status"></div><button class="primary" type="submit">Agregar cargo</button></form>',
+  '<ul class="team-role-list" id="teamRoleList"><li class="team-loading">Cargando cargos…</li></ul>',
+  '<div class="team-hint">Los cambios de permisos se aplican a las cuentas que tengan asignado ese cargo después de actualizar su sesión.</div></section>',
+  '</div></div></section>'
+ ].join("");
+
+ const invitePanel=host.querySelector("#teamInvitePanel");
+ const manualPanel=host.querySelector("#teamManualPanel");
+ const rolesPanel=host.querySelector("#teamRolesPanel");
+ const inviteForm=host.querySelector("#teamInviteForm");
+ const manualForm=host.querySelector("#teamManualForm");
+ const createRoleForm=host.querySelector("#teamRoleCreateForm");
+ const inviteNotice=host.querySelector("#teamInviteNotice");
+ const manualNotice=host.querySelector("#teamManualNotice");
+ const rolesNotice=host.querySelector("#teamRolesNotice");
+ const roster=host.querySelector("#teamRoster");
+ const rosterNotice=host.querySelector("#teamRosterNotice");
+ const roleList=host.querySelector("#teamRoleList");
+ const count=host.querySelector("#teamCount");
+ const title=host.querySelector("#teamRosterTitle");
  const archiveToggle=host.querySelector("#teamArchiveToggle");
- let canManage=false,canInvite=false,showArchived=false;
+ let roles=[];
+ let canManageTeam=false,canInvite=false,canManageRoles=false,showArchived=false;
+
+ function renderCargoOptions(){
+  const options='<option value="">Por definir</option>'+roles.map(function(role){
+   return '<option value="'+esc(role.name)+'">'+esc(role.name)+'</option>';
+  }).join("");
+  [inviteForm,manualForm].forEach(function(form){
+   const select=form.querySelector('[name="cargo"]');
+   const previous=select.value;
+   select.innerHTML=options;
+   select.value=roles.some(function(role){return role.name===previous;})?previous:"";
+   select.disabled=!roles.length;
+  });
+ }
+ function renderRoleList(){
+  if(!roles.length){
+   roleList.innerHTML='<li class="team-empty">Aún no hay cargos. Agrega el primero arriba.</li>';
+   renderCargoOptions();
+   return;
+  }
+  roleList.innerHTML=roles.map(function(role){
+   const assigned=Number(role.assigned_count||0);
+   const permission=role.admin_permissions
+    ?'<span class="team-role-badge admin">Permisos de administrador</span>'
+    :'<span class="team-role-badge">Permisos estándar</span>';
+   return '<li class="team-role-item" data-role-item data-role-id="'+esc(role.id)+'">'+
+    '<div class="team-role-summary" data-role-summary><div><strong>'+esc(role.name)+'</strong><div class="team-role-meta">'+permission+'<span>'+assigned+' asignadas</span></div></div>'+
+    '<div class="team-roster-tools"><button class="team-action-button" type="button" data-role-edit>Editar</button>'+
+    '<button class="team-action-button remove" type="button" data-role-delete '+(assigned?'disabled title="Primero cambia el cargo asignado a las personas."':'')+'>Eliminar</button></div></div>'+
+    '<form class="team-role-editor" data-role-editor hidden><label>Nombre del cargo<input name="name" maxlength="60" required value="'+esc(role.name)+'"></label>'+
+    '<label class="team-role-check"><input name="admin_permissions" type="checkbox" '+(role.admin_permissions?'checked':'')+'><span><strong>Permisos de administrador</strong><small>Habilita la administración de cargos y opciones administrativas.</small></span></label>'+
+    '<div class="team-role-editor-actions"><button class="primary" type="submit">Guardar cambios</button><button class="team-action-button" type="button" data-role-cancel>Cancelar</button></div></form></li>';
+  }).join("");
+  renderCargoOptions();
+ }
+ async function loadRoles(){
+  if(!client){notice(rolesNotice,"Supabase no está disponible.",true);return;}
+  try{
+   const response=await invoke(client,{action:"list_roles"});
+   roles=response.roles||[];
+  }catch(edgeError){
+   const result=await client.from("hub_job_roles").select("id,role_key,name,admin_permissions,can_manage_team").order("name",{ascending:true});
+   if(result.error){
+    roleList.innerHTML='<li class="team-empty">No se pudo cargar el catálogo. Ejecuta supabase/job-roles.sql en Supabase.</li>';
+    notice(rolesNotice,"Primero ejecuta supabase/job-roles.sql y despliega la versión actualizada de invite-team-member.",true);
+    return;
+   }
+   roles=(result.data||[]).map(function(role){return Object.assign({assigned_count:0},role);});
+  }
+  renderRoleList();
+ }
  async function loadPermissions(){
   if(!client)return;
-  try{const data=await invoke(client,{action:"permissions"});canManage=!!data.canManageTeam;canInvite=!!data.canInvite;}catch(error){console.warn("No se pudieron consultar los permisos del equipo:",error);}
+  let serverPermissions={};
+  try{serverPermissions=await invoke(client,{action:"permissions"});}catch(error){console.warn("No se pudieron consultar los permisos del equipo:",error);}
+  let appRole="";
+  try{const auth=await client.auth.getUser();appRole=String(auth.data?.user?.app_metadata?.hub_role||"").trim().toLowerCase();}catch(error){}
+  const roleDefinition=roles.find(function(role){return String(role.role_key||"").toLowerCase()===appRole;});
+  canManageRoles=serverPermissions.canManageRoles===true||
+   (roleDefinition?roleDefinition.admin_permissions:["admin","administrador"].includes(appRole));
+  canManageTeam=serverPermissions.canManageTeam===true||canManageRoles||
+   !!roleDefinition?.can_manage_team||appRole==="jefe";
+  canInvite=serverPermissions.canInvite===true||canManageRoles;
   invitePanel.classList.toggle("hidden",!canInvite);
-  manualPanel.classList.toggle("hidden",!canManage);
-  archiveToggle.hidden=!canManage;
+  manualPanel.classList.toggle("hidden",!canManageTeam);
+  rolesPanel.classList.toggle("hidden",!canManageRoles);
+  archiveToggle.hidden=!canManageTeam;
  }
+
  async function loadRoster(){
   if(!client){roster.innerHTML='<div class="team-empty">No se pudo conectar con Supabase.</div>';return;}
-  const result=await client.from("hub_user_profiles").select("id,user_id,display_name,email,cargo,active").eq("active",!showArchived).order("display_name",{ascending:true});
-  if(result.error){roster.innerHTML='<div class="team-empty">No se pudo cargar el equipo. Ejecuta supabase/team-directory-management.sql en Supabase.</div>';count.textContent="";return;}
+  const result=await client.from("hub_user_profiles").select("id,user_id,display_name,email,cargo,active")
+   .eq("active",!showArchived).order("display_name",{ascending:true});
+  if(result.error){
+   roster.innerHTML='<div class="team-empty">No se pudo cargar el equipo. Ejecuta supabase/team-directory-management.sql en Supabase.</div>';
+   count.textContent="";
+   return;
+  }
   const rows=result.data||[];
   count.textContent=rows.length+(showArchived?" archivados":" integrantes");
   title.textContent=showArchived?"Personas archivadas":"Integrantes registrados";
   archiveToggle.textContent=showArchived?"Ver integrantes activos":"Ver archivados";
-  if(!rows.length){roster.innerHTML='<div class="team-empty">'+(showArchived?"No hay personas archivadas.":"Aún no hay integrantes registrados.")+'</div>';return;}
-  const actionsHead=canManage?"<th>Acciones</th>":"";
-  const body=rows.map(function(p){
-   const name=p.display_name||"Sin nombre",hasAccount=!!p.user_id;
-   const action=canManage?'<td><button class="team-action-button '+(showArchived?"restore":"remove")+'" type="button" data-member-action="'+(showArchived?"restore_person":"archive_person")+'" data-profile-id="'+esc(p.id)+'" data-name="'+esc(name)+'">'+(showArchived?"Restaurar":"Quitar")+'</button></td>':"";
-   return '<tr><td><div class="team-person"><span class="team-avatar">'+esc(initials(name))+'</span><span class="team-name">'+esc(name)+'</span></div></td><td class="team-email">'+esc(hasAccount?(p.email||"Correo pendiente"):"Sin cuenta de acceso")+'</td><td><span class="team-cargo">'+esc(p.cargo||"Por definir")+'</span></td><td><span class="team-access-badge '+(hasAccount?"has-access":"no-access")+'">'+(hasAccount?"Acceso a la plataforma":"Sin acceso")+'</span></td>'+action+'</tr>';
+  if(!rows.length){
+   roster.innerHTML='<div class="team-empty">'+(showArchived?"No hay personas archivadas.":"Aún no hay integrantes registrados.")+'</div>';
+   return;
+  }
+  const actionsHead=canManageTeam?"<th>Acciones</th>":"";
+  const body=rows.map(function(person){
+   const name=person.display_name||"Sin nombre";
+   const hasAccount=!!person.user_id;
+   const action=canManageTeam
+    ?'<td><button class="team-action-button '+(showArchived?"restore":"remove")+'" type="button" data-member-action="'+(showArchived?"restore_person":"archive_person")+'" data-profile-id="'+esc(person.id)+'" data-name="'+esc(name)+'">'+(showArchived?"Restaurar":"Quitar")+'</button></td>'
+    :"";
+   return '<tr><td><div class="team-person"><span class="team-avatar">'+esc(initials(name))+'</span><span class="team-name">'+esc(name)+'</span></div></td>'+
+    '<td class="team-email">'+esc(hasAccount?(person.email||"Correo pendiente"):"Sin cuenta de acceso")+'</td>'+
+    '<td><span class="team-cargo">'+esc(person.cargo||"Por definir")+'</span></td>'+
+    '<td><span class="team-access-badge '+(hasAccount?"has-access":"no-access")+'">'+(hasAccount?"Acceso a la plataforma":"Sin acceso")+'</span></td>'+action+'</tr>';
   }).join("");
   roster.innerHTML='<div class="team-table-wrap"><table class="team-table"><thead><tr><th>Integrante</th><th>Correo</th><th>Cargo</th><th>Acceso</th>'+actionsHead+'</tr></thead><tbody>'+body+'</tbody></table></div>';
  }
- inviteForm.addEventListener("submit",async function(e){
-  e.preventDefault();if(!client){notice(inviteNotice,"Supabase no está disponible.",true);return;}
-  const fd=new FormData(inviteForm),payload={display_name:String(fd.get("display_name")||"").trim(),email:String(fd.get("email")||"").trim(),cargo:String(fd.get("cargo")||"").trim()},button=inviteForm.querySelector('button[type="submit"]');
+
+ createRoleForm.addEventListener("submit",async function(event){
+  event.preventDefault();
+  if(!canManageRoles){notice(rolesNotice,"Solo administración puede crear cargos.",true);return;}
+  const data=new FormData(createRoleForm);
+  const name=String(data.get("name")||"").trim();
+  const adminPermissions=data.get("admin_permissions")==="on";
+  const button=createRoleForm.querySelector('button[type="submit"]');
+  if(!name)return;
+  button.disabled=true;
+  notice(rolesNotice,"Creando cargo…",false);
+  try{
+   await invoke(client,{action:"create_role",name:name,admin_permissions:adminPermissions});
+   createRoleForm.reset();
+   notice(rolesNotice,"Cargo creado.",false);
+   await loadRoles();
+   await loadPermissions();
+  }catch(error){
+   notice(rolesNotice,error.message||"No se pudo crear el cargo.",true);
+  }finally{button.disabled=false;}
+ });
+
+ roleList.addEventListener("click",async function(event){
+  const button=event.target.closest("button");
+  if(!button)return;
+  const item=button.closest("[data-role-item]");
+  if(!item)return;
+  const editor=item.querySelector("[data-role-editor]");
+  const summary=item.querySelector("[data-role-summary]");
+  if(button.hasAttribute("data-role-edit")){
+   summary.hidden=true;
+   editor.hidden=false;
+   editor.querySelector('[name="name"]').focus();
+   return;
+  }
+  if(button.hasAttribute("data-role-cancel")){
+   editor.hidden=true;
+   summary.hidden=false;
+   return;
+  }
+  if(button.hasAttribute("data-role-delete")){
+   const role=roles.find(function(entry){return entry.id===item.dataset.roleId;});
+   if(!role||button.disabled)return;
+   if(!window.confirm("¿Eliminar el cargo "+role.name+"? Esta acción no se puede deshacer."))return;
+   button.disabled=true;
+   notice(rolesNotice,"Eliminando cargo…",false);
+   try{
+    await invoke(client,{action:"delete_role",role_id:role.id});
+    notice(rolesNotice,"Cargo eliminado.",false);
+    await loadRoles();
+   }catch(error){
+    notice(rolesNotice,error.message||"No se pudo eliminar el cargo.",true);
+    button.disabled=false;
+   }
+  }
+ });
+ roleList.addEventListener("submit",async function(event){
+  const form=event.target.closest("[data-role-editor]");
+  if(!form)return;
+  event.preventDefault();
+  const item=form.closest("[data-role-item]");
+  const role=roles.find(function(entry){return entry.id===item.dataset.roleId;});
+  if(!role)return;
+  const data=new FormData(form);
+  const name=String(data.get("name")||"").trim();
+  const adminPermissions=data.get("admin_permissions")==="on";
+  const button=form.querySelector('button[type="submit"]');
+  button.disabled=true;
+  notice(rolesNotice,"Guardando cargo…",false);
+  try{
+   await invoke(client,{action:"update_role",role_id:role.id,name:name,admin_permissions:adminPermissions});
+   notice(rolesNotice,"Cargo actualizado.",false);
+   await loadRoles();
+   await loadPermissions();
+  }catch(error){
+   notice(rolesNotice,error.message||"No se pudo guardar el cargo.",true);
+   button.disabled=false;
+  }
+ });
+
+ inviteForm.addEventListener("submit",async function(event){
+  event.preventDefault();
+  if(!client){notice(inviteNotice,"Supabase no está disponible.",true);return;}
+  const data=new FormData(inviteForm);
+  const payload={
+   display_name:String(data.get("display_name")||"").trim(),
+   email:String(data.get("email")||"").trim(),
+   cargo:String(data.get("cargo")||"").trim()
+  };
+  const button=inviteForm.querySelector('button[type="submit"]');
   if(!payload.display_name||!payload.email||!payload.cargo)return;
-  button.disabled=true;notice(inviteNotice,"Enviando invitación…",false);
-  try{await invoke(client,payload);notice(inviteNotice,"Invitación enviada a "+payload.email+".",false);inviteForm.reset();await loadRoster();}
-  catch(error){notice(inviteNotice,error.message||"No se pudo enviar la invitación.",true);console.error("Error invitando integrante:",error);}
-  finally{button.disabled=false;}
+  button.disabled=true;
+  notice(inviteNotice,"Enviando invitación…",false);
+  try{
+   await invoke(client,payload);
+   notice(inviteNotice,"Invitación enviada a "+payload.email+".",false);
+   inviteForm.reset();
+   renderCargoOptions();
+   await loadRoster();
+  }catch(error){
+   notice(inviteNotice,error.message||"No se pudo enviar la invitación.",true);
+   console.error("Error invitando integrante:",error);
+  }finally{button.disabled=false;}
  });
- manualForm.addEventListener("submit",async function(e){
-  e.preventDefault();if(!client||!canManage){notice(manualNotice,"Tu cuenta no tiene permiso para agregar personas al equipo.",true);return;}
-  const fd=new FormData(manualForm),payload={action:"create_person",display_name:String(fd.get("display_name")||"").trim(),cargo:String(fd.get("cargo")||"").trim()},button=manualForm.querySelector('button[type="submit"]');
+
+ manualForm.addEventListener("submit",async function(event){
+  event.preventDefault();
+  if(!client||!canManageTeam){notice(manualNotice,"Tu cuenta no tiene permiso para agregar personas al equipo.",true);return;}
+  const data=new FormData(manualForm);
+  const payload={
+   action:"create_person",
+   display_name:String(data.get("display_name")||"").trim(),
+   cargo:String(data.get("cargo")||"").trim()
+  };
+  const button=manualForm.querySelector('button[type="submit"]');
   if(!payload.display_name||!payload.cargo)return;
-  button.disabled=true;notice(manualNotice,"Agregando persona…",false);
-  try{await invoke(client,payload);notice(manualNotice,payload.display_name+" se agregó sin acceso a la plataforma.",false);manualForm.reset();await loadRoster();}
-  catch(error){notice(manualNotice,error.message||"No se pudo agregar la persona.",true);console.error("Error agregando persona al equipo:",error);}
-  finally{button.disabled=false;}
+  button.disabled=true;
+  notice(manualNotice,"Agregando persona…",false);
+  try{
+   await invoke(client,payload);
+   notice(manualNotice,payload.display_name+" se agregó sin acceso a la plataforma.",false);
+   manualForm.reset();
+   renderCargoOptions();
+   await loadRoster();
+   await loadRoles();
+  }catch(error){
+   notice(manualNotice,error.message||"No se pudo agregar la persona.",true);
+   console.error("Error agregando persona al equipo:",error);
+  }finally{button.disabled=false;}
  });
- archiveToggle.addEventListener("click",async function(){showArchived=!showArchived;notice(rosterNotice,"",false);await loadRoster();});
- roster.addEventListener("click",async function(e){
-  const button=e.target.closest("[data-member-action]");if(!button||!canManage)return;
-  const action=button.dataset.memberAction,name=button.dataset.name||"esta persona";
+
+ archiveToggle.addEventListener("click",async function(){
+  showArchived=!showArchived;
+  notice(rosterNotice,"",false);
+  await loadRoster();
+ });
+ roster.addEventListener("click",async function(event){
+  const button=event.target.closest("[data-member-action]");
+  if(!button||!canManageTeam)return;
+  const action=button.dataset.memberAction;
+  const name=button.dataset.name||"esta persona";
   if(action==="archive_person"&&!window.confirm("¿Quitar a "+name+" de la lista de trabajo? Podrás restaurarla después. Esto no elimina ni bloquea su cuenta de acceso."))return;
-  button.disabled=true;notice(rosterNotice,action==="archive_person"?"Quitando de la lista…":"Restaurando persona…",false);
-  try{await invoke(client,{action:action,profile_id:button.dataset.profileId});notice(rosterNotice,action==="archive_person"?"La persona se quitó de la lista.":"La persona se restauró en la lista.",false);await loadRoster();}
-  catch(error){notice(rosterNotice,error.message||"No se pudo actualizar la lista.",true);button.disabled=false;console.error("Error actualizando la lista del equipo:",error);}
+  button.disabled=true;
+  notice(rosterNotice,action==="archive_person"?"Quitando de la lista…":"Restaurando persona…",false);
+  try{
+   await invoke(client,{action:action,profile_id:button.dataset.profileId});
+   notice(rosterNotice,action==="archive_person"?"La persona se quitó de la lista.":"La persona se restauró en la lista.",false);
+   await loadRoster();
+   await loadRoles();
+  }catch(error){
+   notice(rosterNotice,error.message||"No se pudo actualizar la lista.",true);
+   button.disabled=false;
+   console.error("Error actualizando la lista del equipo:",error);
+  }
  });
- await loadPermissions();await loadRoster();
+
+ await loadRoles();
+ await loadPermissions();
+ await loadRoster();
 }
 window.HubTeam={render:render};
 })();
