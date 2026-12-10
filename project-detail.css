@@ -115,7 +115,7 @@
 .project-inline-pencil svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .project-inline-form{display:grid;gap:10px;width:min(820px,100%);margin-top:10px}
 .project-inline-form label{display:grid;gap:4px;color:var(--muted);font-size:9px;font-weight:750}
-.project-inline-form input,.project-inline-description{width:100%;min-width:0;min-height:34px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--navy);font:inherit;font-size:11px}
+.project-inline-form input,.project-inline-description{width:100%;min-width:0;min-height:34px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--navy);font:inherit;font-size:11px}.project-inline-form input[type=color]{height:34px;padding:3px;cursor:pointer}
 .project-inline-fields{display:grid;grid-template-columns:repeat(5,minmax(90px,1fr));gap:7px}
 .project-inline-fields label:nth-child(1),.project-inline-fields label:nth-child(2){grid-column:span 2}
 .project-inline-fields label:nth-child(3){grid-column:1}
