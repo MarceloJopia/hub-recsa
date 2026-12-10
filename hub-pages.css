@@ -74,3 +74,21 @@
 .contacts-form-actions button{width:auto;min-height:36px;padding:7px 12px;font-size:10px}
 @media(max-width:900px){.hub-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-overview-panels{grid-template-columns:1fr}}
 @media(max-width:640px){.hub-overview-heading{align-items:flex-start}.hub-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-overview-stat,.hub-overview-stat-total{min-height:98px;padding:11px}.hub-overview-panel{padding:13px}.contacts-controls{grid-template-columns:1fr}.contacts-form-grid{grid-template-columns:1fr}.contacts-notes-field{grid-column:auto}.contacts-modal{padding:20px 16px}.contacts-table th,.contacts-table td{padding:9px}.contacts-row-actions{flex-direction:column}}
+
+.hub-overview-storage{display:grid;grid-template-columns:minmax(200px,.8fr) minmax(260px,1.2fr);align-items:center;gap:24px;margin-top:14px;padding:18px 20px;border:1px solid var(--border);border-radius:12px;background:#fff;box-shadow:var(--shadow)}
+.hub-overview-storage-eyebrow{color:var(--blue);font-size:9px;font-weight:850;letter-spacing:.12em}
+.hub-overview-storage h3{margin:5px 0 3px;font-size:14px}
+.hub-overview-storage p{margin:0;color:var(--muted);font-size:10px}
+.hub-overview-storage-meter{display:grid;gap:7px}
+.hub-overview-storage-values{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--muted);font-size:10px}
+.hub-overview-storage-values strong{color:var(--navy);font-size:15px}
+.hub-overview-storage-track{height:9px;overflow:hidden;border-radius:8px;background:#EDF2F5}
+.hub-overview-storage-track span{display:block;width:0;height:100%;border-radius:inherit;background:#0091AE;transition:width .3s ease,background .2s ease}
+.hub-overview-storage-track.warning span{background:#E7A62A}
+.hub-overview-storage-track.critical span{background:#C52D24}
+.hub-overview-storage-meter small{color:var(--muted);font-size:9px;line-height:1.4}
+.gantt-today-line{width:14px!important;margin-left:-6px;background:transparent!important;border-left:2px solid rgba(255,122,89,.78);pointer-events:auto!important;z-index:5;cursor:help}
+.gantt-date-tooltip{position:absolute;top:-7px;z-index:7;max-width:220px;padding:5px 8px;transform:translate(-50%,-100%);border:1px solid #33475B;border-radius:6px;background:#26394C;color:#fff;font-size:9px;font-weight:700;line-height:1.2;white-space:nowrap;box-shadow:0 3px 10px rgba(27,43,59,.22);pointer-events:none}
+.gantt-date-tooltip[hidden]{display:none}
+.gantt-chart{overflow:visible}
+@media(max-width:640px){.hub-overview-storage{grid-template-columns:1fr;gap:12px;padding:14px}.gantt-date-tooltip{font-size:8px}}
