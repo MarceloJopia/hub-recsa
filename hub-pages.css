@@ -143,3 +143,22 @@
   .sidebar-bottom .side-version{display:none}
 }
 @media(prefers-reduced-motion:reduce){.project-ready-toggle{transition:none}}
+
+
+/* Selector de color en muestras rápidas */
+.project-color-picker{display:grid;align-content:start;gap:12px}
+.project-form-grid .project-color-picker,#projectInlineForm .project-color-picker{grid-column:1/-1}
+.project-color-picker-head{display:flex;align-items:center;gap:14px;color:var(--navy);font-size:12px;font-weight:700}
+.project-color-current{display:inline-block;width:29px;height:29px;border:2px solid #fff;border-radius:50%;box-shadow:0 2px 9px rgba(27,39,51,.42),0 0 0 1px rgba(51,71,91,.18)}
+.project-color-swatches{position:relative;display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding:4px 2px}
+.project-color-swatch,.project-color-custom{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
+.project-color-swatch span{display:block;width:34px;height:34px;border:2px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(25,37,48,.4),0 0 0 1px rgba(50,65,80,.15)}
+.project-color-swatch[data-project-color="#FFFFFF"] span{border-color:#E8EAED;box-shadow:0 2px 8px rgba(25,37,48,.22),0 0 0 1px #C8CDD2}
+.project-color-swatch[data-project-color="#111111"] span{box-shadow:0 2px 8px rgba(25,37,48,.4),0 0 0 1px #111}
+.project-color-swatch:hover,.project-color-custom:hover{transform:translateY(-2px) scale(1.04);filter:brightness(1.03)}
+.project-color-swatch.is-selected{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--navy);transform:scale(1.06)}
+.project-color-swatch:focus-visible,.project-color-custom:focus-visible{outline:3px solid rgba(0,145,174,.45);outline-offset:3px}
+.project-color-custom{border:2px solid #17212B;background:#fff;color:#111;font-size:23px;font-weight:400;line-height:1;box-shadow:0 2px 8px rgba(25,37,48,.28)}
+.project-color-native{position:absolute!important;left:50%;top:50%;width:1px!important;height:1px!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.project-color-picker>small{color:var(--muted);font-size:10px;font-weight:400}
+@media(max-width:620px){.project-color-swatches{gap:9px}.project-color-swatch,.project-color-custom{width:36px;height:36px}.project-color-swatch span{width:31px;height:31px}}
