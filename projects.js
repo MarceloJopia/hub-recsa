@@ -41,7 +41,7 @@ function draw(){if(!host||!host.querySelector('.projects-page'))return;var wrap=
 async function currentUser(){if(!client||!client.auth)return null;try{var r=await client.auth.getUser();return r&&r.data?r.data.user:null;}catch(e){return null;}}
 function withTimeout(promise,ms,message){return new Promise(function(resolve,reject){var timer=setTimeout(function(){reject(new Error(message));},ms);Promise.resolve(promise).then(function(value){clearTimeout(timer);resolve(value);},function(error){clearTimeout(timer);reject(error);});});}
 async function load(){
- var token=++loadToken;errorText="";authUser=await currentUser();if(token!==loadToken||!host||!host.querySelector('.projects-page'))return;localOnly=!authUser;
+ var token=++loadToken;errorText="";try{authUser=await withTimeout(currentUser(),10000,"No se pudo confirmar la sesión con Supabase. Recarga la página e inténtalo de nuevo.");}catch(error){if(token!==loadToken||!host||!host.querySelector('.projects-page'))return;authUser=null;localOnly=false;projects=[];errorText=error.message;draw();return;}if(token!==loadToken||!host||!host.querySelector('.projects-page'))return;localOnly=!authUser;
  if(!authUser){projects=localProjects();projectMaterials={};materialItems={};projectFilesCount={};draw();return;}
  var r;
  try{r=await withTimeout(client.from("hub_projects").select("id,name,client_name,address,description,status,start_date,sale_date,delivery_date,color,alert_text,archived_at,created_at,updated_at").order("created_at",{ascending:true}),12000,"La consulta de proyectos tardó demasiado. Revisa la conexión con Supabase e inténtalo de nuevo.");}
