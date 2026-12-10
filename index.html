@@ -34,13 +34,14 @@
 .hub-sidebar{display:flex;flex-direction:column;min-height:calc(100vh - 68px)}
 .sidebar-collapse-toggle{display:flex;align-items:center;gap:10px;width:100%;margin-top:auto;padding:11px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--navy);font:inherit;font-size:11px;font-weight:700;text-align:left;cursor:pointer}
 .sidebar-collapse-toggle:hover{background:#F5F8FA;border-color:var(--border-strong)}
-.sidebar-collapse-icon{width:22px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;line-height:1}
+.sidebar-collapse-icon{width:22px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;line-height:1}.side-version{margin:8px 0 0;padding:5px 8px;color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.06em;text-align:center;white-space:nowrap}.hub-shell.sidebar-collapsed .side-version{padding:6px 0;font-size:9px}
 .hub-shell.sidebar-collapsed{grid-template-columns:70px minmax(0,1fr)}
 .hub-shell.sidebar-collapsed .hub-sidebar{align-items:center;padding-right:8px;padding-left:8px}
 .hub-shell.sidebar-collapsed .nav-section,.hub-shell.sidebar-collapsed .nav-label,.hub-shell.sidebar-collapsed .side-foot,.hub-shell.sidebar-collapsed .sidebar-collapse-label{display:none}
 .hub-shell.sidebar-collapsed .nav-item{justify-content:center;gap:0;padding-right:8px;padding-left:8px;font-size:0}
 .hub-shell.sidebar-collapsed .nav-item .ico{width:100%;font-size:17px}
 .hub-shell.sidebar-collapsed .sidebar-collapse-toggle{justify-content:center;width:46px;padding:10px}
+@media(max-width:760px){.side-version{align-self:center;flex:none;margin:0 6px 0 4px;padding:5px 2px;font-size:9px}}
 .team-page.worker-view .team-layout{grid-template-columns:minmax(0,1fr)}
 .team-page.worker-view .team-admin-stack{display:none}
 @media(max-width:760px){
@@ -254,6 +255,7 @@
       <button class="nav-item" type="button" data-hub-view="config" title="Configuración"><span class="ico" aria-hidden="true">⚙️</span><span class="nav-label">Configuración</span></button>
       <div class="side-foot">Vista inicial del Hub Recsa<br>La información compartida se añadirá después.</div>
       <button class="sidebar-collapse-toggle" id="hubSidebarToggle" type="button" aria-expanded="true" aria-label="Contraer navegación" title="Contraer navegación"><span class="sidebar-collapse-icon" aria-hidden="true">‹</span><span class="sidebar-collapse-label">Contraer navegación</span></button>
+      <div class="side-version" id="hubAppVersion" title="Versión de Hub Recsa" aria-label="Versión de Hub Recsa: 0.1.24">v0.1.24</div>
     </nav>
     <main class="hub-main">
       <div class="hub-page-head"><div><p class="eyebrow">HUB RECSA · MVP</p><h1 id="hubPageTitle">Contactos y empresas</h1><p id="hubPageSub">Personas y empresas relacionadas con el trabajo del equipo.</p></div></div>
