@@ -13,11 +13,15 @@ create table if not exists public.hub_project_files (
   storage_path text not null unique,
   category text not null default 'otro'
     check (category in ('rectificacion', 'foto_video', 'plano', 'otro')),
+  category_label text not null default '',
   content_type text,
   size_bytes bigint not null default 0,
   uploaded_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
+
+alter table public.hub_project_files
+  add column if not exists category_label text not null default '';
 
 create index if not exists hub_project_files_project_created_idx
   on public.hub_project_files (project_id, created_at desc);
