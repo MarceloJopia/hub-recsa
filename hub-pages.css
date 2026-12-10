@@ -166,3 +166,8 @@
 .project-color-custom{line-height:0;display:grid;place-items:center}
 .project-color-custom svg{display:block;width:16px;height:16px;overflow:visible}
 .project-color-custom svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+.gantt-project-resize{position:absolute;top:13px;z-index:8;display:block;width:14px;height:26px;transform:translateX(-50%);cursor:ew-resize;touch-action:none}
+.gantt-project-resize:after{position:absolute;top:5px;bottom:5px;left:5px;width:4px;border-radius:3px;background:#fff;content:"";opacity:.42;transition:opacity .12s ease,transform .12s ease}
+.gantt-project-resize:hover:after,.gantt-project-resize:focus-visible:after{opacity:1;transform:scaleX(1.15)}
+.gantt-project-resize:focus-visible{outline:2px solid rgba(0,145,174,.55);outline-offset:1px;border-radius:4px}
