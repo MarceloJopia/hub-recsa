@@ -96,7 +96,7 @@ function modalMarkup(project){
     '</form>':
     '<button class="materials-add-toggle" type="button" data-action="add-item">＋ Añade un elemento</button>';
   return '<div class="materials-modal-backdrop">'+
-    '<section class="materials-modal" role="dialog" aria-modal="true" aria-labelledby="materialsModalTitle">'+
+    '<section class="materials-modal" data-project-id="'+esc(id)+'" role="dialog" aria-modal="true" aria-labelledby="materialsModalTitle">'+
       '<button class="materials-modal-close" type="button" data-action="close-modal" aria-label="Cerrar">×</button>'+
       '<div class="materials-modal-heading"><div><span class="materials-modal-eyebrow">MATERIALES DEL PROYECTO</span><h2 id="materialsModalTitle">'+esc(project.name)+'</h2></div>'+statusControl+'</div>'+
       '<section class="materials-checklist-panel">'+
@@ -137,7 +137,27 @@ function draw(){
   }
   var modalHost=host.querySelector("#materialsModalHost");
   var active=activeProjectId?projectById(activeProjectId):null;
-  if(modalHost)modalHost.innerHTML=active?modalMarkup(active):"";
+  renderModal(modalHost,active);
+}
+function renderModal(modalHost,active){
+  if(!modalHost)return;
+  if(!active){if(modalHost.firstChild)modalHost.innerHTML="";return;}
+  var current=modalHost.querySelector(".materials-modal");
+  if(current&&current.dataset.projectId===String(active.id)){
+    var template=document.createElement("template");
+    template.innerHTML=modalMarkup(active);
+    var next=template.content.querySelector(".materials-modal");
+    if(!next)return;
+    var modalScroll=current.scrollTop;
+    var oldList=current.querySelector(".materials-checklist");
+    var listScroll=oldList?oldList.scrollTop:0;
+    current.innerHTML=next.innerHTML;
+    current.scrollTop=modalScroll;
+    var newList=current.querySelector(".materials-checklist");
+    if(newList)newList.scrollTop=listScroll;
+    return;
+  }
+  modalHost.innerHTML=modalMarkup(active);
 }
 function showUnavailable(message){
   projects=[];cardsByProject={};itemsByProject={};
@@ -194,10 +214,7 @@ async function load(){
   }
 }
 async function refreshKeepingOpen(){
-  var keep=activeProjectId;
   await load();
-  activeProjectId=keep&&projectById(keep)?keep:null;
-  draw();
 }
 async function handleSubmit(event){
   if(!event.target.matches("#materialsAddForm"))return;
