@@ -181,3 +181,18 @@
 .gantt-filtered-row .gantt-name small{color:var(--muted);font-size:9px}
 .gantt-filtered-stage-bar{cursor:default}
 @media(max-width:640px){.gantt-stage-filter{width:100%}.gantt-stage-filter select{flex:1;max-width:none}}
+
+/* Indicadores compactos de etapa y estado en Gantt */
+.gantt-stage-number{display:grid;place-items:center;flex:none;width:20px;height:20px;margin-left:auto;border:1px solid #D7E3E9;border-radius:50%;background:#F3F7F9;color:var(--navy);font-size:10px;font-weight:800;line-height:1}
+.gantt-project-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gantt-status-signals{display:inline-flex;align-items:center;gap:3px;flex:none;margin-left:3px}
+.gantt-signal-icon{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font-size:12px;line-height:1}
+.gantt-signal-ready{border:1px solid #B8E8D0;background:#E9F8F0;color:#14764D}
+.gantt-signal-alert{border:1px solid #F2C4BD;background:#FFF0ED;color:#B42318}
+.gantt-project-row .gantt-name>.gantt-stage-number,.gantt-filtered-row .gantt-name>.gantt-stage-number,.gantt-project-row .gantt-name>.gantt-status-signals,.gantt-filtered-row .gantt-name>.gantt-status-signals{overflow:visible;text-overflow:clip;white-space:normal}
+.gantt-marker-legend{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap;margin:5px 0 0;color:var(--muted);font-size:9px}
+.gantt-marker-legend-title{font-weight:750;color:var(--navy)}
+.gantt-legend-stage,.gantt-legend-signal{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.gantt-marker-legend .gantt-stage-number{width:17px;height:17px;margin-left:0;font-size:9px}
+.gantt-marker-legend .gantt-signal-icon{width:17px;height:17px;font-size:11px}
+@media(max-width:640px){.gantt-marker-legend{gap:6px 9px}}
