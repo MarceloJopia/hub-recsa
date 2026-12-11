@@ -196,3 +196,9 @@
 .gantt-marker-legend .gantt-stage-number{width:17px;height:17px;margin-left:0;font-size:9px}
 .gantt-marker-legend .gantt-signal-icon{width:17px;height:17px;font-size:11px}
 @media(max-width:640px){.gantt-marker-legend{gap:6px 9px}}
+
+/* Resumen de Inicio: métricas principales arriba y etapas en una segunda fila */
+.hub-overview-stats{display:grid;grid-template-columns:1fr;gap:10px}
+.hub-overview-primary-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hub-overview-stage-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.hub-overview-stage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
