@@ -294,3 +294,10 @@ html.project-detail-open,body.project-detail-open{overflow:hidden!important;over
 .project-file-hidden-form{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .project-file-hidden-form input[type=file]{position:absolute;width:1px;height:1px}
 .project-file-add:disabled{opacity:.5;cursor:wait;transform:none}
+
+/* El control + es una etiqueta del input nativo para abrir el selector del equipo. */
+.project-file-add{position:relative;overflow:hidden;cursor:pointer}
+.project-file-add>span{pointer-events:none}
+.project-file-add input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.project-file-add:focus-within{outline:2px solid #29A7C5;outline-offset:3px}
+.project-file-add.is-busy{opacity:.55;pointer-events:none}
