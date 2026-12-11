@@ -289,3 +289,8 @@ html.project-detail-open,body.project-detail-open{overflow:hidden!important;over
 .project-file-upload-actions{display:flex;justify-content:flex-end;gap:7px}
 .project-file-upload-inline>small{color:var(--muted);font-size:9px;text-align:right}
 @media(max-width:760px){.project-files-section .project-files-groups{grid-template-columns:1fr}.project-files-group-body{min-height:112px;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));padding:13px}.project-file-tile .project-file-remove{opacity:1}}
+
+/* Los selectores de archivo quedan accesibles para abrirlos directamente desde el botón +. */
+.project-file-hidden-form{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.project-file-hidden-form input[type=file]{position:absolute;width:1px;height:1px}
+.project-file-add:disabled{opacity:.5;cursor:wait;transform:none}
