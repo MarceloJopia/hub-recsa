@@ -202,3 +202,10 @@
 .hub-overview-primary-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .hub-overview-stage-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:900px){.hub-overview-stage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.gantt-status-signals{display:inline-flex;align-items:center;gap:3px;margin-left:5px;vertical-align:middle}
+.gantt-signal-icon.gantt-signal-ready{background:#EFFAF4;border-color:#BFE7D2}
+.gantt-signal-icon.gantt-signal-pending{background:#F1F8FB;border-color:#D6E4ED}
+.gantt-signal-icon.gantt-signal-alert-warning{background:#FFFAED;border-color:#F2DDA8}
+.gantt-signal-icon.gantt-signal-alert-alert{background:#FFF5F4;border-color:#EFC5C2}
+.gantt-signal-icon.gantt-signal-alert-emergency{background:#FFF0EF;border-color:#E4B1AF}
