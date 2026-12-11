@@ -195,7 +195,7 @@ async function load(){
  projects=r.data||[];projects.forEach(function(project){if(!Array.isArray(project.material_definitions))project.material_definitions=[];var retained=retainedStageData[String(project.id)];if(retained){project.stage_timelines=retained.stage_timelines||{};project.ready_for_next_stage=retained.ready_for_next_stage===true;}});var ids=projects.map(function(p){return p.id;});projectMaterials={};materialItems={};projectFilesCount={};projectSignals={};signalsSchemaReady=false;draw();
  if(!ids.length)return;
  var extraTimer=setTimeout(function(){if(token!==loadToken||!host||!host.querySelector('.projects-page'))return;errorText="Los proyectos ya cargaron, pero los datos de materiales o archivos están demorando. Puedes seguir usando la vista y recargar para actualizar esos detalles.";draw();},10000);
- return Promise.all([
+ return withTimeout(Promise.all([
   client.from("hub_project_materials").select("project_id,status").in("project_id",ids),
   client.from("hub_project_material_items").select("id,project_id,name,link,purchased,sort_order,created_at").in("project_id",ids).order("sort_order",{ascending:true}).order("created_at",{ascending:true}),
   client.from("hub_project_files").select("project_id").in("project_id",ids),
