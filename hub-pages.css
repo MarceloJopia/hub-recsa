@@ -171,3 +171,13 @@
 .gantt-project-resize:after{position:absolute;top:5px;bottom:5px;left:5px;width:4px;border-radius:3px;background:#fff;content:"";opacity:.42;transition:opacity .12s ease,transform .12s ease}
 .gantt-project-resize:hover:after,.gantt-project-resize:focus-visible:after{opacity:1;transform:scaleX(1.15)}
 .gantt-project-resize:focus-visible{outline:2px solid rgba(0,145,174,.55);outline-offset:1px;border-radius:4px}
+
+/* Gantt process filter */
+.gantt-stage-filter{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px;font-weight:750}
+.gantt-stage-filter select{min-height:32px;max-width:190px;padding:5px 26px 5px 9px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--navy);font:inherit;font-size:10px;font-weight:700}
+.gantt-stage-filter select:focus{outline:2px solid rgba(0,145,174,.18);border-color:var(--blue)}
+.gantt-filtered-row .gantt-name{gap:8px}
+.gantt-filtered-row .gantt-name>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gantt-filtered-row .gantt-name small{color:var(--muted);font-size:9px}
+.gantt-filtered-stage-bar{cursor:default}
+@media(max-width:640px){.gantt-stage-filter{width:100%}.gantt-stage-filter select{flex:1;max-width:none}}
