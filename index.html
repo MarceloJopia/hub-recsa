@@ -172,6 +172,10 @@
 .project-card:focus-visible,.materials-card:focus-visible{outline:3px solid rgba(0,145,174,.3);outline-offset:2px}
 .project-card-actions button.danger{max-width:145px;border-color:#F2D2CB;color:#A33E43;white-space:normal}
 .materials-card[role="button"]{cursor:pointer}
+/* Alineación uniforme de los campos de perfil */
+.settings-grid{align-items:start}
+.settings-grid label{align-content:start}
+.settings-grid input,.settings-grid select{height:48px;min-height:48px}
 
 </style>
 <link rel="stylesheet" href="./project-detail.css?v=20261211-material-specs-v1">
@@ -254,7 +258,7 @@
       <div class="side-foot">Vista inicial del Hub Recsa<br>La información compartida se añadirá después.</div>
       <div class="sidebar-bottom">
         <button class="sidebar-collapse-toggle" id="hubSidebarToggle" type="button" aria-expanded="true" aria-label="Contraer navegación" title="Contraer navegación"><span class="sidebar-collapse-icon" aria-hidden="true">‹</span><span class="sidebar-collapse-label">Contraer navegación</span></button>
-        <div class="side-version" id="hubAppVersion" title="Versión de Hub Recsa" aria-label="Versión de Hub Recsa: 0.1.39">v0.1.39</div>
+        <div class="side-version" id="hubAppVersion" title="Versión de Hub Recsa" aria-label="Versión de Hub Recsa: 0.1.40">v0.1.40</div>
       </div>
     </nav>
     <main class="hub-main">
