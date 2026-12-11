@@ -262,3 +262,30 @@ html.project-detail-open,body.project-detail-open{overflow:hidden!important;over
   .project-detail-main{padding:12px 14px}
   .project-detail-actions{padding:10px 14px}
 }
+
+/* Archivos del proyecto organizados en dos zonas de carga. */
+.project-files-section .project-files-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.project-files-group{min-width:0}
+.project-files-group>h4{display:flex;align-items:baseline;gap:5px;margin:0 0 8px;color:var(--navy);font-size:12px;font-weight:800}
+.project-files-group>h4 small{color:var(--muted);font-size:10px;font-weight:500}
+.project-files-group-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));align-content:start;justify-items:center;gap:12px;min-height:156px;padding:16px;border-radius:20px;background:#F4F5F6}
+.project-file-tile{width:100%;min-height:103px;overflow:visible;border:0;background:transparent}
+.project-file-tile>a{display:flex;height:100%;flex-direction:column;align-items:center;gap:5px;padding:3px 2px;color:var(--navy);text-align:center}
+.project-file-tile .project-file-preview{width:52px;height:60px;border:1px solid #E0E4E8;border-radius:7px;background:#fff;color:#273342;box-shadow:0 2px 6px rgba(30,45,60,.12);font-size:25px}
+.project-file-tile .project-file-preview img,.project-file-tile .project-file-preview video{border-radius:6px}
+.project-file-tile .project-file-meta{width:100%;padding:0}
+.project-file-tile .project-file-meta strong{display:-webkit-box;min-height:24px;overflow:hidden;font-size:10px;line-height:1.2;text-overflow:ellipsis;white-space:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.project-file-tile .project-file-meta small{display:block;overflow:hidden;margin-top:2px;color:var(--muted);font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.project-file-tile .project-file-remove{top:-3px;right:calc(50% - 39px);width:21px;height:21px;opacity:0;transition:opacity .16s ease,transform .16s ease}
+.project-file-tile:hover .project-file-remove,.project-file-tile:focus-within .project-file-remove{opacity:1;transform:translateY(-2px)}
+.project-file-add{display:grid;width:50px;height:50px;place-items:center;align-self:center;justify-self:center;border:1px solid #E0E4E8;border-radius:50%;background:#fff;color:#25364A;box-shadow:0 2px 6px rgba(30,45,60,.12);font-size:25px;line-height:1;transition:transform .16s ease,box-shadow .16s ease}
+.project-file-add:hover{transform:translateY(-2px);box-shadow:0 5px 12px rgba(30,45,60,.16)}
+.project-file-upload-inline{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;margin:0;padding:10px;border:1px dashed var(--border-strong);border-radius:12px;background:rgba(255,255,255,.88)}
+.project-file-upload-inline select{width:100%;max-width:none}
+.project-file-upload-inline .project-category-custom{width:100%;min-height:34px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--navy);font:inherit;font-size:11px}
+.project-file-picker{position:relative;display:flex;min-height:34px;align-items:center;justify-content:center;overflow:hidden;padding:7px 9px;border:1px solid var(--border-strong);border-radius:7px;background:#fff;color:var(--navy);font-size:10px;font-weight:700;cursor:pointer}
+.project-file-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.project-file-picker:focus-within{outline:2px solid #29A7C5;outline-offset:2px}
+.project-file-upload-actions{display:flex;justify-content:flex-end;gap:7px}
+.project-file-upload-inline>small{color:var(--muted);font-size:9px;text-align:right}
+@media(max-width:760px){.project-files-section .project-files-groups{grid-template-columns:1fr}.project-files-group-body{min-height:112px;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));padding:13px}.project-file-tile .project-file-remove{opacity:1}}
