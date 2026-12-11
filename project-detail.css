@@ -55,7 +55,11 @@
 .project-file-card{position:relative;min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:#F8FAFB}
 .project-file-card>a{display:block;color:var(--navy);text-decoration:none}
 .project-file-preview{display:grid;width:100%;height:96px;place-items:center;overflow:hidden;background:#EEF3F6;color:var(--muted);font-size:25px}
-.project-file-preview img,.project-file-preview video{width:100%;height:100%;object-fit:cover}
+ .project-file-preview img,.project-file-preview video{width:100%;height:100%;object-fit:cover}
+.project-file-preview .bi{display:block;width:36px;height:40px}
+.project-file-icon-pdf{color:#C33B43}
+.project-file-icon-sheet{color:#198754}
+.project-file-icon-generic{color:#33485D}
 .project-file-meta{padding:7px 8px}
 .project-file-meta strong{display:block;overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .project-file-meta small{display:block;margin-top:3px;color:var(--muted);font-size:9px}
