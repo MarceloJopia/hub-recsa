@@ -1,0 +1,265 @@
+(function () {
+  "use strict";
+  const root = new URL(".", document.currentScript.src);
+  const icon = (name) =>
+    '<svg class="ui-icon" aria-hidden="true"><use href="' +
+    root +
+    "assets/icons.svg?v=0.2.0#" +
+    name +
+    '"></use></svg>';
+  const escape = (value) =>
+    String(value ?? "").replace(
+      /[&<>"']/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    );
+  const normalize = (value) =>
+    String(value ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  const matches = (query, ...values) =>
+    normalize(query)
+      .split(/\s+/)
+      .every((word) => normalize(values.join(" ")).includes(word));
+  const stages = [
+    { id: "backlog", label: "Venta / Diseño", icon: "pencil-square", tone: "#1769af" },
+    {
+      id: "planned",
+      label: "Desarrollo / Dimensionado",
+      icon: "bounding-box-circles",
+      tone: "#7556bb",
+    },
+    { id: "in_progress", label: "Fabricación", icon: "tools", tone: "#b96110" },
+    { id: "done", label: "Instalación", icon: "house-door", tone: "#078275" },
+  ];
+  function localDate(date = new Date()) {
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0"),
+    ].join("-");
+  }
+  function dateLabel(date) {
+    if (!date) return "Sin fecha";
+    return new Date(date + "T12:00:00").toLocaleDateString("es-CL", {
+      day: "numeric",
+      month: "short",
+      ...(date.slice(0, 4) !== localDate().slice(0, 4) ? { year: "numeric" } : {}),
+    });
+  }
+  function due(date) {
+    const days = (Date.parse(date) - Date.parse(localDate())) / 86400000;
+    if (!Number.isFinite(days)) return "Sin fecha";
+    if (days === 0) return "Hoy";
+    if (days === 1) return "Mañana";
+    return dateLabel(date);
+  }
+  const loading = (text) =>
+    '<div class="ui-loading" role="status"><span class="ui-spinner"></span>' +
+    escape(text) +
+    "</div>";
+  const search = (id, placeholder) =>
+    '<label class="ui-search">' +
+    icon("search") +
+    '<input type="search" autocomplete="off" id="' +
+    id +
+    '" aria-label="' +
+    escape(placeholder) +
+    '" placeholder="' +
+    escape(placeholder) +
+    '"></label>';
+  let notice, timeout;
+  function notify(message, error = false) {
+    clearTimeout(timeout);
+    notice?.remove();
+    notice = document.createElement("div");
+    notice.setAttribute("role", error ? "alert" : "status");
+    notice.className = "ui-toast" + (error ? " error" : "");
+    notice.textContent = message;
+    document.body.append(notice);
+    timeout = setTimeout(() => notice.remove(), error ? 6000 : 2700);
+  }
+  async function busy(control, task) {
+    if (!control) return task();
+    if (control.getAttribute("aria-busy") === "true") return;
+    const original = control.disabled;
+    control.disabled = true;
+    control.setAttribute("aria-busy", "true");
+    try {
+      return await task();
+    } finally {
+      control.disabled = original;
+      control.removeAttribute("aria-busy");
+    }
+  }
+  function readable(color) {
+    if (!/^#[a-f0-9]{6}$/i.test(color)) return "#172636";
+    const [r, g, b] = color
+      .slice(1)
+      .match(/../g)
+      .map((part) => {
+        const c = parseInt(part, 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+    return r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.179 ? "#101820" : "#ffffff";
+  }
+  // Un diálogo activo conserva el foco y evita que el teclado y la rueda muevan el tablero.
+  let activeDialog, opener;
+  const tabbable =
+    'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]';
+  const focusables = (dialog) =>
+    [...dialog.querySelectorAll(tabbable)].filter(
+      (el) => el.getClientRects().length && el.tabIndex >= 0,
+    );
+  function syncModal() {
+    const dialog = document.querySelector(
+      '#hubScreen:not(.hidden) [role="dialog"],body > :not(#hubScreen) [role="dialog"],.contacts-modal,.project-modal,.materials-modal',
+    );
+    if (dialog === activeDialog) return;
+    if (!activeDialog && dialog) opener = document.activeElement;
+    activeDialog = dialog;
+    document.body.classList.toggle("overlay-open", !!dialog);
+    if (dialog) {
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      if (!dialog.hasAttribute("aria-labelledby") && !dialog.hasAttribute("aria-label"))
+        dialog.setAttribute("aria-label", dialog.querySelector("h2,h3")?.textContent || "Detalle");
+      if (!dialog.contains(document.activeElement)) {
+        dialog.tabIndex = -1;
+        (dialog.querySelector("[autofocus]") || dialog).focus({ preventScroll: true });
+      }
+    } else {
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      opener = null;
+    }
+  }
+  document.addEventListener("keydown", (event) => {
+    if (!activeDialog || event.key !== "Tab") return;
+    const list = focusables(activeDialog);
+    const first = list[0],
+      last = list.at(-1);
+    if (!first) {
+      event.preventDefault();
+      return;
+    }
+    if (
+      !list.includes(document.activeElement) ||
+      document.activeElement === (event.shiftKey ? first : last)
+    ) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  });
+  if (document.getElementById("hubScreen"))
+    new MutationObserver(syncModal).observe(document.body, { childList: true, subtree: true });
+
+  // Solo actualiza lo que cambió. Los campos de un formulario abierto pertenecen al usuario
+  // hasta que lo guarda o lo cancela, incluso si llega una actualización de tiempo real.
+  function patchDialog(current, next) {
+    const focus = document.activeElement;
+    const selection =
+      focus?.matches("input,textarea") && focus.selectionStart !== null
+        ? [focus.selectionStart, focus.selectionEnd]
+        : null;
+    const sections =
+      ".project-detail-main,.project-detail-layout,.project-detail-sidebar,.project-detail-top,.materials-checklist";
+    const positions = [current, ...current.querySelectorAll(sections)].map((el) => [
+      el,
+      el.scrollTop,
+    ]);
+    function sync(a, b) {
+      if (a.isEqualNode(b)) {
+        if (a.nodeName === "INPUT" && a.type === "checkbox") a.checked = b.checked;
+        return;
+      }
+      if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || a.id !== b.id) {
+        a.replaceWith(b);
+        return;
+      }
+      if (a.nodeType === Node.TEXT_NODE) {
+        a.nodeValue = b.nodeValue;
+        return;
+      }
+      if (a.nodeType !== Node.ELEMENT_NODE) return;
+      if (a.tagName === "FORM" && a.id && a.elements.length === b.elements.length) return;
+      for (const attr of [...a.attributes]) {
+        if (attr.name === "open" && a.tagName === "DETAILS") continue;
+        if (!b.hasAttribute(attr.name)) a.removeAttribute(attr.name);
+      }
+      for (const attr of b.attributes)
+        if (a.getAttribute(attr.name) !== attr.value) a.setAttribute(attr.name, attr.value);
+      if (a.tagName === "INPUT" && a.type === "checkbox") a.checked = b.checked;
+      const children = [...b.childNodes];
+      for (const [index, child] of children.entries()) {
+        const prev = a.childNodes[index];
+        if (!prev) a.append(child);
+        else if (child.nodeName === "FORM" && child.id && prev.id !== child.id)
+          a.insertBefore(child, prev);
+        else sync(prev, child);
+      }
+      while (a.childNodes.length > children.length) a.lastChild.remove();
+    }
+    // Las secciones que pueden aparecer o desaparecer antes de un formulario no deben
+    // desplazarlo. Se conservan sus nodos también cuando cambia el historial.
+    const forms = [...current.querySelectorAll("form[id]")]
+      .map((form) => [form, next.querySelector("#" + CSS.escape(form.id))])
+      .filter(([a, b]) => b && a.elements.length === b.elements.length);
+    for (const [form, replacement] of forms) {
+      const marker = document.createElement("span");
+      marker.dataset.draft = form.id;
+      form.replaceWith(marker);
+      replacement.replaceWith(marker.cloneNode());
+    }
+    const nodes = [...next.childNodes];
+    for (const [i, node] of nodes.entries()) {
+      const old = current.childNodes[i];
+      if (old) sync(old, node);
+      else current.append(node);
+    }
+    while (current.childNodes.length > nodes.length) current.lastChild.remove();
+    for (const [form] of forms)
+      current.querySelector('[data-draft="' + form.id + '"]')?.replaceWith(form);
+    if (focus?.isConnected && current.contains(focus) && document.activeElement !== focus)
+      focus.focus({ preventScroll: true });
+    if (selection && focus.isConnected) focus.setSelectionRange(...selection);
+    positions.forEach(([node, y]) => {
+      if (node.isConnected) node.scrollTop = y;
+    });
+  }
+
+  // Cada página se ordena por una clave estable. Agrupamos los IDs para acotar la URL.
+  async function fetchRows(query, ids = null) {
+    const data = [];
+    const pageSize = 1000;
+    const groups = ids ?? [null];
+    for (let i = 0; i < groups.length; i += 100) {
+      const batch = groups.slice(i, i + 100);
+      for (let offset = 0; ; offset += pageSize) {
+        const page = await query(batch).range(offset, offset + pageSize - 1);
+        if (page.error) return { data: null, error: page.error };
+        data.push(...page.data);
+        if (page.data.length < pageSize) break;
+      }
+    }
+    return { data, error: null };
+  }
+
+  window.HubUI = {
+    fetchRows,
+    patchDialog,
+    icon,
+    escape,
+    normalize,
+    matches,
+    stages,
+    localDate,
+    dateLabel,
+    due,
+    loading,
+    search,
+    notify,
+    busy,
+    readable,
+  };
+})();

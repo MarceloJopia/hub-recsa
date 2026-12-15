@@ -1,23 +1,31 @@
 # Hub Recsa
 
-Portal RECSA con un inicio unificado para el Hub Recsa y el optimizador de cortes.
+[Entrar al Hub](https://marcelojopia.github.io/hub-recsa/) · [Abrir el optimizador](https://marcelojopia.github.io/hub-recsa/optimizador/)
 
-## Acceso de demostración
+## Uso diario
 
-La pantalla solicita usuario y contraseña, pero todavía no valida cuentas: cualquier combinación no vacía entra temporalmente como administrador. También incluye un acceso directo al optimizador. Al ingresar, se abre directamente el Hub. La sesión dura hasta cerrar sesión o cerrar la pestaña. No es autenticación real ni existe una base de datos compartida conectada.
+- Inicia sesión con tu cuenta de Supabase. En Inicio puedes abrir una etapa, revisar entregas o ir a las listas de compra pendientes.
+- Usa **Ctrl + K** o **⌘ + K** para buscar un proyecto por nombre, dirección o cliente. La búsqueda acepta palabras en distinto orden y sin tildes.
+- En Proyectos puedes arrastrar una tarjeta o cambiar su etapa en la ficha. La señal «Listo» permite indicar que se completó el trabajo sin iniciar la etapa siguiente.
+- En Calendario puedes alternar entre días y semanas, desplegar procesos y filtrar por una etapa. El número de cada proyecto identifica su etapa actual.
+- En Materiales puedes buscar por artículo o proyecto. El uso de archivos que muestra Inicio suma los tamaños registrados por el Hub y usa 1 GB como referencia. No representa la cuota real de otros servicios de la cuenta.
+- En el optimizador puedes ingresar medidas o cargar una plantilla. Sin sesión los proyectos se guardan en el navegador. Con sesión se guardan en tu cuenta y puedes enviar al Hub una fila por tipo de plancha.
 
-El Hub nuevo presenta las secciones iniciales **Contactos**, **Empresas**, **Usuarios** y **Configuración**. Sus flujos se completarán después de definir el MVP.
+## Desarrollo y pruebas
 
-## Optimizador
+El sitio funciona con HTML, CSS y JavaScript en GitHub Pages, sin compilación. Sirve la carpeta por HTTP. Para ensayar escrituras usa un entorno de prueba, ya que `supabase-client.js` conecta con el servicio del taller.
 
-El optimizador existente se conserva en [abrir optimizador](https://marcelojopia.github.io/hub-recsa/optimizador/). El cálculo, el dibujo del plano y el PDF siguen en su aplicación separada.
+`hub.js` gestiona la sesión y las rutas. `ui.js` reúne búsquedas, diálogos, estados de carga y consultas por páginas. Cada sección tiene su propio controlador. El cálculo y la agrupación de planchas residen en `optimizador/cuts.js`.
 
-## Respaldo de la versión anterior
+Ejecuta `node --test tests/recsa.test.cjs` con Node 20 o superior para probar las funciones sin conectarte a la base. Para publicar, actualiza la versión en la barra lateral, los enlaces a recursos y la referencia al archivo de iconos. Comprueba la versión en escritorio y teléfono.
 
-La versión previa del Hub está preservada en la rama [backup/antes-mvp-2026-12-01](https://github.com/MarceloJopia/hub-recsa/tree/backup/antes-mvp-2026-12-01).
+Esta actualización usa el esquema existente. La carpeta `supabase` contiene los scripts de instalación y la función de administración del equipo. Mantén las credenciales de administración fuera del sitio público.
 
-## Enlaces
+## Recursos
 
-- Sitio: https://marcelojopia.github.io/hub-recsa/
-- Optimizador: https://marcelojopia.github.io/hub-recsa/optimizador/
-- Código: https://github.com/MarceloJopia/hub-recsa
+- [Inter](https://rsms.me/inter/) de Rasmus Andersson, distribuida por Fontsource bajo la [licencia SIL OFL](assets/LICENSE).
+- [Bootstrap Icons](https://icons.getbootstrap.com/) bajo la [licencia MIT](assets/bootstrap-icons-LICENSE.txt).
+
+## Respaldo
+
+[Versión anterior al Hub](https://github.com/MarceloJopia/hub-recsa/tree/backup/antes-mvp-2026-12-01).

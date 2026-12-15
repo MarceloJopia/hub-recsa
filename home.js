@@ -1,20 +1,241 @@
-(function(){
-"use strict";
-var host=null,client=null;
-function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function date(v){if(!v)return "Sin fecha";var p=String(v).split("-").map(Number),d=p.length===3?new Date(p[0],p[1]-1,p[2]):new Date(v);return isNaN(d.getTime())?"Sin fecha":new Intl.DateTimeFormat("es-CL",{day:"numeric",month:"short",year:"numeric"}).format(d);}
-function go(view){var b=document.querySelector('[data-hub-view="'+view+'"]');if(b)b.click();}
-function shell(){host.innerHTML='<section class="hub-overview"><div class="hub-overview-heading"><div><span class="hub-overview-eyebrow">RESUMEN DEL TALLER</span><h2>Estado de los proyectos</h2><p>Un vistazo rápido al avance del trabajo y las compras pendientes.</p></div><button class="secondary hub-overview-refresh" type="button" data-home-action="refresh">Actualizar</button></div><div class="hub-overview-message" id="hubOverviewMessage" role="status" hidden></div><div class="hub-overview-stats" id="hubOverviewStats"><div class="hub-overview-loading">Cargando resumen…</div></div><div class="hub-overview-panels"><section class="hub-overview-panel"><div class="hub-overview-panel-head"><div><h3>Próximas entregas</h3><p>Proyectos ordenados por fecha de entrega.</p></div><button class="hub-overview-link" type="button" data-home-view="projects">Ver proyectos →</button></div><div id="hubUpcomingList"></div></section><section class="hub-overview-panel"><div class="hub-overview-panel-head"><div><h3>Materiales por resolver</h3><p>Listas pendientes de compra o por completar.</p></div><button class="hub-overview-link" type="button" data-home-view="materials">Ver materiales →</button></div><div id="hubPendingMaterials"></div></section></div><section class="hub-overview-storage" aria-labelledby="hubStorageHeading"><div><span class="hub-overview-storage-eyebrow">ALMACENAMIENTO</span><h3 id="hubStorageHeading">Archivos del Hub</h3><p>Uso aproximado de los archivos adjuntos a proyectos.</p></div><div class="hub-overview-storage-meter"><div class="hub-overview-storage-values"><strong id="hubStorageUsed">Calculando…</strong><span>de 1 GB · plan Free</span></div><div class="hub-overview-storage-track" id="hubStorageTrack" role="progressbar" aria-label="Uso de almacenamiento de archivos del Hub" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><span id="hubStorageFill"></span></div><small id="hubStorageCaption">Estimación de archivos registrados por el Hub.</small></div></section></section>';host.onclick=handleClick;}
-function message(text,error){var el=host&&host.querySelector("#hubOverviewMessage");if(!el)return;el.textContent=text;el.classList.toggle("error",!!error);el.hidden=!text;}
-function stageCard(label,count,detail,view){return '<button class="hub-overview-stat" type="button" data-home-view="'+view+'"><span class="hub-overview-stat-label">'+esc(label)+'</span><strong>'+count+'</strong><small>'+esc(detail)+'</small></button>';}
-function renderStats(projects,cards,items){var by={backlog:0,planned:0,in_progress:0,done:0};projects.forEach(function(p){by[p.status||"backlog"]=(by[p.status||"backlog"]||0)+1;});var pendingProjects=projects.filter(function(p){return (cards[String(p.id)]||{}).status!=="listo";}).length;var bought=items.filter(function(x){return x.purchased===true;}).length,total=items.length;var primary='<div class="hub-overview-stat-total"><span class="hub-overview-stat-label">Proyectos activos</span><strong>'+projects.length+'</strong><small>En el taller</small></div><button class="hub-overview-stat hub-overview-stat-alert" type="button" data-home-view="materials"><span class="hub-overview-stat-label">Proyectos con materiales pendientes</span><strong>'+pendingProjects+'</strong><small>'+bought+'/'+total+' artículos comprados</small></button>';var stages=stageCard("Venta / Diseño",by.backlog,"Proyectos por planificar","projects")+stageCard("Desarrollo / Dimensionado",by.planned,"En desarrollo","projects")+stageCard("Fabricación",by.in_progress,"En fabricación","projects")+stageCard("Instalación",by.done,"En instalación","projects");host.querySelector("#hubOverviewStats").innerHTML='<div class="hub-overview-primary-stats">'+primary+'</div><div class="hub-overview-stage-stats">'+stages+'</div>';}
-function renderUpcoming(projects){var today=new Date();today.setHours(0,0,0,0);var list=projects.filter(function(p){return p.delivery_date;}).sort(function(a,b){return String(a.delivery_date).localeCompare(String(b.delivery_date));}).slice(0,5);var node=host.querySelector("#hubUpcomingList");if(!list.length){node.innerHTML='<p class="hub-overview-empty">No hay entregas con fecha definida.</p>';return;}node.innerHTML='<ul class="hub-overview-list">'+list.map(function(p){var late=new Date(p.delivery_date+"T00:00:00")<today;return '<li><span class="hub-overview-project-dot" style="background:'+esc(/^#[0-9a-f]{6}$/i.test(p.color||"")?p.color:"#FF7A59")+'"></span><span class="hub-overview-project-copy"><strong>'+esc(p.name)+'</strong><small>'+esc(p.client_name||"Cliente por definir")+'</small></span><time class="'+(late?"overdue":"")+'">'+esc(date(p.delivery_date))+'</time></li>';}).join("")+'</ul>';}
-function renderPending(projects,cards,items){var node=host.querySelector("#hubPendingMaterials"),pending=projects.filter(function(p){return (cards[String(p.id)]||{}).status!=="listo";});if(!pending.length){node.innerHTML='<p class="hub-overview-empty">Todos los proyectos tienen sus materiales listos.</p>';return;}var rows=pending.slice(0,6).map(function(p){var list=items.filter(function(i){return String(i.project_id)===String(p.id);}),bought=list.filter(function(i){return i.purchased===true;}).length,state=(cards[String(p.id)]||{}).status||"pendiente",label=state==="por_comprar"?"Por comprar":"Pendiente";return '<li><span class="hub-overview-project-copy"><strong>'+esc(p.name)+'</strong><small>'+esc(label)+'</small></span><span class="hub-overview-progress">'+bought+'/'+list.length+'</span></li>';}).join("");node.innerHTML='<ul class="hub-overview-list">'+rows+'</ul>'+(pending.length>6?'<p class="hub-overview-more">Y '+(pending.length-6)+' proyectos más</p>':'');}
-function formatBytes(bytes){var units=["B","KB","MB","GB"],value=Math.max(0,Number(bytes)||0),i=0;while(value>=1024&&i<units.length-1){value/=1024;i++;}return value.toLocaleString("es-CL",{maximumFractionDigits:i>=2?1:0})+" "+units[i];}
-function renderStorage(bytes,error){var used=host&&host.querySelector("#hubStorageUsed"),track=host&&host.querySelector("#hubStorageTrack"),fill=host&&host.querySelector("#hubStorageFill"),caption=host&&host.querySelector("#hubStorageCaption");if(!used||!track||!fill||!caption)return;if(error){used.textContent="No disponible";caption.textContent="No se pudo consultar el uso. Revisa la conexión y el SQL de archivos.";track.setAttribute("aria-valuetext","Uso no disponible");return;}var quota=1024*1024*1024,percent=Math.min(100,Math.round((Number(bytes)||0)/quota*100));used.textContent=formatBytes(bytes);track.setAttribute("aria-valuenow",String(percent));track.setAttribute("aria-valuetext",formatBytes(bytes)+" de 1 GB");track.classList.toggle("warning",percent>=80&&percent<95);track.classList.toggle("critical",percent>=95);fill.style.width=percent+"%";caption.textContent=percent>=95?"Queda poco espacio disponible.":percent>=80?"El almacenamiento se está acercando al límite.":"Aproximado · adjuntos registrados en Hub Recsa; el uso global de Supabase puede incluir otros buckets.";}
-async function loadStorageUsage(){var total=0,offset=0,pageSize=1000;while(true){var result=await client.from("hub_project_files").select("size_bytes").range(offset,offset+pageSize-1);if(result.error)throw result.error;var rows=result.data||[];rows.forEach(function(row){total+=Number(row.size_bytes)||0;});if(rows.length<pageSize)break;offset+=pageSize;}return total;}
-async function load(){if(!host)return;message("");if(!client||!client.auth){message("El resumen requiere iniciar sesión.",true);host.querySelector("#hubOverviewStats").innerHTML='<div class="hub-overview-empty">Inicia sesión para cargar el resumen compartido.</div>';return;}try{var auth=await client.auth.getUser();if(!auth.data||!auth.data.user)throw new Error("Inicia sesión para ver el resumen del equipo.");loadStorageUsage().then(function(bytes){renderStorage(bytes,false);}).catch(function(){renderStorage(0,true);});var result=await client.from("hub_projects").select("id,name,client_name,status,start_date,sale_date,delivery_date,color").is("archived_at",null).order("delivery_date",{ascending:true,nullsFirst:false});if(result.error)throw result.error;var projects=result.data||[],ids=projects.map(function(p){return p.id;}),cardRows=[],itemRows=[];if(ids.length){var loaded=await Promise.all([client.from("hub_project_materials").select("project_id,status").in("project_id",ids),client.from("hub_project_material_items").select("project_id,purchased").in("project_id",ids)]);if(loaded[0].error||loaded[1].error)throw new Error("No se pudieron cargar los estados de materiales.");cardRows=loaded[0].data||[];itemRows=loaded[1].data||[];}var cards={};cardRows.forEach(function(x){cards[String(x.project_id)]=x;});renderStats(projects,cards,itemRows);renderUpcoming(projects);renderPending(projects,cards,itemRows);}catch(e){message(e.message||"No se pudo cargar el resumen.",true);host.querySelector("#hubOverviewStats").innerHTML='<div class="hub-overview-empty">Revisa la conexión de Supabase e inténtalo otra vez.</div>';}}
-function handleClick(e){var refresh=e.target.closest('[data-home-action="refresh"]');if(refresh){load();return;}var b=e.target.closest("[data-home-view]");if(b)go(b.dataset.homeView);}
-function render(container,sb){host=container;client=sb||null;shell();load();}
-window.HubHome={render:render};
+(function () {
+  "use strict";
+  const { icon, escape: esc, stages, dateLabel, localDate, due, loading } = HubUI;
+  const quota = 1024 ** 3;
+  function storageLabel(bytes) {
+    const u = ["B", "KB", "MB", "GB"];
+    let i = 0,
+      value = bytes;
+    while (value >= 1024 && i < u.length - 1) {
+      value /= 1024;
+      i++;
+    }
+    return value.toLocaleString("es-CL", { maximumFractionDigits: 2 }) + " " + u[i];
+  }
+  async function pages(query, host) {
+    if (!host.isConnected) return [];
+    const result = await HubUI.fetchRows(query);
+    if (result.error) throw result.error;
+    return result.data;
+  }
+  async function storage(host, client) {
+    const field = host.querySelector("#storage");
+    try {
+      const files = await pages(
+        () => client.from("hub_project_files").select("size_bytes").order("id"),
+        host,
+      );
+      const bytes = files.reduce((total, f) => total + Number(f.size_bytes || 0), 0);
+      const pct = (bytes / quota) * 100;
+      const caption =
+        (pct > 0 && pct < 0.01
+          ? "< 0,01"
+          : pct.toLocaleString("es-CL", { maximumFractionDigits: 2 })) + " %";
+      field.innerHTML =
+        "<strong>" +
+        storageLabel(bytes) +
+        " de 1 GB · " +
+        esc(caption) +
+        '</strong><progress max="100" value="' +
+        Math.min(100, pct) +
+        '" aria-label="Uso estimado de archivos"></progress>';
+      if (pct >= 80) field.classList.add("warning");
+    } catch {
+      field.textContent = "Uso de archivos no disponible.";
+    }
+  }
+  function row(p, materials) {
+    const color = /^#[a-f0-9]{6}$/i.test(p.color) ? p.color : "#fa795d";
+    const overdue = p.delivery_date && p.delivery_date < localDate();
+    const label = materials
+      ? p.total
+        ? "Por comprar"
+        : "Sin lista de compra"
+      : p.client_name || "Cliente por definir";
+    const value = materials
+      ? '<span class="overview-ratio">' + p.bought + " / " + p.total + "</span>"
+      : '<time class="' +
+        (overdue ? "late" : "") +
+        '" title="' +
+        esc(dateLabel(p.delivery_date)) +
+        '">' +
+        (overdue ? "Venció · " : "") +
+        esc(due(p.delivery_date)) +
+        "</time>";
+    return (
+      '<button class="overview-row" data-go="' +
+      (materials ? "materials" : "projects") +
+      '" data-id="' +
+      esc(p.id) +
+      '"><i style="background:' +
+      color +
+      '"></i><span class="overview-copy"><strong>' +
+      esc(p.name) +
+      "</strong><small>" +
+      esc(label) +
+      "</small></span>" +
+      value +
+      icon("chevron-right") +
+      "</button>"
+    );
+  }
+  function panel(title, view, label, rows, empty) {
+    return (
+      '<section class="overview-panel"><header><h2>' +
+      title +
+      '</h2><button data-go="' +
+      view +
+      '">' +
+      label +
+      " " +
+      icon("arrow-right") +
+      "</button></header>" +
+      (rows
+        .slice(0, 6)
+        .map((p) => row(p, view === "materials"))
+        .join("") || "<p>" + empty + "</p>") +
+      "</section>"
+    );
+  }
+  function overview(projects, materialsOK) {
+    const pending = projects.filter((p) => p.pending);
+    const total = projects.reduce((n, p) => n + p.total, 0);
+    const bought = projects.reduce((n, p) => n + p.bought, 0);
+    const percent = total ? Math.round((100 * bought) / total) : 0;
+    const count = projects.length;
+    const stats = stages.map((stage) => {
+      const value = projects.filter((p) => p.status === stage.id).length;
+      return (
+        '<button class="overview-stage" style="--tone:' +
+        stage.tone +
+        '" data-go="projects" data-stage="' +
+        stage.id +
+        '"><span>' +
+        icon(stage.icon) +
+        "</span><div>" +
+        esc(stage.label) +
+        "</div><strong>" +
+        value +
+        "</strong></button>"
+      );
+    });
+    const primary =
+      '<button class="overview-active" data-go="projects"><span>Proyectos activos</span><strong>' +
+      count +
+      "</strong><small>Ver proyectos " +
+      icon("arrow-right") +
+      "</small></button>";
+    const purchase = materialsOK
+      ? '<button class="overview-purchase" data-go="materials" data-filter="pending"><div><span>Proyectos con materiales pendientes</span><strong>' +
+        pending.length +
+        "</strong><small>" +
+        bought +
+        " de " +
+        total +
+        ' artículos comprados</small></div><span class="overview-ring" style="--pct:' +
+        percent +
+        '%"><b>' +
+        percent +
+        "%</b></span></button>"
+      : '<div class="ui-failure">No se pudieron cargar las compras.<button data-refresh>Reintentar</button></div>';
+    return (
+      '<section class="overview"><div class="overview-summary">' +
+      primary +
+      purchase +
+      '</div><div class="overview-stages">' +
+      stats.join("") +
+      '</div><div class="overview-panels">' +
+      panel(
+        "Próximas entregas",
+        "calendar",
+        "Calendario",
+        projects,
+        "Aún no hay proyectos activos.",
+      ) +
+      (materialsOK
+        ? panel(
+            "Materiales por resolver",
+            "materials",
+            "Ver listas",
+            pending,
+            "No hay compras pendientes.",
+          )
+        : "") +
+      "</div>" +
+      '<footer class="overview-storage">' +
+      icon("hdd-stack") +
+      '<div><strong>Archivos del Hub</strong><small>Estimación de adjuntos del taller sobre 1 GB de referencia.</small></div><div id="storage">Calculando…</div><button data-refresh class="secondary" title="Actualizar resumen">' +
+      icon("arrow-clockwise") +
+      " Actualizar</button></footer></section>"
+    );
+  }
+  function render(host, client) {
+    host.innerHTML = loading("Cargando el resumen del taller…");
+    async function load() {
+      try {
+        const projects = await pages(
+          () =>
+            client
+              .from("hub_projects")
+              .select("id,name,client_name,status,delivery_date,color")
+              .is("archived_at", null)
+              .order("delivery_date", { ascending: true, nullsFirst: false })
+              .order("id"),
+          host,
+        );
+        const byId = new Map(
+          projects.map((p) => [p.id, Object.assign(p, { bought: 0, total: 0, pending: true })]),
+        );
+        let materialsOK = true;
+        try {
+          for (let i = 0; i < projects.length; i += 100) {
+            const ids = projects.slice(i, i + 100).map((p) => p.id);
+            const [cards, items] = await Promise.all([
+              pages(
+                () =>
+                  client
+                    .from("hub_project_materials")
+                    .select("project_id,status")
+                    .in("project_id", ids)
+                    .order("project_id"),
+                host,
+              ),
+              pages(
+                () =>
+                  client
+                    .from("hub_project_material_items")
+                    .select("project_id,purchased")
+                    .in("project_id", ids)
+                    .order("id"),
+                host,
+              ),
+            ]);
+            for (const c of cards) byId.get(c.project_id).pending = c.status !== "listo";
+            for (const item of items) {
+              const p = byId.get(item.project_id);
+              p.total++;
+              if (item.purchased) p.bought++;
+            }
+          }
+        } catch {
+          materialsOK = false;
+        }
+        if (!host.isConnected) return;
+        host.innerHTML = overview(projects, materialsOK);
+        storage(host, client);
+      } catch (error) {
+        host.innerHTML =
+          '<div class="ui-failure" role="alert">No se pudo actualizar el resumen.<button data-refresh>Reintentar</button></div>';
+      }
+    }
+    host.onclick = (e) => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-refresh")) return HubUI.busy(button, load);
+      const { go, stage, id, filter } = button.dataset;
+      if (go) HubUI.navigate(go, { stage, projectId: id, filter });
+    };
+    load();
+  }
+  window.HubHome = { render };
 })();

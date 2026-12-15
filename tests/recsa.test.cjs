@@ -1,0 +1,157 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { optimizeGroup, partFitsAtTrim, hubExportRows } = require("../optimizador/cuts.js");
+const read = (file) => readFileSync(path.resolve(__dirname, "..", file), "utf8");
+const window = {};
+vm.runInNewContext(read("ui.js"), {
+  window,
+  URL,
+  document: {
+    currentScript: { src: "https://example.test/hub/ui.js" },
+    getElementById: () => null,
+    addEventListener() {},
+  },
+});
+const ui = window.HubUI;
+
+test("Buscar por cliente y proyecto ignora tildes, mayúsculas y orden", () => {
+  assert.equal(ui.matches("  diaz COCINA  ", "Cocina Las Condes", "Laura Díaz"), true);
+  assert.equal(ui.matches("Díaz puerta", "Cocina Las Condes", "Laura Díaz"), false);
+  assert.equal(ui.escape('A&B <x> "cliente"'), "A&amp;B &lt;x&gt; &quot;cliente&quot;");
+});
+test("La fecha local conserva el día y el año del taller", () => {
+  assert.equal(ui.localDate(new Date(2026, 11, 31, 23, 55)), "2026-12-31");
+  assert.equal(ui.due(ui.localDate()), "Hoy");
+  assert.equal(ui.due(null), "Sin fecha");
+});
+test("Los botones bloquean dobles envíos y se recuperan tras un error", async () => {
+  const attrs = new Map();
+  const button = {
+    disabled: false,
+    getAttribute: (k) => attrs.get(k),
+    setAttribute: (k, v) => attrs.set(k, v),
+    removeAttribute: (k) => attrs.delete(k),
+  };
+  let calls = 0;
+  const task = async () => {
+    calls++;
+    await Promise.resolve();
+    throw Error("sin conexión");
+  };
+  const first = ui.busy(button, task);
+  assert.equal(button.disabled, true);
+  await ui.busy(button, task);
+  await assert.rejects(first, /sin conexión/);
+  assert.equal(calls, 1);
+  assert.equal(button.disabled, false);
+  assert.equal(attrs.size, 0);
+});
+test("Las listas largas se leen completas, en grupos de 100 proyectos", async () => {
+  const ids = Array.from({ length: 101 }, (_, i) => i);
+  const { data, error } = await ui.fetchRows(
+    (group) => ({
+      range: (from, to) => ({
+        data: group.flatMap((id) => Array(11).fill(id)).slice(from, to + 1),
+      }),
+    }),
+    ids,
+  );
+  assert.equal(error, null);
+  assert.equal(data.length, 1111);
+  assert.equal(data.at(-1), 100);
+  const fail = await ui.fetchRows(() => ({
+    range: () => ({ error: { message: "falló la consulta" } }),
+  }));
+  assert.equal(fail.data, null);
+  assert.equal(fail.error.message, "falló la consulta");
+});
+const profile = {
+  id: "encina",
+  name: "Encina 15 mm",
+  material: "Encina",
+  thickness: 15,
+  length: 3200,
+  width: 1600,
+  rotate: true,
+};
+test("El listado de compras agrupa por tablero y distingue el espesor", () => {
+  const sheets = Array.from({ length: 5 }, () => ({ profile }));
+  sheets.push({ profile: { ...profile, id: "encina18", name: "Encina 18 mm", thickness: 18 } });
+  const rows = hubExportRows(sheets);
+  assert.deepEqual(
+    rows.map((r) => r.name),
+    ["Encina 15 mm — 5 planchas", "Encina 18 mm — 1 plancha"],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.quantity),
+    [5, 1],
+  );
+});
+test("El ajuste de una pieza respeta giro, margen y ancho del disco", () => {
+  const rotated = { length: 1300, width: 2900 };
+  assert.equal(partFitsAtTrim(rotated, profile, 0, 3.2), true);
+  assert.equal(partFitsAtTrim(rotated, profile, 0, 3.2, false), false);
+  assert.equal(partFitsAtTrim({ length: 3200, width: 1600 }, profile, 0, 3.2), true);
+  assert.equal(partFitsAtTrim({ length: 3200, width: 1600 }, profile, 10, 3.2), false);
+  assert.equal(partFitsAtTrim({ length: 3199, width: 1500 }, profile, 0, 3.2), false);
+});
+for (const level of ["easy", "medium", "optimal"]) {
+  test(
+    "El plano " + level + " ubica seis piezas sin solaparse y separa la sobredimensionada",
+    () => {
+      const parts = Array.from({ length: 6 }, (_, id) => ({
+        id,
+        name: "Costado",
+        length: 800,
+        width: 400,
+      }));
+      parts.push({ id: 6, name: "No cabe", length: 4000, width: 3300 });
+      const { out, oversized } = optimizeGroup({ parts }, profile, 0, 3.2, level);
+      assert.equal(out.length, 1);
+      assert.deepEqual(
+        oversized.map((p) => p.id),
+        [6],
+      );
+      const placed = out[0].parts;
+      assert.deepEqual(placed.map((p) => p.id).sort(), [0, 1, 2, 3, 4, 5]);
+      for (const [i, p] of placed.entries()) {
+        assert.ok(
+          p.x >= 0 && p.y >= 0 && p.x + p.cutW <= profile.length && p.y + p.cutH <= profile.width,
+        );
+        for (const q of placed.slice(0, i)) {
+          const gap = Math.max(
+            q.x - p.x - p.cutW,
+            p.x - q.x - q.cutW,
+            q.y - p.y - p.cutH,
+            p.y - q.y - q.cutH,
+          );
+          assert.ok(gap >= 3.2 - 1e-6);
+        }
+      }
+    },
+  );
+}
+test("Todas las referencias locales de las páginas apuntan a archivos existentes", () => {
+  for (const file of ["index.html", "optimizador/index.html"]) {
+    const html = read(file);
+    for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      if (!url || /^(https?:|#|mailto:|\/)/.test(url)) continue;
+      const local = decodeURIComponent(url.split(/[?#]/)[0]);
+      assert.ok(
+        readFileSync(
+          path.resolve(
+            __dirname,
+            "..",
+            path.dirname(file),
+            local,
+            local.endsWith("/") ? "index.html" : "",
+          ),
+        ).length,
+        url,
+      );
+    }
+  }
+});

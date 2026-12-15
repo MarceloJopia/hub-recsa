@@ -1,0 +1,796 @@
+(function () {
+  const KEY = "hub-recsa-demo-user";
+  const AUTH_MODE_KEY = "hub-recsa-auth-mode";
+  const REMEMBER_KEY = "hub-recsa-remember-session";
+  const PREVIEW_KEY = "hub-recsa-access-preview";
+  const SIDEBAR_KEY = "hub-recsa-sidebar-collapsed";
+  const PREVIEW_USER_ID = "3538e7cc-4eb7-4c87-89f8-69338e871a9f";
+  const screens = {
+    login: document.getElementById("loginScreen"),
+    hub: document.getElementById("hubScreen"),
+    invite: document.getElementById("inviteSetupScreen"),
+  };
+  const details = {
+    contacts: {
+      title: "Contactos y empresas",
+      subtitle: "Personas y empresas relacionadas con el trabajo del equipo.",
+    },
+    home: { title: "Inicio", subtitle: "Resumen del taller" },
+    projects: { title: "Proyectos", subtitle: "Organiza el trabajo del taller por etapa." },
+    calendar: {
+      title: "Calendario / Gantt",
+      subtitle: "Planifica las fechas de cada proyecto y sus etapas.",
+    },
+    users: { title: "Equipo de trabajo", subtitle: "Integrantes y organización del equipo." },
+    materials: {
+      title: "Materiales",
+      subtitle: "Consulta las listas de compra y marca los materiales adquiridos.",
+    },
+    config: { title: "Configuración", subtitle: "Tu perfil y los datos de acceso a Hub Recsa." },
+  };
+  let userName = "Administrador";
+  let workerPreview = false,
+    previewEligible = false,
+    currentHubView = "home";
+  let profileCargoPermission = false;
+  const viewPreview = document.getElementById("hubViewPreview");
+  const viewToggle = document.getElementById("hubViewToggle");
+  window.HubAccessPreview = {
+    isWorkerView: function () {
+      return workerPreview;
+    },
+  };
+  function updateAccessPreview() {
+    if (!viewPreview || !viewToggle) return;
+    viewPreview.hidden = !previewEligible;
+    viewPreview.dataset.mode = workerPreview ? "worker" : "admin";
+    viewToggle.setAttribute("aria-checked", String(!workerPreview));
+  }
+  function setAccessPreviewUser(authMode, user) {
+    previewEligible = authMode === "supabase" && user?.id === PREVIEW_USER_ID;
+    if (previewEligible) {
+      try {
+        workerPreview = sessionStorage.getItem(PREVIEW_KEY) === "worker";
+      } catch (e) {
+        workerPreview = false;
+      }
+    } else {
+      workerPreview = false;
+      if (authMode !== "supabase") {
+        try {
+          sessionStorage.removeItem(PREVIEW_KEY);
+        } catch (e) {}
+      }
+    }
+    updateAccessPreview();
+  }
+  function updateProfilePreviewControls() {
+    const cargoSelect = document.getElementById("profileCargo");
+    const help = document.getElementById("profileCargoHelp");
+    if (!cargoSelect) return;
+    profileCanEditCargo = profileCargoPermission && !workerPreview;
+    cargoSelect.disabled = !profileCanEditCargo;
+    if (help) {
+      help.textContent = workerPreview
+        ? "Vista de trabajador simulada. Tus permisos reales de administrador no cambian."
+        : profileCanEditCargo
+          ? "Selecciona un cargo del catálogo. Administración puede mantener los cargos en Equipo de trabajo."
+          : "Solo administración puede modificar el cargo.";
+    }
+  }
+  if (viewToggle)
+    viewToggle.addEventListener("click", function () {
+      if (!previewEligible) return;
+      workerPreview = !workerPreview;
+      try {
+        sessionStorage.setItem(PREVIEW_KEY, workerPreview ? "worker" : "admin");
+      } catch (e) {}
+      updateAccessPreview();
+      window.dispatchEvent(new Event("hub-access-view-change"));
+      if (currentHubView === "config") updateProfilePreviewControls();
+    });
+  const hubShell = document.querySelector(".hub-shell");
+  const sidebarToggle = document.getElementById("hubSidebarToggle");
+  let sidebarCollapsed = false;
+  function setSidebarCollapsed(collapsed) {
+    sidebarCollapsed = !!collapsed;
+    if (hubShell) hubShell.classList.toggle("sidebar-collapsed", sidebarCollapsed);
+    if (sidebarToggle) {
+      sidebarToggle.setAttribute("aria-expanded", String(!sidebarCollapsed));
+      sidebarToggle.setAttribute(
+        "aria-label",
+        sidebarCollapsed ? "Expandir navegación" : "Contraer navegación",
+      );
+      sidebarToggle.title = sidebarCollapsed ? "Expandir navegación" : "Contraer navegación";
+
+      const label = sidebarToggle.querySelector(".sidebar-collapse-label");
+
+      if (label)
+        label.textContent = sidebarCollapsed ? "Expandir navegación" : "Contraer navegación";
+    }
+  }
+  try {
+    sidebarCollapsed = localStorage.getItem(SIDEBAR_KEY) === "1";
+  } catch (e) {}
+  setSidebarCollapsed(sidebarCollapsed);
+  if (sidebarToggle)
+    sidebarToggle.addEventListener("click", function () {
+      setSidebarCollapsed(!sidebarCollapsed);
+      try {
+        localStorage.setItem(SIDEBAR_KEY, sidebarCollapsed ? "1" : "0");
+      } catch (e) {}
+    });
+  function show(screen) {
+    Object.keys(screens).forEach(function (k) {
+      screens[k].classList.toggle("hidden", k !== screen);
+    });
+  }
+  function initials(name) {
+    return (
+      String(name || "A")
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(function (x) {
+          return x.charAt(0);
+        })
+        .join("")
+        .toUpperCase() || "A"
+    );
+  }
+  function enterAuthenticatedUser(name, remember, user) {
+    userName = (name || "Usuario").trim() || "Usuario";
+    try {
+      sessionStorage.setItem(KEY, userName);
+      sessionStorage.setItem(AUTH_MODE_KEY, "supabase");
+      if (remember) {
+        localStorage.setItem(REMEMBER_KEY, "1");
+        localStorage.setItem(KEY, userName);
+        localStorage.setItem(AUTH_MODE_KEY, "supabase");
+      } else {
+        localStorage.removeItem(REMEMBER_KEY);
+        localStorage.removeItem(KEY);
+        localStorage.removeItem(AUTH_MODE_KEY);
+      }
+    } catch (e) {}
+    document.getElementById("hubName").textContent = userName;
+    document.getElementById("hubAvatar").textContent = initials(userName);
+    const roleNode = document.querySelector(".portal-user .user-role");
+    roleNode.textContent = "Cuenta registrada";
+    setAccessPreviewUser("supabase", user);
+    roleNode.textContent = roleLabel(user?.app_metadata?.hub_role);
+    openHub();
+  }
+  async function logout() {
+    dispose();
+    finder.close();
+    showMenu(false);
+    document.getElementById("hubPageContent").replaceChildren();
+    history.replaceState({}, "", location.pathname);
+    let authMode = null;
+    try {
+      authMode = sessionStorage.getItem(AUTH_MODE_KEY);
+      sessionStorage.removeItem(KEY);
+      sessionStorage.removeItem(AUTH_MODE_KEY);
+      sessionStorage.removeItem(PREVIEW_KEY);
+      localStorage.removeItem(REMEMBER_KEY);
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(AUTH_MODE_KEY);
+    } catch (e) {}
+    setAccessPreviewUser("logout", null);
+    if (authMode === "supabase" && window.recsaSupabase) {
+      try {
+        await window.recsaSupabase.auth.signOut();
+      } catch (err) {
+        console.error("No se pudo cerrar la sesión de Supabase.", err);
+      }
+    }
+    document.getElementById("loginForm").reset();
+    document.getElementById("loginError").style.display = "none";
+    show("login");
+  }
+
+  const menu = document.getElementById("menuToggle"),
+    nav = document.getElementById("hubNav"),
+    shade = document.querySelector(".nav-shade");
+  const main = document.querySelector(".hub-main");
+  function showMenu(open) {
+    hubShell.classList.toggle("nav-open", open);
+    shade.hidden = !open;
+    menu.setAttribute("aria-expanded", String(open));
+    menu.setAttribute("aria-label", open ? "Cerrar navegación" : "Abrir navegación");
+    menu.innerHTML = HubUI.icon(open ? "x-lg" : "list");
+    main.inert = open;
+    if (open) nav.querySelector(".active")?.focus();
+  }
+  menu.addEventListener("click", () => showMenu(shade.hidden));
+  shade.addEventListener("click", () => showMenu(false));
+  matchMedia("(max-width:960px)").addEventListener("change", () => showMenu(false));
+  const finder = document.querySelector(".finder"),
+    finderInput = document.querySelector("#findProject"),
+    finderList = document.querySelector("#finderList");
+  let found = [],
+    lookup = 0;
+  function renderMatches() {
+    const results = found.filter((p) =>
+      HubUI.matches(finderInput.value, p.name, p.client_name, p.address),
+    );
+    finderList.innerHTML =
+      results
+        .map(
+          (p) =>
+            '<button type="button" data-id="' +
+            HubUI.escape(p.id) +
+            '">' +
+            HubUI.icon("folder2-open") +
+            "<span><strong>" +
+            HubUI.escape(p.name) +
+            "</strong><small>" +
+            HubUI.escape(
+              [p.client_name, p.address].filter(Boolean).join(" · ") || "Cliente por definir",
+            ) +
+            "</small></span>" +
+            HubUI.icon("chevron-right") +
+            "</button>",
+        )
+        .join("") || "<p>No hay proyectos activos que coincidan.</p>";
+  }
+  async function searchProjects() {
+    if (
+      screens.hub.classList.contains("hidden") ||
+      document.body.classList.contains("overlay-open") ||
+      finder.open
+    )
+      return;
+    showMenu(false);
+    finderInput.value = "";
+    found = [];
+    finder.showModal();
+    finderInput.focus();
+    finderList.innerHTML = HubUI.loading("Buscando proyectos…");
+    const id = ++lookup;
+    try {
+      const result = await HubUI.fetchRows(() =>
+        window.recsaSupabase
+          .from("hub_projects")
+          .select("id,name,client_name,address")
+          .is("archived_at", null)
+          .order("name")
+          .order("id"),
+      );
+      if (result.error) throw result.error;
+      if (id !== lookup || !finder.open) return;
+      found = result.data || [];
+      renderMatches();
+    } catch (error) {
+      if (id === lookup)
+        finderList.innerHTML =
+          '<p role="alert">No se pudo consultar el listado. Revisa la conexión e inténtalo de nuevo.</p>';
+    }
+  }
+  finder.addEventListener("close", () => {
+    found = [];
+    finderList.replaceChildren();
+  });
+  finderInput.addEventListener("input", renderMatches);
+  finderList.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-id]");
+    if (row) {
+      finder.close();
+      navigate("projects", { projectId: row.dataset.id });
+    }
+  });
+  finder.addEventListener("keydown", (e) => {
+    const hits = [...finderList.querySelectorAll("button")];
+    if (e.key === "Enter" && e.target === finderInput) {
+      e.preventDefault();
+      hits[0]?.click();
+    }
+    if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      const i = hits.indexOf(e.target);
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      (hits[i + step] || finderInput).focus();
+    }
+  });
+  document.getElementById("projectSearchOpen").addEventListener("click", searchProjects);
+  document.getElementById("finderClose").onclick = () => finder.close();
+  document.querySelector(".portal-user").onclick = () => navigate("config");
+  document.getElementById("showPassword").onclick = function () {
+    const input = document.getElementById("loginPassword");
+    const visible = input.type === "password";
+    input.type = visible ? "text" : "password";
+    this.innerHTML = HubUI.icon(visible ? "eye-slash" : "eye");
+    this.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
+  };
+  document.addEventListener("keydown", (event) => {
+    if (screens.hub.classList.contains("hidden")) return;
+    if (event.key === "Escape" && !shade.hidden) {
+      showMenu(false);
+      menu.focus();
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      searchProjects();
+    }
+  });
+  function route() {
+    const view = location.hash.slice(1);
+    return Object.hasOwn(details, view) ? view : "home";
+  }
+  function dispose() {
+    if (["projects", "calendar"].includes(currentHubView)) window.HubProjects?.destroy();
+    if (currentHubView === "materials") window.HubMaterials?.destroy();
+    if (currentHubView === "users") window.HubTeam?.destroy?.();
+    if (currentHubView === "contacts") window.HubContacts?.destroy?.();
+  }
+  function openHub() {
+    show("hub");
+    renderHubPage(route());
+  }
+  function navigate(view, options = {}) {
+    if (!Object.hasOwn(details, view) || screens.hub.classList.contains("hidden")) return;
+    if (route() !== view)
+      history.pushState({}, "", location.pathname + location.search + "#" + view);
+    renderHubPage(view, options);
+  }
+  window.addEventListener("popstate", () => {
+    if (!screens.hub.classList.contains("hidden")) renderHubPage(route());
+  });
+  HubUI.navigate = navigate;
+  function renderHubPage(view, options = {}) {
+    showMenu(false);
+    dispose();
+    const old = document.getElementById("hubPageContent");
+    const content = old.cloneNode(false);
+    old.replaceWith(content);
+    currentHubView = view;
+    main.scrollTop = 0;
+    main.scrollLeft = 0;
+    const d = details[view];
+    document.title = d.title + " · Hub Recsa";
+    document.getElementById("hubPageTitle").textContent = d.title;
+    document.getElementById("hubPageSub").textContent =
+      view === "home"
+        ? new Date()
+            .toLocaleDateString("es-CL", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })
+            .replace(/^./, (s) => s.toUpperCase())
+        : d.subtitle;
+    document.querySelectorAll("[data-hub-view]").forEach((b) => {
+      const active = b.dataset.hubView === view;
+      b.classList.toggle("active", active);
+      if (active) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+    const modules = {
+      home: window.HubHome,
+      contacts: window.HubContacts,
+      users: window.HubTeam,
+      materials: window.HubMaterials,
+    };
+    if (view === "config") return renderSettingsProfile();
+    if (view === "projects" || view === "calendar")
+      return window.HubProjects.render(view, content, window.recsaSupabase, options);
+    modules[view].render(content, window.recsaSupabase, options);
+  }
+  let profileAuthUser = null,
+    profileCanEditCargo = false,
+    profileCurrentCargo = "";
+  function profileNotice(id, text, isError) {
+    const box = document.getElementById(id);
+    if (box) {
+      box.textContent = text;
+      box.className = isError ? "form-notice error" : "form-notice success";
+      box.hidden = !text;
+    }
+  }
+  function renderSettingsProfile() {
+    profileCargoPermission = false;
+    profileCanEditCargo = false;
+    const host = document.getElementById("hubPageContent");
+    host.replaceChildren(document.getElementById("settingsTemplate").content.cloneNode(true));
+    const profileForm = document.getElementById("profileForm"),
+      passwordForm = document.getElementById("passwordForm");
+    loadSettingsProfile(host);
+    profileForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!profileAuthUser) return;
+      const button = document.getElementById("saveProfile"),
+        client = window.recsaSupabase;
+      const name = document.getElementById("profileName").value.trim();
+      const phone = document.getElementById("profilePhone").value.trim();
+      const cargo = document.getElementById("profileCargo").value.trim();
+      button.disabled = true;
+      profileNotice("profileNotice", "Guardando perfil…", false);
+      try {
+        if (profileCanEditCargo && cargo !== profileCurrentCargo) {
+          const roleUpdate = await client.functions.invoke("invite-team-member", {
+            body: { action: "set_cargo", cargo: cargo },
+          });
+          if (roleUpdate.error) {
+            let message = roleUpdate.error.message;
+            try {
+              const response = await roleUpdate.error.context.json();
+              message = response.error || message;
+            } catch (ignore) {}
+            throw new Error(message || "No se pudo actualizar el cargo.");
+          }
+          if (roleUpdate.data?.error) throw new Error(roleUpdate.data.error);
+          profileCurrentCargo = cargo;
+          const refreshed = await client.auth.refreshSession();
+          if (!refreshed.error && refreshed.data?.session?.user)
+            profileAuthUser = refreshed.data.session.user;
+        }
+        const accountUpdate = await client.auth.updateUser({
+          data: { ...(profileAuthUser.user_metadata || {}), display_name: name },
+        });
+        if (accountUpdate.error) throw accountUpdate.error;
+        if (accountUpdate.data?.user) profileAuthUser = accountUpdate.data.user;
+        const saved = await client
+          .from("hub_user_profiles")
+          .update({ display_name: name, phone: phone })
+          .eq("user_id", profileAuthUser.id);
+        if (saved.error) throw saved.error;
+        const displayName = name || profileAuthUser.email || "Usuario";
+        userName = displayName;
+        try {
+          sessionStorage.setItem(KEY, displayName);
+          if (localStorage.getItem(REMEMBER_KEY) === "1") localStorage.setItem(KEY, displayName);
+        } catch (ignore) {}
+        document.getElementById("hubName").textContent = displayName;
+        document.getElementById("hubAvatar").textContent = initials(displayName);
+        document.getElementById("profileCargoBadge").textContent = cargo || "Cargo por definir";
+        document.querySelector(".portal-user .user-role").textContent =
+          cargo || roleLabel(profileAuthUser.app_metadata?.hub_role);
+        profileNotice("profileNotice", "Perfil y cargo actualizados.", false);
+      } catch (error) {
+        profileNotice(
+          "profileNotice",
+          error.message ||
+            "No se pudo actualizar el perfil. Revisa tu sesión e inténtalo de nuevo.",
+          true,
+        );
+        console.error("Error guardando perfil Hub Recsa:", error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    document.getElementById("updateEmail").addEventListener("click", async function () {
+      if (!profileAuthUser) return;
+      const input = document.getElementById("profileEmail"),
+        email = input.value.trim(),
+        button = this;
+      if (!email || !input.checkValidity()) {
+        input.reportValidity();
+        return;
+      }
+      if (email.toLowerCase() === String(profileAuthUser.email || "").toLowerCase()) {
+        profileNotice("profileNotice", "Ese ya es el correo actual de la cuenta.", false);
+        return;
+      }
+      button.disabled = true;
+      profileNotice("profileNotice", "Solicitando cambio de correo…", false);
+      try {
+        const { data, error } = await window.recsaSupabase.auth.updateUser({ email });
+        if (error) throw error;
+        if (data?.user?.email && data.user.email.toLowerCase() === email.toLowerCase()) {
+          profileAuthUser = data.user;
+          profileNotice("profileNotice", "Correo actualizado.", false);
+        } else {
+          profileNotice(
+            "profileNotice",
+            "Solicitud enviada. Revisa tu correo y confirma el cambio; la cuenta seguirá usando la dirección actual hasta completar la confirmación.",
+            false,
+          );
+        }
+      } catch (error) {
+        profileNotice(
+          "profileNotice",
+          "No se pudo solicitar el cambio. Revisa el correo e inténtalo de nuevo.",
+          true,
+        );
+        console.error("Error actualizando correo de Hub Recsa:", error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    passwordForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!profileAuthUser) return;
+      const password = document.getElementById("newPassword").value,
+        confirmation = document.getElementById("confirmPassword").value,
+        button = document.getElementById("updatePassword");
+      if (password.length < 8) {
+        profileNotice("passwordNotice", "Usa al menos 8 caracteres.", true);
+        return;
+      }
+      if (password !== confirmation) {
+        profileNotice("passwordNotice", "Las contraseñas no coinciden.", true);
+        return;
+      }
+      button.disabled = true;
+      profileNotice("passwordNotice", "Actualizando contraseña…", false);
+      try {
+        const { error } = await window.recsaSupabase.auth.updateUser({ password });
+        if (error) throw error;
+        passwordForm.reset();
+        profileNotice("passwordNotice", "Contraseña actualizada.", false);
+      } catch (error) {
+        profileNotice(
+          "passwordNotice",
+          "No se pudo cambiar la contraseña. Vuelve a iniciar sesión e inténtalo otra vez.",
+          true,
+        );
+        console.error("Error actualizando contraseña de Hub Recsa:", error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+  function roleLabel(role) {
+    const key = String(role || "")
+      .trim()
+      .toLowerCase();
+    const labels = {
+      admin: "Administrador",
+      administrador: "Administrador",
+      jefe: "Jefatura",
+      diseñador: "Diseñador",
+      disenador: "Diseñador",
+      designer: "Diseñador",
+      maestro: "Maestro",
+      ayudante: "Ayudante",
+    };
+    return labels[key] || "Cargo por definir";
+  }
+  async function loadSettingsProfile(host) {
+    const client = window.recsaSupabase;
+    if (!client) {
+      profileNotice(
+        "profileNotice",
+        "Supabase no está disponible. Recarga la página e inténtalo de nuevo.",
+        true,
+      );
+      return;
+    }
+    try {
+      const auth = await client.auth.getUser();
+      if (!host.isConnected) return;
+      if (auth.error || !auth.data?.user) throw auth.error || new Error("no-session");
+      profileAuthUser = auth.data.user;
+      const appRole = String(profileAuthUser.app_metadata?.hub_role || "")
+        .trim()
+        .toLowerCase();
+      const roleResult = await client
+        .from("hub_job_roles")
+        .select("role_key,name,admin_permissions")
+        .order("name", { ascending: true });
+      if (!host.isConnected) return;
+      if (roleResult.error)
+        throw new Error(
+          "No se pudo cargar el catálogo de cargos. Ejecuta supabase/job-roles.sql en Supabase.",
+        );
+      const roles = roleResult.data || [];
+      const userRole = roles.find(function (role) {
+        return String(role.role_key || "").toLowerCase() === appRole;
+      });
+      profileCargoPermission = userRole
+        ? !!userRole.admin_permissions
+        : ["admin", "administrador"].includes(appRole);
+      profileCanEditCargo = profileCargoPermission && !workerPreview;
+      const query = await client
+        .from("hub_user_profiles")
+        .select("user_id,display_name,phone,cargo")
+        .eq("user_id", profileAuthUser.id)
+        .maybeSingle();
+      if (!host.isConnected) return;
+      if (query.error) throw query.error;
+      let profile = query.data;
+      if (!profile) {
+        const inserted = await client
+          .from("hub_user_profiles")
+          .insert({
+            user_id: profileAuthUser.id,
+            display_name: String(
+              profileAuthUser.user_metadata?.display_name ||
+                profileAuthUser.user_metadata?.full_name ||
+                profileAuthUser.email ||
+                "",
+            ).trim(),
+            phone: "",
+          })
+          .select("user_id,display_name,phone,cargo")
+          .single();
+        if (inserted.error) throw inserted.error;
+        profile = inserted.data;
+      }
+      if (!host.isConnected) return;
+      const escapeOption = function (value) {
+        return String(value || "").replace(/[&<>"']/g, function (char) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+        });
+      };
+      const cargoSelect = document.getElementById("profileCargo");
+      cargoSelect.innerHTML =
+        '<option value="">Por definir</option>' +
+        roles
+          .map(function (role) {
+            return (
+              '<option value="' +
+              escapeOption(role.name) +
+              '">' +
+              escapeOption(role.name) +
+              "</option>"
+            );
+          })
+          .join("");
+      profileCurrentCargo = profile.cargo || "";
+      if (
+        profileCurrentCargo &&
+        !roles.some(function (role) {
+          return role.name === profileCurrentCargo;
+        })
+      ) {
+        const option = document.createElement("option");
+        option.value = profileCurrentCargo;
+        option.textContent = profileCurrentCargo;
+        cargoSelect.appendChild(option);
+      }
+      cargoSelect.value = profileCurrentCargo;
+      document.getElementById("profileName").value = profile.display_name || "";
+      document.getElementById("profileEmail").value = profileAuthUser.email || "";
+      document.getElementById("profilePhone").value = profile.phone || "";
+      updateProfilePreviewControls();
+      document.getElementById("profileCargoBadge").textContent =
+        profile.cargo || "Cargo por definir";
+      document.querySelector(".portal-user .user-role").textContent =
+        profile.cargo || roleLabel(appRole);
+      document.getElementById("saveProfile").disabled = false;
+      document.getElementById("updateEmail").disabled = false;
+      document.getElementById("updatePassword").disabled = false;
+    } catch (error) {
+      profileNotice(
+        "profileNotice",
+        error.message ||
+          "No se pudo cargar tu perfil. Verifica las tablas de perfil y cargos en Supabase.",
+        true,
+      );
+      console.error("Error cargando perfil de Hub Recsa:", error);
+    }
+  }
+  document.getElementById("invitePasswordForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const password = document.getElementById("inviteNewPassword").value,
+      confirmation = document.getElementById("inviteConfirmPassword").value,
+      notice = document.getElementById("invitePasswordNotice");
+    if (password.length < 8) {
+      notice.textContent = "Usa al menos 8 caracteres.";
+      return;
+    }
+    if (password !== confirmation) {
+      notice.textContent = "Las contraseñas no coinciden.";
+      return;
+    }
+    if (!window.recsaSupabase) {
+      notice.textContent = "No se pudo conectar. Recarga el enlace de invitación.";
+      return;
+    }
+    notice.textContent = "Guardando contraseña…";
+    try {
+      const result = await window.recsaSupabase.auth.updateUser({ password: password });
+      if (result.error) throw result.error;
+      const auth = await window.recsaSupabase.auth.getUser();
+      const invited = auth.data && auth.data.user;
+      if (!invited) throw new Error("No hay sesión de invitación.");
+      history.replaceState({}, document.title, window.location.pathname);
+      enterAuthenticatedUser(
+        invited.user_metadata?.display_name || invited.email || "Usuario",
+        false,
+        invited,
+      );
+    } catch (error) {
+      notice.textContent = "El enlace venció o no está activo. Solicita una nueva invitación.";
+      console.error("Error al activar la cuenta:", error);
+    }
+  });
+  document.getElementById("loginForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const email = document.getElementById("loginUser").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const error = document.getElementById("loginError");
+    const submit = this.querySelector('button[type="submit"]');
+    error.style.display = "none";
+    if (!email || !password) {
+      error.textContent = "Ingresa tu correo y contraseña para continuar.";
+      error.style.display = "block";
+      return;
+    }
+    if (!window.recsaSupabase) {
+      error.textContent =
+        "No se pudo conectar con Supabase. Actualiza la página e inténtalo de nuevo.";
+      error.style.display = "block";
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = "Validando…";
+    try {
+      const result = await window.recsaSupabase.auth.signInWithPassword({
+        email: email,
+        password: password,
+      });
+      if (result.error) throw result.error;
+      const signedUser = result.data?.user;
+      const displayName =
+        signedUser?.user_metadata?.display_name || signedUser?.user_metadata?.full_name || email;
+      enterAuthenticatedUser(
+        displayName,
+        document.getElementById("rememberSession").checked,
+        signedUser,
+      );
+    } catch (err) {
+      error.textContent =
+        "No se pudo iniciar sesión. Revisa el correo y la contraseña o confirma que la cuenta esté habilitada en Supabase.";
+      error.style.display = "block";
+    } finally {
+      submit.disabled = false;
+      submit.innerHTML = 'Ingresar <span aria-hidden="true">→</span>';
+    }
+  });
+  document.querySelectorAll("[data-hub-view]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      navigate(button.dataset.hubView);
+    });
+  });
+  document.getElementById("logoutHub").addEventListener("click", logout);
+  const rememberToggle = document.getElementById("rememberSession");
+  let saved = null;
+  let savedMode = null;
+  let rememberSaved = false;
+  try {
+    saved = sessionStorage.getItem(KEY);
+    savedMode = sessionStorage.getItem(AUTH_MODE_KEY);
+    rememberSaved = localStorage.getItem(REMEMBER_KEY) === "1";
+    rememberToggle.checked = rememberSaved;
+  } catch (e) {}
+  async function restoreRememberedSession() {
+    try {
+      if ((!rememberSaved && !(saved && savedMode === "supabase")) || !window.recsaSupabase) {
+        show("login");
+        return;
+      }
+      const auth = await window.recsaSupabase.auth.getUser();
+      if (auth.error || !auth.data?.user)
+        throw auth.error || new Error("No hay una sesión activa.");
+      const name =
+        auth.data.user.user_metadata?.display_name ||
+        auth.data.user.user_metadata?.full_name ||
+        localStorage.getItem(KEY) ||
+        auth.data.user.email ||
+        "Usuario";
+      enterAuthenticatedUser(name, rememberSaved, auth.data.user);
+    } catch (e) {
+      try {
+        localStorage.removeItem(REMEMBER_KEY);
+        localStorage.removeItem(KEY);
+        localStorage.removeItem(AUTH_MODE_KEY);
+      } catch (ignore) {}
+      show("login");
+    }
+  }
+  if (new URLSearchParams(window.location.search).get("accept-invite") === "1") {
+    show("invite");
+  } else {
+    if (saved && savedMode !== "supabase") {
+      try {
+        sessionStorage.removeItem(KEY);
+        sessionStorage.removeItem(AUTH_MODE_KEY);
+      } catch (ignore) {}
+    }
+    restoreRememberedSession();
+  }
+})();
