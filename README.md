@@ -11,6 +11,12 @@
 - En Materiales puedes buscar por artículo o proyecto. El uso de archivos que muestra Inicio suma los tamaños registrados por el Hub y usa 1 GB como referencia. No representa la cuota real de otros servicios de la cuenta.
 - En el optimizador puedes ingresar medidas o cargar una plantilla. Sin sesión los proyectos se guardan en el navegador. Con sesión se guardan en tu cuenta y puedes enviar al Hub una fila por tipo de plancha.
 
+## Notificaciones
+
+La campana reúne señales activas, altas de materiales de los últimos 30 días y atrasos de proyectos activos. Para mencionar a una o más personas, abre la ficha y elige **Señales y pendientes → Añadir → Etiquetar al equipo**. La mención identifica la cuenta en la descripción compartida de la señal. Es visible para el equipo.
+
+Las cinco preferencias de Configuración se guardan en la cuenta de Supabase. Las lecturas se guardan por usuario en el navegador. La campana se actualiza con los cambios del taller, al abrirse y cada dos minutos mientras la pestaña está visible. Los atrasos usan la fecha de Santiago y el mismo calendario de etapas del Gantt. Listo silencia el atraso de la etapa actual.
+
 ## Desarrollo y pruebas
 
 El sitio funciona con HTML, CSS y JavaScript en GitHub Pages, sin compilación. Sirve la carpeta por HTTP. Para ensayar escrituras usa un entorno de prueba, ya que `supabase-client.js` conecta con el servicio del taller.

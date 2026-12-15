@@ -118,7 +118,7 @@
       return projectActiveSignals(p)
         .map(function (s) {
           var label = signalLabel(s),
-            d = s.description ? " · " + s.description : "";
+            d = s.description ? " · " + HubNotices.label(s.description) : "";
           return (
             '<span class="project-signal-icon signal-' +
             esc(signalClass(s)) +
@@ -151,7 +151,7 @@
         '</span><div class="project-signal-row-copy"><strong>' +
         esc(label) +
         "</strong>" +
-        (s.description ? "<p>" + esc(s.description) + "</p>" : "") +
+        (s.description ? "<p>" + esc(HubNotices.label(s.description)) + "</p>" : "") +
         (s.created_at ? "<small>" + esc(labelDateTime(s.created_at)) + "</small>" : "") +
         '</div><button type="button" data-action="toggle-project-signal" data-signal-id="' +
         esc(s.id) +
@@ -196,7 +196,9 @@
           '<label>Detalle (opcional)<textarea name="pending_description" maxlength="500" placeholder="Agrega un detalle"></textarea></label></div>' +
           '<p data-signal-fields="ready" hidden>Quedará marcado como listo para ' +
           esc(next || "la siguiente etapa") +
-          '.</p><div class="project-signal-form-actions"><button class="project-detail-primary" type="submit" ' +
+          ".</p>" +
+          HubNotices.picker() +
+          '<div class="project-signal-form-actions"><button class="project-detail-primary" type="submit" ' +
           (authUser && !signalsSchemaReady
             ? 'disabled title="Aplica supabase/hub-project-signals.sql"'
             : "") +
@@ -277,11 +279,12 @@
           signal_type: type,
           severity: type === "alert" ? severity : null,
           pending_category: type === "pending" ? category : null,
-          description,
+          description: HubNotices.tag(description, fd.getAll("notifyUser")),
           created_by: authUser.id,
         });
         if (error) throw error;
         signalFormOpen = false;
+        HubNotices.refresh();
         await refreshProjectData("Señal activada.");
       } catch (error) {
         detailMessage = error.message || "No se pudo activar la señal.";
@@ -324,6 +327,7 @@
           .eq("id", id)
           .eq("project_id", p.id);
         if (error) throw error;
+        HubNotices.refresh();
         await refreshProjectData(active ? "Señal reactivada." : "Señal desactivada.");
       } catch (error) {
         detailMessage = error.message || "No se pudo actualizar la señal.";
@@ -1276,7 +1280,7 @@
             var actor = authUser && String(item.actor_id) === String(authUser.id) ? "Tú" : "Equipo";
             return (
               '<li class="project-history-item"><p>' +
-              esc(item.event_text) +
+              esc(HubNotices.label(item.event_text)) +
               "</p><small>" +
               esc(actor) +
               " · " +
@@ -1621,7 +1625,7 @@
         list
           .map(function (s) {
             var label = signalLabel(s),
-              d = s.description ? " · " + s.description : "";
+              d = s.description ? " · " + HubNotices.label(s.description) : "";
             return (
               '<span class="gantt-signal-icon gantt-signal-' +
               esc(signalClass(s)) +
@@ -1653,35 +1657,7 @@
         '<span class="gantt-legend-signal">⏳ Listo para avanzar</span><span class="gantt-legend-signal">🚨 Alerta</span><span class="gantt-legend-signal">📌 Pendiente</span></div>'
       );
     }
-    function stageTimelineFor(p) {
-      var result = {},
-        start = parseDate(p.start_date),
-        end = parseDate(p.delivery_date),
-        saved = p.stage_timelines && typeof p.stage_timelines === "object" ? p.stage_timelines : {};
-      if (!start || !end || end < start) return result;
-      var total = Math.max(1, Math.round((end - start) / 86400000) + 1);
-      STATUSES.forEach(function (stage, index) {
-        var value = saved[stage.id],
-          from = value && parseDate(value.start_date),
-          to = value && parseDate(value.end_date);
-        if (from && to && to >= from) {
-          result[stage.id] = { start_date: dateISO(from), end_date: dateISO(to) };
-          return;
-        }
-        var offsetStart = Math.floor((total * index) / STATUSES.length),
-          offsetEnd = Math.max(
-            offsetStart,
-            Math.floor((total * (index + 1)) / STATUSES.length) - 1,
-          );
-        if (index === STATUSES.length - 1) offsetEnd = total - 1;
-        var a = new Date(start),
-          b = new Date(start);
-        a.setDate(a.getDate() + offsetStart);
-        b.setDate(b.getDate() + offsetEnd);
-        result[stage.id] = { start_date: dateISO(a), end_date: dateISO(b) };
-      });
-      return result;
-    }
+    const stageTimelineFor = HubUI.stageTimelineFor;
     function dateISO(d) {
       return (
         d.getFullYear() +

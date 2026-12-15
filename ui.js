@@ -4,7 +4,7 @@
   const icon = (name) =>
     '<svg class="ui-icon" aria-hidden="true"><use href="' +
     root +
-    "assets/icons.svg?v=0.2.0#" +
+    "assets/icons.svg?v=0.2.1#" +
     name +
     '"></use></svg>';
   const escape = (value) =>
@@ -245,7 +245,39 @@
     return { data, error: null };
   }
 
+  // La ficha de atrasos y el Gantt utilizan los mismos plazos por etapa.
+  function stageTimelineFor(p) {
+    var result = {},
+      start = dateFromISO(p.start_date),
+      end = dateFromISO(p.delivery_date),
+      saved = p.stage_timelines && typeof p.stage_timelines === "object" ? p.stage_timelines : {};
+    if (!start || !end || end < start) return result;
+    var total = Math.max(1, Math.round((end - start) / 86400000) + 1);
+    stages.forEach(function (stage, index) {
+      var value = saved[stage.id],
+        from = value && dateFromISO(value.start_date),
+        to = value && dateFromISO(value.end_date);
+      if (from && to && to >= from) {
+        result[stage.id] = { start_date: localDate(from), end_date: localDate(to) };
+        return;
+      }
+      var offsetStart = Math.floor((total * index) / stages.length),
+        offsetEnd = Math.max(offsetStart, Math.floor((total * (index + 1)) / stages.length) - 1);
+      if (index === stages.length - 1) offsetEnd = total - 1;
+      var a = new Date(start),
+        b = new Date(start);
+      a.setDate(a.getDate() + offsetStart);
+      b.setDate(b.getDate() + offsetEnd);
+      result[stage.id] = { start_date: localDate(a), end_date: localDate(b) };
+    });
+    return result;
+  }
+
+  function dateFromISO(value) {
+    return value ? new Date(value + "T12:00:00") : null;
+  }
   window.HubUI = {
+    stageTimelineFor,
     fetchRows,
     patchDialog,
     icon,

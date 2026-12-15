@@ -159,9 +159,11 @@
     roleNode.textContent = "Cuenta registrada";
     setAccessPreviewUser("supabase", user);
     roleNode.textContent = roleLabel(user?.app_metadata?.hub_role);
+    HubNotices.start(user);
     openHub();
   }
   async function logout() {
+    HubNotices.stop();
     dispose();
     finder.close();
     showMenu(false);
@@ -311,7 +313,7 @@
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
-      searchProjects();
+      if (!document.querySelector("dialog[open]")) searchProjects();
     }
   });
   function route() {
@@ -396,6 +398,7 @@
     host.replaceChildren(document.getElementById("settingsTemplate").content.cloneNode(true));
     const profileForm = document.getElementById("profileForm"),
       passwordForm = document.getElementById("passwordForm");
+    HubNotices.settings();
     loadSettingsProfile(host);
     profileForm.addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -427,7 +430,7 @@
             profileAuthUser = refreshed.data.session.user;
         }
         const accountUpdate = await client.auth.updateUser({
-          data: { ...(profileAuthUser.user_metadata || {}), display_name: name },
+          data: { display_name: name },
         });
         if (accountUpdate.error) throw accountUpdate.error;
         if (accountUpdate.data?.user) profileAuthUser = accountUpdate.data.user;

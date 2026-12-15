@@ -155,3 +155,56 @@ test("Todas las referencias locales de las páginas apuntan a archivos existente
     }
   }
 });
+
+const notices = { exports: {} };
+vm.runInNewContext(read("notices.js"), { module: notices, HubUI: ui });
+const { buildFeed, label, day } = notices.exports;
+const me = "f37dba2d-0000-4d1b-b54b-ad196fc9881b";
+const fixture = {
+  projects: [{ id: 1, status: "planned", start_date: "2026-12-01", delivery_date: "2026-12-20" }],
+  signals: [
+    {
+      id: "a",
+      project_id: 1,
+      created_by: "other",
+      description: "Revisar @[Ana](" + me + ")",
+      created_at: "2026-12-02",
+      signal_type: "alert",
+    },
+  ],
+  requests: [],
+  people: [],
+};
+test("Una mención funciona con alertas silenciadas y no duplica la alerta", () => {
+  for (const prefs of [{}, { alert: false }]) {
+    const feed = buildFeed(fixture, me, prefs, "2026-12-03");
+    assert.equal(feed.length, 1);
+    assert.equal(feed[0].type, "mention");
+  }
+  assert.equal(label(fixture.signals[0].description), "Revisar @Ana");
+  assert.equal(buildFeed(fixture, me, { alert: false, mention: false }, "2026-12-03").length, 0);
+  assert.equal(buildFeed(fixture, "other", {}, "2026-12-03").length, 0);
+});
+test("El Gantt solo avisa después del último día, distingue una entrega y respeta Listo", () => {
+  const data = { ...fixture, signals: [] };
+  assert.equal(day(new Date("2026-12-11T01:15:00Z")), "2026-12-10");
+  assert.equal(buildFeed(data, me, {}, "2026-12-10").length, 0);
+  assert.equal(buildFeed(data, me, {}, "2026-12-11")[0].type, "stage");
+  assert.equal(buildFeed(data, me, {}, "2026-12-21").length, 2);
+  data.signals = [{ project_id: 1, signal_type: "ready" }];
+  assert.equal(buildFeed(data, me, {}, "2026-12-21").length, 1);
+  assert.equal(buildFeed(data, me, { delivery: false }, "2026-12-21").length, 0);
+});
+test("Una importación produce un solo aviso de compra y respeta las preferencias", () => {
+  const row = {
+    project_id: 1,
+    actor_id: "other",
+    event_text: "Agregó el material Encina",
+    created_at: "2026-12-03T12:10:00Z",
+  };
+  const data = { ...fixture, signals: [], requests: [row, row, { ...row, actor_id: me }] };
+  const feed = buildFeed(data, me, {}, "2026-12-03");
+  assert.equal(feed.length, 1);
+  assert.match(feed[0].message, /2 materiales/);
+  assert.equal(buildFeed(data, me, { material: false }, "2026-12-03").length, 0);
+});
