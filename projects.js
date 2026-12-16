@@ -1442,7 +1442,7 @@
         esc(fileCategory(file.category, file.category_label)) +
         " · " +
         esc(formatBytes(file.size_bytes)) +
-        '</small></span></a><button class="project-file-remove" type="button" data-action="delete-project-file" data-file-id="' +
+        '</small></span></a><button class="project-file-remove file-rename" type="button" data-action="rename-file" data-file-id="'+esc(file.id)+'" title="Renombrar archivo" aria-label="Renombrar '+esc(name)+'">'+HubUI.icon("pencil")+'</button><button class="project-file-remove" type="button" data-action="delete-project-file" data-file-id="' +
         esc(file.id) +
         '" aria-label="Eliminar ' +
         esc(name) +
@@ -3479,6 +3479,53 @@
         });
         if (mi && confirm("¿Quitar “" + mi.name + "” de la lista de materiales?"))
           deleteMaterial(mi.id);
+      } else if (b.dataset.action === "rename-file") {
+        const file = detailFiles.find(f => String(f.id) === b.dataset.fileId);
+        if (!file) return;
+        const old = file.original_name;
+        const ext = old.match(/\.[^.]+$/)?.[0] || "";
+        const base = old.slice(0, old.length - ext.length);
+        const id = detailProjectId;
+        const dialog = document.createElement("dialog");
+        dialog.className = "part-editor";
+        dialog.setAttribute("aria-label", "Renombrar archivo");
+        dialog.innerHTML = '<form><h2>Renombrar archivo</h2><label>Nuevo nombre<input type="text" required maxlength="240"></label>' +
+          '<p></p><footer><button type="button">Cancelar</button><button type="submit" class="project-add-button">Guardar</button></footer></form>';
+        const input = dialog.querySelector("input");
+        input.value = base;
+        const note = dialog.querySelector("p");
+        note.textContent = ext ? "Se conserva la extensión " + ext : "";
+        dialog.onkeydown = e => e.stopPropagation();
+        dialog.onclose = () => dialog.remove();
+        dialog.querySelector("button").onclick = () => dialog.close();
+        dialog.querySelector("form").onsubmit = async e => {
+          e.preventDefault();
+          const value = input.value.trim();
+          const name = value.toLowerCase().endsWith(ext.toLowerCase()) ? value : value + ext;
+          if (!value || /[\\/]/.test(value) || name.toLowerCase() === ext.toLowerCase()) {
+            note.textContent = "Escribe un nombre válido.";
+            return;
+          }
+          if (name === old) return dialog.close();
+          const save = dialog.querySelector('[type="submit"]');
+          if (save.disabled) return;
+          save.disabled = true;
+          note.textContent = "Guardando…";
+          try {
+            const { error } = await client.from("hub_project_files")
+              .update({ original_name: name }).eq("id", file.id).eq("project_id", id)
+              .eq("original_name", old).select("id").single();
+            if (error) throw error;
+            dialog.close();
+            if (detailProjectId === id && host) await loadProjectDetail();
+          } catch (error) {
+            save.disabled = false;
+            note.textContent = error.code === "42501" ? "Falta habilitar el cambio de nombre en Supabase." : "No se pudo cambiar el nombre. Actualiza el proyecto e inténtalo de nuevo.";
+          }
+        };
+        document.body.append(dialog);
+        dialog.showModal();
+        input.select();
       } else if (b.dataset.action === "delete-project-file") {
         var fi = detailFiles.find(function (x) {
           return String(x.id) === String(b.dataset.fileId);

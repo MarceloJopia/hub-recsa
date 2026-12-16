@@ -2187,3 +2187,6 @@ body.project-detail-open {
     padding-inline: 5px;
   }
 }
+
+.project-file-tile .file-rename { right:auto; left:calc(50% - 39px); color:var(--navy); }
+.file-rename svg {width:14px;height:14px}

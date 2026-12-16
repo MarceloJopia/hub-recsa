@@ -98,7 +98,7 @@
     );
   }
   function overview(projects, materialsOK) {
-    const pending = projects.filter((p) => p.pending);
+    const pending = projects.filter((p) => p.pending && p.total > p.bought);
     const total = projects.reduce((n, p) => n + p.total, 0);
     const bought = projects.reduce((n, p) => n + p.bought, 0);
     const percent = total ? Math.round((100 * bought) / total) : 0;

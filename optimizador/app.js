@@ -323,7 +323,7 @@ function groupPieces() {
   }
   return [...map.values()];
 }
-async function downloadSegmentedExcel(status) {
+async function downloadSegmentedExcel(status, forHub = false) {
   status.hidden = false;
   status.className = "status";
   status.textContent = "Preparando Excel…";
@@ -731,6 +731,7 @@ async function downloadSegmentedExcel(status) {
       }),
       link = document.createElement("a"),
       project = (activeProject?.name || "Proyecto RECSA").replace(/[<>:"/\\|?*]/g, " ").trim();
+    if (forHub) return blob;
     link.href = URL.createObjectURL(blob);
     link.download = `${project || "Proyecto RECSA"} - listado separado.xlsx`;
     link.click();
@@ -738,6 +739,7 @@ async function downloadSegmentedExcel(status) {
     status.textContent = "Excel listo para descargar con las hojas Por módulo y Por plancha.";
     status.className = "status success";
   } catch (error) {
+    if (forHub) throw error;
     status.textContent = "No se pudo crear el Excel separado. " + error.message;
     status.className = "status error";
   }
@@ -1540,10 +1542,11 @@ async function copyProjectList() {
 var hubExportFocusTarget = null,
   hubExportBodyOverflow = "";
 function setHubExportVisibility(visible) {
-  var button = document.getElementById("exportHubMaterials");
-  if (button) button.hidden = !visible;
+  document.querySelectorAll(".hub-export-action").forEach(b => b.hidden = !visible);
 }
+let hubSending = false;
 function closeHubMaterialExport() {
+  if (hubSending) return;
   var modal = document.getElementById("hubMaterialExportModal");
   if (!modal || modal.hidden) return;
   modal.hidden = true;
@@ -1551,7 +1554,8 @@ function closeHubMaterialExport() {
   document.body.style.overflow = hubExportBodyOverflow;
   if (hubExportFocusTarget && hubExportFocusTarget.focus) hubExportFocusTarget.focus();
 }
-async function openHubMaterialExport() {
+async function openHubMaterialExport(event) {
+  const kind = event.currentTarget.dataset.hubFile || "";
   var cloud = window.recsaSupabase,
     modal = document.getElementById("hubMaterialExportModal"),
     select = document.getElementById("hubExportProject"),
@@ -1577,6 +1581,10 @@ async function openHubMaterialExport() {
   status.textContent = "Comprobando sesión y proyectos…";
   status.className = "hub-export-message";
   confirmButton.disabled = true;
+  confirmButton.dataset.kind = kind;
+  confirmButton.textContent = kind ? "Subir archivo" : "Agregar al listado";
+  $("#hubExportTitle").textContent = event.currentTarget.textContent.replace("↗", "").trim();
+  select.disabled = false;
   select.innerHTML = "";
   summary.textContent =
     "Se agregará un elemento por cada tipo de plancha, con su cantidad. El resto de la lista del proyecto se conserva.";
@@ -1601,7 +1609,15 @@ async function openHubMaterialExport() {
     })
     .join("");
   try {
+    if (kind) {
+      summary.textContent = "Se guardará en Archivos del proyecto para todo el equipo.";
+      preview.innerHTML = "<li><strong>" + esc(hubFileName(kind)) + "</strong><span>" +
+        (kind === "pdf" ? sheets.length + " pág." : "Por módulo y por plancha") + "</span></li>";
+      if (kind === "excel" && (!raw.length || !sourceExcelBase64))
+        throw Error("Carga el .xlsx original en Piezas para generar el listado separado.");
+    }
     var auth = await cloud.auth.getUser();
+    if (modal.hidden || confirmButton.dataset.kind !== kind) return;
     if (auth.error || !auth.data || !auth.data.user) {
       setHubExportVisibility(false);
       throw new Error("Inicia sesión en Hub Recsa para enviar materiales.");
@@ -1616,6 +1632,8 @@ async function openHubMaterialExport() {
     );
     if (result.error) throw result.error;
     var projects = result.data || [];
+    if (modal.hidden || confirmButton.dataset.kind !== kind) return;
+    select.innerHTML = "";
     if (!projects.length) {
       status.textContent =
         "No hay proyectos activos en el Hub para seleccionar. Crea uno primero en Proyectos.";
@@ -1635,6 +1653,7 @@ async function openHubMaterialExport() {
     status.textContent =
       "Cada tipo de plancha se agregará como un elemento con su cantidad total y quedará pendiente de compra.";
     status.className = "hub-export-message";
+    if (kind) status.textContent = "Selecciona el proyecto que recibirá el archivo.";
     confirmButton.disabled = false;
     select.focus();
   } catch (error) {
@@ -1660,7 +1679,10 @@ async function exportHubMaterialsToProject() {
     return;
   }
   button.disabled = true;
-  status.textContent = "Enviando materiales…";
+  const kind = button.dataset.kind;
+  hubSending = true;
+  select.disabled = true;
+  status.textContent = kind ? "Preparando archivo…" : "Enviando materiales…";
   status.className = "hub-export-message";
   try {
     var auth = await cloud.auth.getUser();
@@ -1679,6 +1701,13 @@ async function exportHubMaterialsToProject() {
       throw new Error(
         "Ese proyecto ya no está disponible. Cierra esta ventana y vuelve a elegir uno.",
       );
+    if (kind) {
+      await uploadHubFile(cloud, projectId, auth.data.user.id, kind, status);
+      status.textContent = "Archivo guardado en “" + projectResult.data.name + "”.";
+      status.className = "hub-export-message success";
+      button.textContent = "Subido";
+      return;
+    }
     var existing = await cloud
       .from("hub_project_material_items")
       .select("sort_order")
@@ -1720,7 +1749,7 @@ async function exportHubMaterialsToProject() {
   } catch (error) {
     var message = String((error && error.message) || "No se pudieron agregar las planchas.");
     if (
-      /hub_project_material_items|hub_project_materials|does not exist|schema cache|foreign key/i.test(
+      !kind && /hub_project_material_items|hub_project_materials|does not exist|schema cache|foreign key/i.test(
         message,
       )
     )
@@ -1729,6 +1758,9 @@ async function exportHubMaterialsToProject() {
     status.textContent = message;
     status.className = "hub-export-message error";
     button.disabled = false;
+    select.disabled = false;
+  } finally {
+    hubSending = false;
   }
 }
 
@@ -2319,7 +2351,7 @@ function savePieceEdit(id, form) {
   saveActiveProject();
 }
 document.getElementById("copyProjectList").addEventListener("click", copyProjectList);
-document.getElementById("exportHubMaterials").addEventListener("click", openHubMaterialExport);
+document.querySelectorAll(".hub-export-action").forEach(b => b.addEventListener("click", openHubMaterialExport));
 document.getElementById("hubExportClose").addEventListener("click", closeHubMaterialExport);
 document.getElementById("hubExportCancel").addEventListener("click", closeHubMaterialExport);
 document.getElementById("hubExportConfirm").addEventListener("click", exportHubMaterialsToProject);

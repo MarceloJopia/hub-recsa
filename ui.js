@@ -4,7 +4,7 @@
   const icon = (name) =>
     '<svg class="ui-icon" aria-hidden="true"><use href="' +
     root +
-    "assets/icons.svg?v=0.2.7#" +
+    "assets/icons.svg?v=0.2.8#" +
     name +
     '"></use></svg>';
   const escape = (value) =>

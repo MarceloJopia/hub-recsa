@@ -429,7 +429,9 @@
       const visible = projects.filter((p) => {
         const state = projectCard(p.id).status;
         return (
-          (filter === "all" || (filter === "pending" ? state !== "listo" : filter === state)) &&
+          (filter === "all" || (filter === "pending"
+            ? state !== "listo" && projectItems(p.id).some(item => !item.purchased)
+            : filter === state && (state === "listo" || projectItems(p.id).length > 0))) &&
           HubUI.matches(query, p.name, p.client_name, ...projectItems(p.id).map((i) => i.name))
         );
       });

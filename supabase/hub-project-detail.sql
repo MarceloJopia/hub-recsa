@@ -42,6 +42,7 @@ alter table public.hub_project_activity enable row level security;
 
 revoke all on table public.hub_project_files from anon, authenticated;
 grant select, insert, delete on table public.hub_project_files to authenticated;
+grant update (original_name) on public.hub_project_files to authenticated;
 drop policy if exists "Authenticated users manage project files" on public.hub_project_files;
 create policy "Authenticated users manage project files"
   on public.hub_project_files for all to authenticated
