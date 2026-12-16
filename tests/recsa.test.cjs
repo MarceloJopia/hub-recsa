@@ -288,3 +288,39 @@ test("El calendario conserva una instalación programada aunque el proyecto siga
   assert.equal(bars[0].end, 4);
   assert.equal(p.status, "backlog");
 });
+
+test("Tandas independientes, sin rellenar huecos ni perder fechas en otras etapas", () => {
+  const first = { start_date: "2026-12-10", end_date: "2026-12-11" },
+    second = { start_date: "2026-12-23", end_date: "2026-12-24" };
+  const project = {
+    start_date: "2026-12-01",
+    delivery_date: "2026-12-31",
+    stage_timelines: {
+      in_progress: ui.stageRange([first, second]),
+      done: ui.stageRange([second, first]),
+    },
+  };
+  const ranges = ui.stageTimelineFor(project);
+  assert.equal(ranges.done.end_date, second.end_date);
+  assert.equal(ranges.done.start_date, first.start_date);
+  const parts = ui.stageParts(ranges.in_progress);
+  assert.equal(
+    ui.calendarWeek(
+      "2026-12-14",
+      parts.map((r) => ({ from: r.start_date, to: r.end_date })),
+    ).bars.length,
+    0,
+  );
+  parts[1].start_date = "2026-12-22";
+  ranges.in_progress = ui.stageRange(parts);
+  const saved = ui.stageTimelineFor({
+    ...project,
+    stage_timelines: JSON.parse(JSON.stringify(ranges)),
+  });
+  assert.equal(saved.in_progress.parts[1].start_date, "2026-12-22");
+  assert.equal(saved.in_progress.parts[0].end_date, first.end_date);
+  assert.equal(saved.done.parts[0].start_date, second.start_date);
+  assert.equal(ui.stageRange(parts.slice(0, 1)).end_date, first.end_date);
+  assert.throws(() => ui.stageRange([]));
+  assert.throws(() => ui.stageRange([{ start_date: second.start_date, end_date: first.end_date }]));
+});

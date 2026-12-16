@@ -4,7 +4,7 @@
   const icon = (name) =>
     '<svg class="ui-icon" aria-hidden="true"><use href="' +
     root +
-    "assets/icons.svg?v=0.2.3#" +
+    "assets/icons.svg?v=0.2.4#" +
     name +
     '"></use></svg>';
   const escape = (value) =>
@@ -268,6 +268,28 @@
     }
     return { days, bars };
   }
+  // Las etapas antiguas sin tandas siguen siendo un único intervalo.
+  function stageParts(range) {
+    if (!range) return [];
+    return range.parts?.length ? range.parts : [range];
+  }
+  function stageRange(parts) {
+    if (!parts.length) throw new Error("La etapa necesita al menos una tanda.");
+    const dates = parts.map(({ start_date, end_date }) => {
+      if (!start_date || !end_date || start_date > end_date)
+        throw new Error("Revisa las fechas de la tanda.");
+      return { start_date, end_date };
+    });
+    if (dates.length === 1) return dates[0];
+    return {
+      start_date: dates.reduce(
+        (v, d) => (d.start_date < v ? d.start_date : v),
+        dates[0].start_date,
+      ),
+      end_date: dates.reduce((v, d) => (d.end_date > v ? d.end_date : v), dates[0].end_date),
+      parts: dates,
+    };
+  }
   function stageTimelineFor(p) {
     var result = {},
       start = dateFromISO(p.start_date),
@@ -280,7 +302,12 @@
         from = value && dateFromISO(value.start_date),
         to = value && dateFromISO(value.end_date);
       if (from && to && to >= from) {
-        result[stage.id] = { start_date: localDate(from), end_date: localDate(to) };
+        result[stage.id] =
+          Array.isArray(value.parts) &&
+          value.parts.length &&
+          value.parts.every((d) => d?.start_date && d.end_date && d.start_date <= d.end_date)
+            ? stageRange(value.parts)
+            : { start_date: localDate(from), end_date: localDate(to) };
         return;
       }
       var offsetStart = Math.floor((total * index) / stages.length),
@@ -301,6 +328,8 @@
   window.HubUI = {
     calendarWeek,
     stageTimelineFor,
+    stageParts,
+    stageRange,
     fetchRows,
     patchDialog,
     icon,

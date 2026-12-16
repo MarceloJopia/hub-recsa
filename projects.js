@@ -1074,7 +1074,15 @@
             : stageTimelineFor(p)[ganttStageFilter];
         if (!range?.start_date || !range.end_date || range.start_date > range.end_date)
           missing.push(p);
-        else items.push({ p, from: range.start_date, to: range.end_date });
+        else
+          HubUI.stageParts(range).forEach((part, i, parts) =>
+            items.push({
+              p,
+              from: part.start_date,
+              to: part.end_date,
+              name: parts.length > 1 ? "T" + (i + 1) + " · " + p.name : p.name,
+            }),
+          );
       }
       items.sort((a, b) => a.from.localeCompare(b.from) || b.to.localeCompare(a.to));
       let grid = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
@@ -1095,9 +1103,9 @@
                 `<time datetime="${day}" style="grid-column:${i + 1}" class="${day === today ? "today" : day.slice(0, 7) !== dateISO(first).slice(0, 7) ? "outside" : ""}"><span>${Number(day.slice(-2))}</span></time>`,
             )
             .join("");
-        for (const { p, from, to, start, end, lane } of bars) {
-          const info = esc(p.name + " · " + HubUI.dateLabel(from) + " – " + HubUI.dateLabel(to));
-          grid += `<button ${open(p)} title="${info}" aria-label="${info}" style="grid-column:${start + 1}/${end + 2};grid-row:${lane + 2};--tone:${safeColor(p.color)}">${esc(p.name)}</button>`;
+        for (const { p, name, from, to, start, end, lane } of bars) {
+          const info = esc(name + " · " + HubUI.dateLabel(from) + " – " + HubUI.dateLabel(to));
+          grid += `<button ${open(p)} title="${info}" aria-label="${info}" style="grid-column:${start + 1}/${end + 2};grid-row:${lane + 2};--tone:${safeColor(p.color)}">${esc(name)}</button>`;
         }
         grid += "</div>";
       }
@@ -1928,7 +1936,7 @@
       drag.bar.title = "Proyecto: " + labelDate(drag.start) + " – " + labelDate(drag.end);
     }
     function beginProjectBarResize(e, handle) {
-      if (!handle || e.button !== 0) return;
+      if (!handle || e.button !== 0 || savingParts) return;
       var id = String(handle.dataset.projectId),
         p = projects.find(function (x) {
           return String(x.id) === id;
@@ -2007,7 +2015,7 @@
         return;
       }
       var handle = e.target.closest && e.target.closest("[data-stage-resize]");
-      if (!handle || e.button !== 0) return;
+      if (!handle || e.button !== 0 || savingParts) return;
       var id = String(handle.dataset.projectId),
         stage = handle.dataset.stageId,
         p = projects.find(function (x) {
@@ -2016,7 +2024,9 @@
       if (!p || (authUser && !stageSchemaReady)) return;
       var bar = handle.closest(".gantt-stage-bar"),
         chart = handle.closest(".gantt-chart"),
-        range = stageTimelineFor(p)[stage],
+        timeline = stageTimelineFor(p)[stage],
+        partIndex = Number(bar.dataset.partIndex),
+        range = HubUI.stageParts(timeline)[partIndex],
         start = parseDate(range && range.start_date),
         end = parseDate(range && range.end_date),
         projectStart = parseDate(p.start_date),
@@ -2029,6 +2039,8 @@
       stageDrag = {
         id: id,
         stage: stage,
+        partIndex,
+        original: JSON.stringify(timeline),
         edge: handle.dataset.stageResize,
         startX: e.clientX,
         chartWidth: Math.max(1, chart.clientWidth),
@@ -2087,19 +2099,9 @@
         return String(x.id) === drag.id;
       });
       if (!p) return;
-      var previousTimelines = p.stage_timelines || {},
-        timelines = stageTimelineFor(p);
-      timelines[drag.stage] = { start_date: drag.rangeStart, end_date: drag.rangeEnd };
-      p.stage_timelines = timelines;
-      if (
-        !(await saveProject({ id: p.id, stage_timelines: timelines }, false, function () {
-          detailMessage = "Fechas del proceso actualizadas.";
-          detailMessageError = false;
-        }))
-      ) {
-        p.stage_timelines = previousTimelines;
-        draw();
-      }
+      const parts = HubUI.stageParts(stageTimelineFor(p)[drag.stage]).slice();
+      parts[drag.partIndex] = { start_date: drag.rangeStart, end_date: drag.rangeEnd };
+      await saveParts(p, drag.stage, parts, drag.original);
     }
     function cancelStageResize() {
       const space = host?.querySelector("#projectWorkspace");
@@ -2113,93 +2115,163 @@
       stageDrag = null;
       draw();
     }
-    function stageMarkup(p, todayLabel, tx) {
-      var id = String(p.id),
-        ranges = stageTimelineFor(p),
-        current = p.status || "backlog",
-        readyFor = stageSchemaReady || !authUser,
-        palette = stageColorPalette(p.color);
-      var rows = STATUSES.map(function (stage, index) {
-        var range = ranges[stage.id];
-        if (!range) return "";
-        var from = parseDate(range.start_date),
-          to = parseDate(range.end_date),
-          base = parseDate(ganttStartDate),
-          left = base
-            ? Math.max(0, (Math.round((from - base) / 86400000) / ganttWindowDays) * 100)
-            : 0,
-          right = base
-            ? Math.min(100, ((Math.round((to - base) / 86400000) + 1) / ganttWindowDays) * 100)
-            : 0,
-          active = stage.id === current;
-        return (
-          '<div class="gantt-stage-row' +
-          (active ? " is-active" : "") +
-          '"><div class="gantt-stage-name"><span>' +
-          esc(stage.label) +
-          "</span>" +
-          (active ? "<small>Etapa actual</small>" : "") +
-          '</div><div class="gantt-chart" data-today="' +
-          esc(todayLabel) +
-          '">' +
-          (tx >= 0 && tx <= 100
-            ? '<span class="gantt-today-line" data-date="' +
-              esc(todayLabel) +
-              '" title="Hoy: ' +
-              esc(todayLabel) +
-              '" style="left:' +
-              tx +
-              '%"></span>'
-            : "") +
-          "<span " +
-          (right <= left ? "hidden " : "") +
-          'class="gantt-stage-bar stage-' +
-          esc(stage.id) +
-          (active ? " is-active" : "") +
-          '" data-project-id="' +
-          esc(id) +
-          '" data-stage-id="' +
-          esc(stage.id) +
-          '" data-date-start="' +
-          esc(range.start_date) +
-          '" data-date-end="' +
-          esc(range.end_date) +
-          '" style="left:' +
-          left +
-          "%;width:" +
-          Math.max(0, right - left) +
-          "%;background-color:" +
-          palette[index] +
-          '" title="' +
-          esc(stage.label) +
-          ": " +
-          esc(labelDate(range.start_date)) +
+    let savingParts = false;
+    async function saveParts(p, stage, parts, original) {
+      if (savingParts) return false;
+      const latest = projects.find((item) => item.id === p.id);
+      if (
+        !latest ||
+        JSON.stringify(stageTimelineFor(latest)[stage]) !== original ||
+        latest.start_date !== p.start_date ||
+        latest.delivery_date !== p.delivery_date
+      ) {
+        HubUI.notify("Las fechas cambiaron. Vuelve a abrir la etapa.", true);
+        cancelStageResize();
+        draw();
+        return false;
+      }
+      const timelines = stageTimelineFor(latest);
+      timelines[stage] = HubUI.stageRange(parts);
+      savingParts = true;
+      try {
+        const ok = await saveProject({ id: p.id, stage_timelines: timelines }, false);
+        if (!ok) {
+          const space = host?.querySelector("#projectWorkspace");
+          if (space) space.rendered = null;
+          draw();
+          HubUI.notify("No se pudieron guardar las fechas.", true);
+        }
+        return ok;
+      } finally {
+        savingParts = false;
+      }
+    }
+    function partEditor(control) {
+      const { projectId, stageId, part } = control.dataset;
+      const p = projects.find((p) => String(p.id) === projectId);
+      if (!p || !stageSchemaReady || savingParts) return;
+      const range = stageTimelineFor(p)[stageId],
+        parts = HubUI.stageParts(range).slice();
+      const original = JSON.stringify(range),
+        adding = part === "add",
+        index = adding ? parts.length : Number(part);
+      const label = STATUSES.find((s) => s.id === stageId).label;
+      const next = isoShift(range.end_date, 1);
+      const suggested =
+        next > p.delivery_date ? p.delivery_date : next < p.start_date ? p.start_date : next;
+      const selected = parts[index] || { start_date: suggested, end_date: suggested };
+      const dialog = document.createElement("dialog");
+      dialog.className = "part-editor";
+      dialog.setAttribute("aria-labelledby", "partTitle");
+      const limits = `min="${esc(p.start_date)}" max="${esc(p.delivery_date)}" required`;
+      dialog.innerHTML = `<form><small>${esc(p.name)}</small>
+      <h2 id="partTitle">${esc(label)} · Tanda ${index + 1}</h2>
+      <p>Plazo del proyecto · ${esc(HubUI.dateLabel(p.start_date))} – ${esc(HubUI.dateLabel(p.delivery_date))}</p>
+      <div><label>Inicio<input type="date" name="from" value="${esc(selected.start_date)}" ${limits}></label>
+      <label>Término<input type="date" name="to" value="${esc(selected.end_date)}" ${limits}></label></div>
+      <footer>${!adding && parts.length > 1 ? '<button type="button" class="remove-part">Eliminar tanda</button>' : ""}
+      <button type="button" class="cancel-part">Cancelar</button><button type="submit" class="project-add-button">${adding ? "Agregar tanda" : "Guardar"}</button></footer></form>`;
+      host.append(dialog);
+      dialog.onclose = () => dialog.remove();
+      dialog.querySelector(".cancel-part").onclick = () => dialog.close();
+      const form = dialog.querySelector("form"),
+        { from, to } = form.elements;
+      from.onchange = () => {
+        if (to.value < from.value) to.value = from.value;
+      };
+      form.oninput = () => to.setCustomValidity("");
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        if (to.value < from.value) {
+          to.setCustomValidity("El término debe ser igual o posterior al inicio.");
+          to.reportValidity();
+          return;
+        }
+        const updated = parts.slice();
+        updated[index] = { start_date: from.value, end_date: to.value };
+        await HubUI.busy(e.submitter, async () => {
+          if (await saveParts(p, stageId, updated, original)) dialog.close();
+        });
+      };
+      const remove = dialog.querySelector(".remove-part");
+      if (remove)
+        remove.onclick = () => {
+          if (!confirm("¿Eliminar la tanda " + (index + 1) + " de " + label + "?")) return;
+          HubUI.busy(remove, async () => {
+            if (
+              await saveParts(
+                p,
+                stageId,
+                parts.filter((_, i) => i !== index),
+                original,
+              )
+            )
+              dialog.close();
+          });
+        };
+      dialog.showModal();
+    }
+    function partControls(p, stage, index, count, filtered) {
+      if (!stageSchemaReady) return "";
+      const attrs = `type="button" data-project-id="${esc(p.id)}" data-stage-id="${stage.id}"`;
+      const title = esc(stage.label + " de " + p.name);
+      return `<div class="part-actions">
+        <button ${attrs} data-part="${index}" aria-label="Editar tanda ${index + 1} de ${title}" title="Editar fechas de la tanda ${index + 1}">${filtered && count > 1 ? index + 1 + "/" + count : HubUI.icon("pencil")}</button>
+        ${index === 0 || filtered ? `<button ${attrs} data-part="add" aria-label="Agregar tanda de ${title}" title="Agregar tanda de ${title}">${HubUI.icon("plus-lg")}</button>` : ""}
+      </div>`;
+    }
+    function partBar(p, stage, range, index, count, filtered) {
+      const { left, width } = projectBarBounds(range.start_date, range.end_date);
+      if (width <= 0) return "";
+      const end = isoShift(ganttStartDate, ganttWindowDays - 1);
+      const color = stageColorPalette(p.color)[STATUSES.indexOf(stage)];
+      const title = esc(
+        stage.label +
+          (count > 1 ? " · Tanda " + (index + 1) : "") +
+          " · " +
+          p.name +
+          " · " +
+          labelDate(range.start_date) +
           " – " +
-          esc(labelDate(range.end_date)) +
-          '">' +
-          (readyFor
-            ? '<span class="gantt-stage-resize left" data-stage-resize="start" data-project-id="' +
-              esc(id) +
-              '" data-stage-id="' +
-              esc(stage.id) +
-              '" role="button" tabindex="0" aria-label="Ajustar inicio de ' +
-              esc(stage.label) +
-              '"></span><span class="gantt-stage-resize right" data-stage-resize="end" data-project-id="' +
-              esc(id) +
-              '" data-stage-id="' +
-              esc(stage.id) +
-              '" role="button" tabindex="0" aria-label="Ajustar término de ' +
-              esc(stage.label) +
-              '"></span>'
-            : "") +
-          '</span><span class="gantt-date-tooltip" role="tooltip" hidden></span></div></div>'
-        );
+          labelDate(range.end_date),
+      );
+      const attrs = `data-project-id="${esc(p.id)}" data-stage-id="${stage.id}"`;
+      const handle = (edge, side, label) =>
+        stageSchemaReady
+          ? `<span class="gantt-stage-resize ${side}" data-stage-resize="${edge}" ${attrs} aria-label="Ajustar ${label} de ${title}"></span>`
+          : "";
+      return `<span class="gantt-stage-bar stage-${stage.id} ${filtered ? "gantt-filtered-stage-bar" : stage.id === p.status ? "is-active" : ""}"
+        ${attrs} data-part-index="${index}" data-date-start="${range.start_date < ganttStartDate ? ganttStartDate : esc(range.start_date)}" data-date-end="${range.end_date > end ? end : esc(range.end_date)}"
+        style="left:${left}%;width:${width}%;background-color:${color}" title="${title}">
+        ${range.start_date >= ganttStartDate ? handle("start", "left", "inicio") : ""}
+        ${range.end_date <= end ? handle("end", "right", "término") : ""}</span>`;
+    }
+    function stageMarkup(p, todayLabel, tx) {
+      const ranges = stageTimelineFor(p);
+      const line =
+        tx >= 0 && tx < 100
+          ? `<span class="gantt-today-line" data-date="${esc(todayLabel)}" style="left:${tx}%"></span>`
+          : "";
+      const rows = STATUSES.map((stage) => {
+        const parts = HubUI.stageParts(ranges[stage.id]),
+          active = stage.id === p.status;
+        return parts
+          .map(
+            (range, i) => `<div class="gantt-stage-row${active ? " is-active" : ""}">
+          <div class="gantt-stage-name"><span>${esc(stage.label)}${parts.length > 1 ? " · " + (i + 1) : ""}
+          ${active && i === 0 ? "<small>Etapa actual</small>" : ""}</span>${partControls(p, stage, i, parts.length, false)}</div>
+          <div class="gantt-chart" data-today="${esc(todayLabel)}">${line}${partBar(p, stage, range, i, parts.length, false)}<span class="gantt-date-tooltip" role="tooltip" hidden></span></div></div>`,
+          )
+          .join("");
       }).join("");
-      var note =
-        stageSchemaReady || !authUser
-          ? '<p class="gantt-stage-hint">Arrastra los extremos de la barra del proyecto para ajustar inicio y entrega. Despliega el proyecto para ajustar las fechas de sus sub-barras.</p>'
-          : '<p class="gantt-stage-hint warning">La barra del proyecto ajusta inicio y entrega. Para guardar y ajustar las sub-barras, ejecuta supabase/hub-project-stages.sql en Supabase.</p>';
-      return rows + note;
+      return (
+        rows +
+        '<p class="gantt-stage-hint">' +
+        (stageSchemaReady
+          ? "Usa + para agregar otra tanda a una etapa. Ajusta las fechas con el lápiz o arrastra los extremos de cada barra."
+          : "No se pudieron cargar las fechas editables de las etapas.") +
+        "</p>"
+      );
     }
     function gantt() {
       var today = new Date();
@@ -2263,21 +2335,10 @@
             return !p.archived_at;
           })
           .forEach(function (p) {
-            var range = stageTimelineFor(p)[ganttStageFilter],
-              a = parseDate(range && range.start_date),
-              b = parseDate(range && range.end_date);
-            if (!a || !b || b < start || a >= endRange) return;
-            var left = Math.max(0, (Math.round((a - start) / 86400000) / days) * 100),
-              right = Math.min(100, ((Math.round((b - start) / 86400000) + 1) / days) * 100),
-              visibleStart = a < start ? new Date(start) : new Date(a),
-              visibleEnd = b >= endRange ? new Date(endRange.getTime() - 86400000) : new Date(b);
-            dated.push({
-              p: p,
-              left: left,
-              width: Math.max(0, right - left),
-              dateStart: dateISO(visibleStart),
-              dateEnd: dateISO(visibleEnd),
-              stageRange: range,
+            const parts = HubUI.stageParts(stageTimelineFor(p)[ganttStageFilter]);
+            parts.forEach((range, index) => {
+              if (range.end_date >= ganttStartDate && range.start_date < dateISO(endRange))
+                dated.push({ p, range, index, count: parts.length });
             });
           });
       }
@@ -2292,56 +2353,8 @@
         .map(function (x) {
           var id = String(x.p.id);
           if (ganttStageFilter !== "all") {
-            var stage = STATUSES.find(function (s) {
-                return s.id === ganttStageFilter;
-              }),
-              index = STATUSES.findIndex(function (s) {
-                return s.id === ganttStageFilter;
-              }),
-              palette = stageColorPalette(x.p.color),
-              canResize = stageSchemaReady || !authUser,
-              bar =
-                '<span class="gantt-stage-bar gantt-filtered-stage-bar stage-' +
-                esc(ganttStageFilter) +
-                '" data-project-id="' +
-                esc(id) +
-                '" data-stage-id="' +
-                esc(ganttStageFilter) +
-                '" data-date-start="' +
-                esc(x.dateStart) +
-                '" data-date-end="' +
-                esc(x.dateEnd) +
-                '" style="left:' +
-                x.left +
-                "%;width:" +
-                x.width +
-                "%;background-color:" +
-                palette[index] +
-                '" title="' +
-                esc((stage && stage.label) || "Etapa") +
-                ": " +
-                esc(x.p.name) +
-                " · " +
-                esc(labelDate(x.stageRange.start_date)) +
-                " – " +
-                esc(labelDate(x.stageRange.end_date)) +
-                '">' +
-                (canResize
-                  ? '<span class="gantt-stage-resize left" data-stage-resize="start" data-project-id="' +
-                    esc(id) +
-                    '" data-stage-id="' +
-                    esc(ganttStageFilter) +
-                    '" role="button" tabindex="0" aria-label="Ajustar inicio de ' +
-                    esc((stage && stage.label) || "etapa") +
-                    '"></span><span class="gantt-stage-resize right" data-stage-resize="end" data-project-id="' +
-                    esc(id) +
-                    '" data-stage-id="' +
-                    esc(ganttStageFilter) +
-                    '" role="button" tabindex="0" aria-label="Ajustar término de ' +
-                    esc((stage && stage.label) || "etapa") +
-                    '"></span>'
-                  : "") +
-                "</span>";
+            const stage = STATUSES.find((s) => s.id === ganttStageFilter);
+            const bar = partBar(x.p, stage, x.range, x.index, x.count, true);
             return (
               '<div class="gantt-row gantt-project-row gantt-filtered-row"><div class="gantt-name"><button type="button" class="gantt-project-name" title="Abrir ' +
               esc(x.p.name) +
@@ -2352,6 +2365,7 @@
               "</button>" +
               ganttStageNumberBadge(x.p.status || "backlog") +
               ganttSignalMarkup(x.p) +
+              partControls(x.p, stage, x.index, x.count, true) +
               '</div><div class="gantt-chart" data-today="' +
               esc(todayLabel) +
               '">' +
@@ -3078,6 +3092,11 @@
       });
     }
     function click(e) {
+      const partControl = e.target.closest("[data-part]");
+      if (partControl) {
+        partEditor(partControl);
+        return;
+      }
       if (e.target.closest("[data-change-stage]")) return;
       const control = e.target.closest("[data-view],[data-month],[data-sort]");
       if (control) {

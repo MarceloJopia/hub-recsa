@@ -425,7 +425,12 @@
   z-index: 1;
   width: 14px;
   transform: translateX(-50%);
-  background: linear-gradient(to right, transparent 6px, rgba(255, 122, 89, 0.78) 6px 8px, transparent 8px);
+  background: linear-gradient(
+    to right,
+    transparent 6px,
+    rgba(255, 122, 89, 0.78) 6px 8px,
+    transparent 8px
+  );
   cursor: help;
 }
 .gantt-unscheduled {
@@ -1649,5 +1654,119 @@
   .project-grid th:first-child {
     min-width: 132px;
     max-width: 145px;
+  }
+}
+
+.gantt-stage-row .gantt-stage-name {
+  padding: 6px 9px 6px 22px;
+  gap: 4px;
+}
+.gantt-stage-name > span {
+  flex: 1;
+  min-width: 85px;
+  overflow-wrap: anywhere;
+}
+.gantt-stage-name small {
+  display: block;
+  font-weight: 500;
+  color: var(--muted);
+}
+.part-actions {
+  display: flex;
+  gap: 3px;
+  flex: none;
+  margin-left: auto;
+}
+.part-actions button {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  background: white;
+  color: var(--navy);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px;
+  font-size: 13px;
+}
+.part-actions button:hover {
+  background: var(--bg);
+  color: var(--orange-dark);
+  border-color: currentColor;
+}
+.part-actions svg {
+  width: 14px;
+  height: 14px;
+}
+.part-editor {
+  margin: auto;
+  width: min(450px, 94vw);
+  padding: 22px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  color: var(--navy);
+  box-shadow: var(--shadow);
+}
+.part-editor::backdrop {
+  background: #132f4580;
+}
+.part-editor small {
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.part-editor h2 {
+  font-size: 20px;
+  margin: 6px 0;
+}
+.part-editor p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.part-editor form > div,
+.part-editor footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.part-editor label {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 650;
+}
+.part-editor input {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  margin-top: 6px;
+}
+.part-editor footer {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.part-editor button:not(.project-add-button) {
+  background: white;
+  border: 1px solid var(--border);
+  padding: 9px;
+  color: inherit;
+  font-weight: 650;
+  border-radius: 8px;
+}
+.part-editor footer .remove-part:not(.project-add-button) {
+  margin-right: auto;
+  color: #b42318;
+}
+@media (max-width: 760px) {
+  .gantt-stage-row .gantt-stage-name {
+    padding-left: 8px;
+  }
+  .gantt-filtered-row .gantt-name {
+    flex-wrap: wrap;
   }
 }
