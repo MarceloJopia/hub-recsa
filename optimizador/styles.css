@@ -3009,3 +3009,12 @@ body .shell .manual-piece-entry-grid {
     width: 100%;
   }
 }
+
+.profile-form .profile-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));
+  gap:16px 12px;
+}
+.profile-form .unit {background:white}
+.profile-hint {display:block;margin-top:5px;color:var(--muted);font-size:13px;font-weight:400;line-height:1.4}
+.profile-form .unit:has([aria-invalid="true"]){border-color:#b42318;box-shadow:0 0 0 1px #b42318}
+.profile-hint.is-error{color:#a22919;font-weight:600}

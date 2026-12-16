@@ -175,9 +175,6 @@ button {
   border-color: var(--orange);
   box-shadow: 0 0 0 3px rgba(255, 122, 89, 0.13);
 }
-.field input::placeholder {
-  color: #9aa6b2;
-}
 .primary,
 .secondary {
   display: inline-flex;

@@ -78,7 +78,9 @@ html :is(input, select, textarea):focus-visible {
   outline-offset: 1px;
 }
 html body :is(input, textarea)::placeholder {
-  color: #647689;
+  color: #718195;
+  font-weight: 400;
+  font-style: italic;
   opacity: 1;
 }
 :where(button, a, [role="button"], input, textarea, select, summary) {

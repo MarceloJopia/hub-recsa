@@ -1349,11 +1349,32 @@ function renderProfiles() {
   );
   updateRun();
 }
+const profileFields = Array.from(document.querySelectorAll("#profileForm input[required]"));
+function profileFeedback(input, validate) {
+  const hint = document.getElementById(input.id + "Hint");
+  hint.dataset.example ??= hint.textContent;
+  const numeric = input.type === "number";
+  const invalid = numeric
+    ? !Number.isFinite(input.valueAsNumber) || input.valueAsNumber <= 0
+    : !input.value.trim();
+  const showError = validate && invalid;
+  input.setAttribute("aria-invalid", String(showError));
+  hint.classList.toggle("is-error", showError);
+  hint.textContent = showError
+    ? numeric ? "Ingresa una medida mayor que 0." : "Completa este campo."
+    : hint.dataset.example;
+  return !invalid;
+}
+for (const field of profileFields) {
+  field.addEventListener("input", () => profileFeedback(field, field.getAttribute("aria-invalid") === "true"));
+}
 function clearProfileForm() {
   editingId = null;
   $("#profileForm").classList.add("hidden");
-  for (let id of ["profileName", "profileMaterial", "profileThickness", "profileL", "profileW"])
-    $(`#${id}`).value = "";
+  for (const field of profileFields) {
+    field.value = "";
+    profileFeedback(field, false);
+  }
   $("#profileRotate").checked = false;
   $("#saveProfile").textContent = "Guardar tablero";
 }
@@ -1375,32 +1396,26 @@ function editProfile(id) {
   $("#profileL").value = p.length;
   $("#profileW").value = p.width;
   $("#profileRotate").checked = p.rotate;
+  profileFields.forEach(field => profileFeedback(field, false));
   $("#saveProfile").textContent = "Guardar cambios";
   $("#profileForm").classList.remove("hidden");
   $("#profileForm").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 $("#saveProfile").onclick = () => {
+  const invalid = profileFields.filter(field => !profileFeedback(field, true));
+  if (invalid.length) {
+    invalid[0].focus();
+    return;
+  }
   let p = {
     id: editingId || `profile-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     name: $("#profileName").value.trim(),
     material: $("#profileMaterial").value.trim(),
-    thickness: num($("#profileThickness").value),
-    length: num($("#profileL").value),
-    width: num($("#profileW").value),
+    thickness: $("#profileThickness").valueAsNumber,
+    length: $("#profileL").valueAsNumber,
+    width: $("#profileW").valueAsNumber,
     rotate: $("#profileRotate").checked,
   };
-  if (
-    !p.name ||
-    !p.material ||
-    ![p.thickness, p.length, p.width].every(Number.isFinite) ||
-    p.thickness <= 0 ||
-    p.length <= 0 ||
-    p.width <= 0
-  ) {
-    $("#message").textContent =
-      "Completa nombre, material, espesor, largo y ancho con valores válidos.";
-    return;
-  }
   $("#message").textContent = "";
   if (editingId) profiles = profiles.map((x) => (x.id === editingId ? p : x));
   else profiles.push(p);
