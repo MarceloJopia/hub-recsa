@@ -407,3 +407,33 @@ test("Listo conserva tandas previas y evita inventar fechas si hay tandas futura
   assert.equal(ui.readyTimeline(p, "2026-12-12T15:00:00Z"), null);
   assert.equal(ui.readyTimeline({ ...p, delivery_date: null }, "2026-12-16T15:00:00Z"), null);
 });
+
+test("Gantt: entrega vencida fuera del periodo, barra histórica y exclusión de archivados", () => {
+  const source = read("projects.js");
+  const project = { id: "p", status: "planned", name: "Cocina",
+    start_date: "2026-12-01", delivery_date: "2026-12-07" };
+  const context = {
+    Date: class extends Date { constructor(...args) { super(...(args.length ? args : [2026, 11, 16])); } },
+    projects: [project, { ...project, name: "Archivado", archived_at: "2026-12-08" }],
+    HubUI: ui, ganttScale: "week", prefs: { week: 12, day: 14 },
+    periodOptions: { week: [12], day: [14] }, shiftPeriods: 0, ganttMotion: "",
+    ganttStageFilter: "all", expandedGanttProjects: {}, stageTimelineFor: ui.stageTimelineFor,
+    esc: String, dateISO: ui.localDate, parseDate: s => new Date(s + "T00:00:00"),
+    safeColor: () => "#ffffff", ganttStageNumberBadge: () => "", ganttSignalMarkup: () => "",
+    stageFilter: () => "", ganttMarkerLegend: () => "", authUser: null,
+  };
+  const render = () => vm.runInNewContext(
+    source.slice(source.indexOf("function startWeek("), source.indexOf("function stagePosition(")) +
+    source.slice(source.indexOf("function overdueRow("), source.indexOf("function renderDetailHost(")) +
+    "gantt()", context);
+  for (const scale of ["day", "week"]) {
+    context.ganttScale = scale;
+    context.shiftPeriods = 0;
+    const row = render();
+    assert.match(row, /9 días de atraso/);
+    assert.doesNotMatch(row, /Archivado|gantt-bar-label/);
+    context.shiftPeriods = scale === "day" ? -11 : -2;
+    assert.match(render(), /gantt-bar-label/);
+    assert.doesNotMatch(render(), /días de atraso/);
+  }
+});

@@ -364,6 +364,38 @@
   min-height: 53px;
   border-bottom: 1px solid var(--border);
 }
+.gantt-row.gantt-overdue,
+.gantt-overdue .gantt-name {
+  background: #fff5f2;
+}
+.gantt-overdue .gantt-name {
+  box-shadow: inset 4px 0 #ce432b;
+}
+.gantt-delay {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: #803429;
+}
+.gantt-delay strong {
+  background: #ffe1da;
+  color: #9c2818;
+  border-radius: 16px;
+  padding: 4px 10px;
+}
+.gantt-delay button {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
 .gantt-name {
   display: flex;
   align-items: center;

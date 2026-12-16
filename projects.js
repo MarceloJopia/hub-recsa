@@ -2410,6 +2410,23 @@
         "</p>"
       );
     }
+    function overdueRow(p, todayISO) {
+      const days = (Date.parse(todayISO) - Date.parse(p.delivery_date)) / 86400000;
+      const id = esc(p.id);
+      return `<div class="gantt-row gantt-project-row gantt-overdue">
+        <div class="gantt-name">
+          <button type="button" class="gantt-project-name" title="Abrir ${esc(p.name)}"
+            data-action="open-project" data-project-id="${id}">${esc(p.name)}</button>
+          ${ganttStageNumberBadge(p.status || "backlog")}${ganttSignalMarkup(p)}
+        </div>
+        <div class="gantt-delay">
+          <strong>${days} ${days === 1 ? "día" : "días"} de atraso</strong>
+          <span>Entrega prevista · ${esc(HubUI.dateLabel(p.delivery_date))}</span>
+          ${p.start_date ? `<button type="button" data-gantt-delivery="${esc(p.delivery_date)}"
+            aria-label="Ver plazo de ${esc(p.name)}">← Ver plazo</button>` : ""}
+        </div>
+      </div>`;
+    }
     function gantt() {
       var today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -2439,6 +2456,9 @@
       }
       var dated = [],
         unscheduled = [];
+      const todayISO = dateISO(today);
+      const isOverdue = p => p.delivery_date && p.delivery_date < todayISO &&
+        p.delivery_date < ganttStartDate;
       if (ganttStageFilter === "all") {
         projects
           .filter(function (p) {
@@ -2447,6 +2467,10 @@
           .forEach(function (p) {
             var a = parseDate(p.start_date),
               b = parseDate(p.delivery_date);
+            if (isOverdue(p)) {
+              dated.push({ p, overdue: true });
+              return;
+            }
             if (!a || !b) {
               unscheduled.push(p);
               return;
@@ -2473,10 +2497,13 @@
           })
           .forEach(function (p) {
             const parts = HubUI.stageParts(stageTimelineFor(p)[ganttStageFilter]);
+            const before = dated.length;
             parts.forEach((range, index) => {
               if (range.end_date >= ganttStartDate && range.start_date < dateISO(endRange))
                 dated.push({ p, range, index, count: parts.length });
             });
+            if (dated.length === before && p.status === ganttStageFilter && isOverdue(p))
+              dated.push({ p, overdue: true });
           });
       }
       var todayLabel = new Intl.DateTimeFormat("es-CL", {
@@ -2488,6 +2515,7 @@
         tx = (Math.round((today - start) / 86400000) / days) * 100;
       var rows = dated
         .map(function (x) {
+          if (x.overdue) return overdueRow(x.p, todayISO);
           var id = String(x.p.id);
           if (ganttStageFilter !== "all") {
             const stage = STATUSES.find((s) => s.id === ganttStageFilter);
@@ -3310,6 +3338,19 @@
           prefs.scale = scale;
           rememberViews();
         }
+        return;
+      }
+      const delivery = e.target.closest("[data-gantt-delivery]");
+      if (delivery) {
+        const day = parseDate(delivery.dataset.ganttDelivery);
+        const week = ganttScale === "week";
+        const anchor = week ? startWeek(new Date()) : new Date();
+        const target = week ? startWeek(day) : day;
+        const gap = Date.parse(dateISO(target)) - Date.parse(dateISO(anchor));
+        shiftPeriods = gap / (86400000 * (week ? 7 : 1)) - Math.floor(prefs[ganttScale] / 2);
+        ganttStageFilter = "all";
+        ganttMotion = "previous";
+        draw();
         return;
       }
       var sh = e.target.closest("[data-shift]");
