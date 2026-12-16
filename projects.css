@@ -1770,3 +1770,19 @@
     flex-wrap: wrap;
   }
 }
+
+.part-name-field {
+  display: block;
+  margin-bottom: 14px;
+}
+.gantt-filtered-row .part-caption {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  color: var(--blue);
+}
+.gantt-chart .gantt-date-tooltip {
+  max-width: min(420px, 95%);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -324,3 +324,22 @@ test("Tandas independientes, sin rellenar huecos ni perder fechas en otras etapa
   assert.throws(() => ui.stageRange([]));
   assert.throws(() => ui.stageRange([{ start_date: second.start_date, end_date: first.end_date }]));
 });
+
+test("El nombre de una tanda sobrevive al dividir, cambiar fechas y volver a una sola", () => {
+  const project = { start_date: "2026-12-01", delivery_date: "2026-12-31" };
+  const readParts = (parts) =>
+    ui.stageParts(
+      ui.stageTimelineFor({
+        ...project,
+        stage_timelines: { in_progress: JSON.parse(JSON.stringify(ui.stageRange(parts))) },
+      }).in_progress,
+    );
+  const a = { start_date: "2026-12-01", end_date: "2026-12-05", name: "  cocina  " };
+  const b = { start_date: "2026-12-10", end_date: "2026-12-15", name: "closets" };
+  const single = readParts([a]);
+  assert.equal(single[0].name, "cocina");
+  const both = readParts([...single, b]);
+  assert.equal(both[1].name, "closets");
+  assert.equal(readParts([{ ...both[1], start_date: "2026-12-11" }])[0].name, "closets");
+  assert.equal(readParts([{ ...a, name: "  " }])[0].name, undefined);
+});

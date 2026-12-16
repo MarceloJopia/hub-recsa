@@ -4,7 +4,7 @@
   const icon = (name) =>
     '<svg class="ui-icon" aria-hidden="true"><use href="' +
     root +
-    "assets/icons.svg?v=0.2.4#" +
+    "assets/icons.svg?v=0.2.5#" +
     name +
     '"></use></svg>';
   const escape = (value) =>
@@ -275,10 +275,11 @@
   }
   function stageRange(parts) {
     if (!parts.length) throw new Error("La etapa necesita al menos una tanda.");
-    const dates = parts.map(({ start_date, end_date }) => {
+    const dates = parts.map(({ start_date, end_date, name }) => {
       if (!start_date || !end_date || start_date > end_date)
         throw new Error("Revisa las fechas de la tanda.");
-      return { start_date, end_date };
+      const label = typeof name === "string" ? name.trim() : "";
+      return label ? { start_date, end_date, name: label } : { start_date, end_date };
     });
     if (dates.length === 1) return dates[0];
     return {
@@ -307,7 +308,9 @@
           value.parts.length &&
           value.parts.every((d) => d?.start_date && d.end_date && d.start_date <= d.end_date)
             ? stageRange(value.parts)
-            : { start_date: localDate(from), end_date: localDate(to) };
+            : stageRange([
+                { start_date: localDate(from), end_date: localDate(to), name: value.name },
+              ]);
         return;
       }
       var offsetStart = Math.floor((total * index) / stages.length),

@@ -1080,7 +1080,11 @@
               p,
               from: part.start_date,
               to: part.end_date,
-              name: parts.length > 1 ? "T" + (i + 1) + " · " + p.name : p.name,
+              name: part.name
+                ? part.name + " · " + p.name
+                : parts.length > 1
+                  ? "T" + (i + 1) + " · " + p.name
+                  : p.name,
             }),
           );
       }
@@ -1880,7 +1884,7 @@
         tip.hidden = true;
         return;
       }
-      tip.textContent = label;
+      tip.textContent = bar?.dataset.partName ? bar.dataset.partName + " · " + label : label;
       tip.hidden = false;
       var box = chart.getBoundingClientRect();
       tip.style.left = Math.max(45, Math.min(chart.clientWidth - 45, e.clientX - box.left)) + "px";
@@ -2100,7 +2104,11 @@
       });
       if (!p) return;
       const parts = HubUI.stageParts(stageTimelineFor(p)[drag.stage]).slice();
-      parts[drag.partIndex] = { start_date: drag.rangeStart, end_date: drag.rangeEnd };
+      parts[drag.partIndex] = {
+        ...parts[drag.partIndex],
+        start_date: drag.rangeStart,
+        end_date: drag.rangeEnd,
+      };
       await saveParts(p, drag.stage, parts, drag.original);
     }
     function cancelStageResize() {
@@ -2167,6 +2175,7 @@
       dialog.innerHTML = `<form><small>${esc(p.name)}</small>
       <h2 id="partTitle">${esc(label)} · Tanda ${index + 1}</h2>
       <p>Plazo del proyecto · ${esc(HubUI.dateLabel(p.start_date))} – ${esc(HubUI.dateLabel(p.delivery_date))}</p>
+      <label class="part-name-field">Nombre de la tanda (opcional)<input name="partName" type="text" value="${esc(selected.name || "")}" placeholder="Cocina, closets…" autocomplete="off"></label>
       <div><label>Inicio<input type="date" name="from" value="${esc(selected.start_date)}" ${limits}></label>
       <label>Término<input type="date" name="to" value="${esc(selected.end_date)}" ${limits}></label></div>
       <footer>${!adding && parts.length > 1 ? '<button type="button" class="remove-part">Eliminar tanda</button>' : ""}
@@ -2188,7 +2197,11 @@
           return;
         }
         const updated = parts.slice();
-        updated[index] = { start_date: from.value, end_date: to.value };
+        updated[index] = {
+          start_date: from.value,
+          end_date: to.value,
+          name: form.elements.partName.value.trim(),
+        };
         await HubUI.busy(e.submitter, async () => {
           if (await saveParts(p, stageId, updated, original)) dialog.close();
         });
@@ -2196,7 +2209,16 @@
       const remove = dialog.querySelector(".remove-part");
       if (remove)
         remove.onclick = () => {
-          if (!confirm("¿Eliminar la tanda " + (index + 1) + " de " + label + "?")) return;
+          if (
+            !confirm(
+              "¿Eliminar la tanda " +
+                (selected.name ? "“" + selected.name + "”" : index + 1) +
+                " de " +
+                label +
+                "?",
+            )
+          )
+            return;
           HubUI.busy(remove, async () => {
             if (
               await saveParts(
@@ -2216,7 +2238,7 @@
       const attrs = `type="button" data-project-id="${esc(p.id)}" data-stage-id="${stage.id}"`;
       const title = esc(stage.label + " de " + p.name);
       return `<div class="part-actions">
-        <button ${attrs} data-part="${index}" aria-label="Editar tanda ${index + 1} de ${title}" title="Editar fechas de la tanda ${index + 1}">${filtered && count > 1 ? index + 1 + "/" + count : HubUI.icon("pencil")}</button>
+        <button ${attrs} data-part="${index}" aria-label="Editar tanda ${index + 1} de ${title}" title="Editar nombre y fechas de la tanda ${index + 1}">${filtered && count > 1 ? index + 1 + "/" + count : HubUI.icon("pencil")}</button>
         ${index === 0 || filtered ? `<button ${attrs} data-part="add" aria-label="Agregar tanda de ${title}" title="Agregar tanda de ${title}">${HubUI.icon("plus-lg")}</button>` : ""}
       </div>`;
     }
@@ -2227,7 +2249,7 @@
       const color = stageColorPalette(p.color)[STATUSES.indexOf(stage)];
       const title = esc(
         stage.label +
-          (count > 1 ? " · Tanda " + (index + 1) : "") +
+          (range.name ? " " + range.name : count > 1 ? " · Tanda " + (index + 1) : "") +
           " · " +
           p.name +
           " · " +
@@ -2241,7 +2263,7 @@
           ? `<span class="gantt-stage-resize ${side}" data-stage-resize="${edge}" ${attrs} aria-label="Ajustar ${label} de ${title}"></span>`
           : "";
       return `<span class="gantt-stage-bar stage-${stage.id} ${filtered ? "gantt-filtered-stage-bar" : stage.id === p.status ? "is-active" : ""}"
-        ${attrs} data-part-index="${index}" data-date-start="${range.start_date < ganttStartDate ? ganttStartDate : esc(range.start_date)}" data-date-end="${range.end_date > end ? end : esc(range.end_date)}"
+        ${attrs} data-part-index="${index}" data-part-name="${esc(range.name || "")}" data-date-start="${range.start_date < ganttStartDate ? ganttStartDate : esc(range.start_date)}" data-date-end="${range.end_date > end ? end : esc(range.end_date)}"
         style="left:${left}%;width:${width}%;background-color:${color}" title="${title}">
         ${range.start_date >= ganttStartDate ? handle("start", "left", "inicio") : ""}
         ${range.end_date <= end ? handle("end", "right", "término") : ""}</span>`;
@@ -2258,7 +2280,7 @@
         return parts
           .map(
             (range, i) => `<div class="gantt-stage-row${active ? " is-active" : ""}">
-          <div class="gantt-stage-name"><span>${esc(stage.label)}${parts.length > 1 ? " · " + (i + 1) : ""}
+          <div class="gantt-stage-name"><span>${esc(stage.label)}${range.name ? " " + esc(range.name) : parts.length > 1 ? " · " + (i + 1) : ""}
           ${active && i === 0 ? "<small>Etapa actual</small>" : ""}</span>${partControls(p, stage, i, parts.length, false)}</div>
           <div class="gantt-chart" data-today="${esc(todayLabel)}">${line}${partBar(p, stage, range, i, parts.length, false)}<span class="gantt-date-tooltip" role="tooltip" hidden></span></div></div>`,
           )
@@ -2268,7 +2290,7 @@
         rows +
         '<p class="gantt-stage-hint">' +
         (stageSchemaReady
-          ? "Usa + para agregar otra tanda a una etapa. Ajusta las fechas con el lápiz o arrastra los extremos de cada barra."
+          ? "Usa + para agregar otra tanda a una etapa. Edita el nombre y las fechas con el lápiz o arrastra los extremos de cada barra."
           : "No se pudieron cargar las fechas editables de las etapas.") +
         "</p>"
       );
@@ -2362,6 +2384,9 @@
               esc(id) +
               '">' +
               esc(x.p.name) +
+              (x.range.name
+                ? '<small class="part-caption">' + esc(x.range.name) + "</small>"
+                : "") +
               "</button>" +
               ganttStageNumberBadge(x.p.status || "backlog") +
               ganttSignalMarkup(x.p) +
