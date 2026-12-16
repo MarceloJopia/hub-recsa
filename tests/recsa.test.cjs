@@ -343,3 +343,30 @@ test("El nombre de una tanda sobrevive al dividir, cambiar fechas y volver a una
   assert.equal(readParts([{ ...both[1], start_date: "2026-12-11" }])[0].name, "closets");
   assert.equal(readParts([{ ...a, name: "  " }])[0].name, undefined);
 });
+
+test("Inicio, venta e instalación se reflejan en el Gantt sin alterar las tandas posteriores", () => {
+  const p = {
+    start_date: "2026-12-01",
+    sale_date: "2026-12-12",
+    delivery_date: "2026-12-30",
+    stage_timelines: {
+      installation_start: "2026-12-19",
+      done: ui.stageRange([
+        { name: "closets", start_date: "2026-12-26", end_date: "2026-12-29" },
+        { name: "cocina", start_date: "2026-12-20", end_date: "2026-12-22" },
+      ]),
+    },
+  };
+  const t = ui.stageTimelineFor(p);
+  assert.equal(t.backlog.start_date, p.start_date);
+  assert.equal(t.backlog.end_date, p.sale_date);
+  assert.equal(t.planned.start_date, p.sale_date);
+  assert.equal(t.done.start_date, ui.installationStart(p));
+  assert.equal(t.done.parts[0].start_date, "2026-12-26");
+  assert.equal(t.done.parts[1].name, "cocina");
+  assert.equal(ui.validMilestones(p, "2026-12-31"), false);
+  assert.equal(ui.validMilestones(p, "2026-12-11"), false);
+  assert.equal(ui.validMilestones(p, p.sale_date), true);
+  assert.equal(ui.installationStart({ stage_timelines: { done: t.done } }), "2026-12-19");
+  assert.equal(ui.installationStart({}), "");
+});

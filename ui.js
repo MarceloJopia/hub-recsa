@@ -4,7 +4,7 @@
   const icon = (name) =>
     '<svg class="ui-icon" aria-hidden="true"><use href="' +
     root +
-    "assets/icons.svg?v=0.2.6#" +
+    "assets/icons.svg?v=0.2.7#" +
     name +
     '"></use></svg>';
   const escape = (value) =>
@@ -291,6 +291,24 @@
       parts: dates,
     };
   }
+  function installationStart(p) {
+    const saved = p?.stage_timelines || {};
+    return Object.hasOwn(saved, "installation_start")
+      ? saved.installation_start || ""
+      : saved.done?.start_date || "";
+  }
+  function validMilestones({ start_date, sale_date, delivery_date }, installation) {
+    const dates = [start_date, sale_date, installation, delivery_date].filter(Boolean);
+    return dates.every((date, i) => !i || date >= dates[i - 1]);
+  }
+  function alignBoundary(range, key, date) {
+    if (!date || !range || range[key] === date) return range;
+    const parts = stageParts(range).map((part) => ({ ...part }));
+    const target = parts.find((part) => part[key] === range[key]);
+    target[key] = date;
+    if (target.start_date > target.end_date) target.start_date = target.end_date = date;
+    return stageRange(parts);
+  }
   function stageTimelineFor(p) {
     var result = {},
       start = dateFromISO(p.start_date),
@@ -322,6 +340,15 @@
       b.setDate(b.getDate() + offsetEnd);
       result[stage.id] = { start_date: localDate(a), end_date: localDate(b) };
     });
+    const sale = p.sale_date >= p.start_date && p.sale_date <= p.delivery_date ? p.sale_date : null;
+    result.backlog = alignBoundary(result.backlog, "start_date", p.start_date);
+    result.backlog = alignBoundary(result.backlog, "end_date", sale);
+    result.planned = alignBoundary(result.planned, "start_date", sale);
+    const install = installationStart(p);
+    if (install >= p.start_date && install <= p.delivery_date) {
+      if (!saved.done) result.done.end_date = p.delivery_date;
+      result.done = alignBoundary(result.done, "start_date", install);
+    }
     return result;
   }
 
@@ -330,6 +357,9 @@
   }
   window.HubUI = {
     calendarWeek,
+    installationStart,
+    validMilestones,
+    alignBoundary,
     stageTimelineFor,
     stageParts,
     stageRange,

@@ -571,6 +571,7 @@
         delivery_date: delivery || null,
         color: safeColor(fd.get("color")),
       };
+      if (!applyDates(data, fd, p)) return;
       await saveProject(data, false, function () {
         inlineProjectEditing = false;
         detailMessage = "Proyecto actualizado.";
@@ -782,6 +783,58 @@
         draw();
       }
     }
+    const installationStart = HubUI.installationStart;
+    function installationField(p) {
+      return (
+        '"></label><label>Inicio instalación<input name="installation_start" type="date" value="' +
+        esc(installationStart(p))
+      );
+    }
+    function applyDates(data, fd, p) {
+      const install = String(fd.get("installation_start") || "");
+      if (
+        p &&
+        install === installationStart(p) &&
+        ["start_date", "sale_date", "delivery_date"].every((k) => (p[k] || null) === data[k])
+      )
+        return true;
+      if (!HubUI.validMilestones(data, install)) {
+        alert(
+          "Revisa el orden de las fechas. Inicio, venta, inicio de instalación y entrega deben estar en orden cronológico.",
+        );
+        return false;
+      }
+      const saved = p?.stage_timelines || {};
+      if (install !== installationStart(p)) {
+        if (!stageSchemaReady) {
+          alert("No se pudieron cargar las etapas. Vuelve a intentar.");
+          return false;
+        }
+        data.stage_timelines = { ...saved, installation_start: install || null };
+        if (saved.done && install) {
+          const updated = HubUI.alignBoundary(saved.done, "start_date", install);
+          if (updated.start_date !== install) {
+            alert(
+              "Hay otra tanda de instalación que comienza antes. Ajusta sus fechas en el Gantt.",
+            );
+            return false;
+          }
+          data.stage_timelines.done = updated;
+        }
+      }
+      if (data.sale_date && p?.sale_date !== data.sale_date) {
+        const stages = stageTimelineFor({ ...p, ...data });
+        if (
+          stages.backlog &&
+          (stages.backlog.end_date !== data.sale_date ||
+            stages.planned.start_date !== data.sale_date)
+        ) {
+          alert("Revisa las tandas de venta y desarrollo en el Gantt antes de cambiar la venta.");
+          return false;
+        }
+      }
+      return true;
+    }
     function handleSubmit(e) {
       const form = e.target;
       const actions = {
@@ -950,6 +1003,8 @@
         esc(p.start_date ? labelDate(p.start_date) : "Por definir") +
         '</b></div><div class="project-card-date"><small>Venta</small><b>' +
         esc(p.sale_date ? labelDate(p.sale_date) : "Por definir") +
+        '</b></div><div class="project-card-date"><small>Inicio instalación</small><b>' +
+        esc(installationStart(p) ? labelDate(installationStart(p)) : "Por definir") +
         '</b></div><div class="project-card-date' +
         (p.delivery_date && p.delivery_date < HubUI.localDate() && !showArchived
           ? " overdue"
@@ -982,6 +1037,7 @@
       ["status", "Etapa"],
       ["start_date", "Inicio"],
       ["sale_date", "Venta"],
+      ["installation_start", "Inicio instalación"],
       ["delivery_date", "Entrega"],
     ];
     let orderBy = "name",
@@ -1021,7 +1077,11 @@
     }
     function projectTable(list) {
       const value = (p) =>
-        orderBy === "status" ? String(STATUSES.findIndex((s) => s.id === p.status)) : p[orderBy];
+        orderBy === "installation_start"
+          ? installationStart(p)
+          : orderBy === "status"
+            ? String(STATUSES.findIndex((s) => s.id === p.status))
+            : p[orderBy];
       const collator = new Intl.Collator("es", { numeric: true, sensitivity: "base" });
       list.sort((a, b) => {
         const x = value(a),
@@ -1047,7 +1107,7 @@
           <td><button class="table-name" style="--tone:${safeColor(p.color)}">${name}</button>${ganttSignalMarkup(p)}</td>
           <td>${esc(p.client_name || "—")}</td><td>${stage}</td>
           <td>${esc(HubUI.dateLabel(p.start_date))}</td><td>${esc(HubUI.dateLabel(p.sale_date))}</td>
-          <td class="${!showArchived && p.delivery_date && p.delivery_date < HubUI.localDate() ? "late" : ""}">${esc(HubUI.dateLabel(p.delivery_date))}</td>
+          <td>${esc(HubUI.dateLabel(installationStart(p)))}</td><td class="${!showArchived && p.delivery_date && p.delivery_date < HubUI.localDate() ? "late" : ""}">${esc(HubUI.dateLabel(p.delivery_date))}</td>
           <td>${progress.total ? progress.bought + " / " + progress.total : "—"}</td>
           <td>${Number(projectFilesCount[p.id] || 0)}</td></tr>`;
         })
@@ -1515,6 +1575,7 @@
           esc(p.start_date || "") +
           '"></label><label>Venta<input name="sale_date" type="date" value="' +
           esc(p.sale_date || "") +
+          installationField(p) +
           '"></label><label>Entrega<input name="delivery_date" type="date" value="' +
           esc(p.delivery_date || "") +
           '"></label>' +
@@ -1550,6 +1611,8 @@
           esc(p.start_date ? labelDate(p.start_date) : "Por definir") +
           "</strong></span><span>Venta: <strong>" +
           esc(p.sale_date ? labelDate(p.sale_date) : "Por definir") +
+          "</strong></span><span>Inicio instalación: <strong>" +
+          esc(installationStart(p) ? labelDate(installationStart(p)) : "Por definir") +
           "</strong></span><span>Entrega: <strong>" +
           esc(p.delivery_date ? labelDate(p.delivery_date) : "Por definir") +
           "</strong></span></div>";
@@ -1965,6 +2028,7 @@
         initialStart: dateISO(start),
         initialEnd: dateISO(end),
         saleDate: p.sale_date || "",
+        install: installationStart(p),
         bar: bar,
         startHandle: chart.querySelector('[data-project-resize="start"]'),
         endHandle: chart.querySelector('[data-project-resize="end"]'),
@@ -1977,13 +2041,16 @@
         delta = Math.round(((e.clientX - drag.startX) / drag.chartWidth) * drag.windowDays);
       if (drag.edge === "start") {
         drag.start = isoShift(drag.initialStart, delta);
-        if (drag.start > drag.initialEnd) drag.start = drag.initialEnd;
+        const maxStart =
+          (drag.saleDate >= drag.initialStart && drag.saleDate) || drag.install || drag.initialEnd;
+        if (drag.start > maxStart) drag.start = maxStart;
         drag.end = drag.initialEnd;
       } else {
         drag.start = drag.initialStart;
         drag.end = isoShift(drag.initialEnd, delta);
         var minEnd = drag.initialStart;
         if (drag.saleDate && drag.saleDate > minEnd) minEnd = drag.saleDate;
+        if (drag.install > minEnd) minEnd = drag.install;
         if (drag.end < minEnd) drag.end = minEnd;
       }
       drag.moved = drag.start !== drag.initialStart || drag.end !== drag.initialEnd;
@@ -2138,11 +2205,34 @@
         draw();
         return false;
       }
-      const timelines = stageTimelineFor(latest);
-      timelines[stage] = HubUI.stageRange(parts);
+      const previous = stageTimelineFor(latest)[stage];
+      const range = HubUI.stageRange(parts);
+      const timelines = { ...latest.stage_timelines, [stage]: range };
+      const changes = { id: p.id, stage_timelines: timelines };
+      if (stage === "done") timelines.installation_start = range.start_date;
+      if (stage === "backlog" && range.start_date !== previous.start_date)
+        changes.start_date = range.start_date;
+      if (stage === "backlog" && range.end_date !== previous.end_date)
+        changes.sale_date = range.end_date;
+      if (stage === "planned" && range.start_date !== previous.start_date)
+        changes.sale_date = range.start_date;
+      const next = { ...latest, ...changes };
+      const dates = stageTimelineFor(next);
+      if (
+        ((changes.sale_date || changes.start_date || stage === "done") &&
+          !HubUI.validMilestones(next, installationStart(next))) ||
+        (changes.sale_date &&
+          (dates.backlog.end_date !== next.sale_date ||
+            dates.planned.start_date !== next.sale_date))
+      ) {
+        HubUI.notify("Revisa las fechas de inicio, venta e instalación y las demás tandas.", true);
+        cancelStageResize();
+        draw();
+        return false;
+      }
       savingParts = true;
       try {
-        const ok = await saveProject({ id: p.id, stage_timelines: timelines }, false);
+        const ok = await saveProject(changes, false);
         if (!ok) {
           const space = host?.querySelector("#projectWorkspace");
           if (space) space.rendered = null;
@@ -2710,6 +2800,7 @@
             esc(p && p.start_date) +
             '"></label><label>Fecha de venta<input name="sale_date" type="date" value="' +
             esc(p && p.sale_date) +
+            installationField(p) +
             '"></label><label>Fecha de entrega<input name="delivery_date" type="date" value="' +
             esc(p && p.delivery_date) +
             '"></label>' +
@@ -3108,6 +3199,14 @@
         delivery_date: delivery || null,
         color: safeColor(fd.get("color")),
       };
+      if (
+        !applyDates(
+          data,
+          fd,
+          projects.find((item) => item.id === editingId),
+        )
+      )
+        return;
       if (editingId) data.id = editingId;
       else data.status = "backlog";
       await saveProject(data, false, function () {
