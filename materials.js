@@ -427,12 +427,14 @@
       if (!grid) return;
       var counter = host.querySelector("#materialsProjectCount");
       const visible = projects.filter((p) => {
+        const items = projectItems(p.id);
+        if (!items.length) return false;
         const state = projectCard(p.id).status;
         return (
           (filter === "all" || (filter === "pending"
-            ? state !== "listo" && projectItems(p.id).some(item => !item.purchased)
-            : filter === state && (state === "listo" || projectItems(p.id).length > 0))) &&
-          HubUI.matches(query, p.name, p.client_name, ...projectItems(p.id).map((i) => i.name))
+            ? state !== "listo" && items.some(item => !item.purchased)
+            : filter === state)) &&
+          HubUI.matches(query, p.name, p.client_name, ...items.map((i) => i.name))
         );
       });
       if (counter)
@@ -446,9 +448,6 @@
       if (pageMessageIsError && !projects.length) {
         grid.innerHTML =
           '<div class="ui-failure"><button data-action="retry-materials">Reintentar</button></div>';
-      } else if (!projects.length) {
-        grid.innerHTML =
-          '<div class="materials-empty">Todavía no hay proyectos. Crea uno en “Proyectos” y aquí aparecerá su lista de compra.</div>';
       } else {
         var ordered = visible.slice().sort(function (a, b) {
           var order = { pendiente: 0, por_comprar: 1, listo: 2 };
@@ -458,7 +457,9 @@
         });
         const markup =
           ordered.map(cardMarkup).join("") ||
-          '<div class="ui-empty">No hay listas con estos filtros.<button data-action="clear-materials">Ver todas</button></div>';
+          (query || filter !== "all"
+            ? '<div class="ui-empty">No hay listas con estos filtros.<button data-action="clear-materials">Ver todas</button></div>'
+            : '<div class="materials-empty">Aún no hay listas de compra. Agrega materiales desde Proyectos para verlos aquí.</div>');
         if (grid.rendered !== markup) {
           grid.innerHTML = markup;
           grid.rendered = markup;
