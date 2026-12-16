@@ -309,6 +309,29 @@
     if (target.start_date > target.end_date) target.start_date = target.end_date = date;
     return stageRange(parts);
   }
+  function readyTimeline(p, timestamp) {
+    const stage = p.status;
+    const range = stageTimelineFor(p)[stage];
+    if (!range || stage === "done" || !timestamp) return null;
+    const day = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "America/Santiago",
+    }).format(new Date(timestamp));
+    if (day < p.start_date || (stage === "planned" && p.sale_date > day)) return null;
+    const saved = p.stage_timelines || {};
+    const parts = stageParts(range);
+    if (saved[stage] && parts.some(part => part.start_date > day)) return null;
+    const closed = parts.map(part => ({
+      ...part,
+      start_date: part.start_date > day ? day : part.start_date,
+      end_date: part.end_date > day ? day : part.end_date,
+    }));
+    const last = closed[parts.findIndex(part => part.end_date === range.end_date)];
+    last.end_date = day;
+    const timelines = { ...saved, [stage]: stageRange(closed) };
+    // La venta sigue fijando el inicio de Desarrollo, aunque Diseño termine antes.
+    if (stage === "backlog") timelines.backlog.closedForSale = p.sale_date || null;
+    return timelines;
+  }
   function stageTimelineFor(p) {
     var result = {},
       start = dateFromISO(p.start_date),
@@ -342,7 +365,8 @@
     });
     const sale = p.sale_date >= p.start_date && p.sale_date <= p.delivery_date ? p.sale_date : null;
     result.backlog = alignBoundary(result.backlog, "start_date", p.start_date);
-    result.backlog = alignBoundary(result.backlog, "end_date", sale);
+    if (!sale || saved.backlog?.closedForSale !== sale)
+      result.backlog = alignBoundary(result.backlog, "end_date", sale);
     result.planned = alignBoundary(result.planned, "start_date", sale);
     const install = installationStart(p);
     if (install >= p.start_date && install <= p.delivery_date) {
@@ -361,6 +385,7 @@
     validMilestones,
     alignBoundary,
     stageTimelineFor,
+    readyTimeline,
     stageParts,
     stageRange,
     fetchRows,

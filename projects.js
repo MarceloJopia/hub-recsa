@@ -197,7 +197,7 @@
           '<label>Detalle (opcional)<textarea name="pending_description" maxlength="500" placeholder="Agrega un detalle"></textarea></label></div>' +
           '<p data-signal-fields="ready" hidden>Quedará marcado como listo para ' +
           esc(next || "la siguiente etapa") +
-          ".</p>" +
+          ". El Gantt registrará hoy como fin de la etapa actual sin mover el proyecto.</p>" +
           HubNotices.picker() +
           '<div class="project-signal-form-actions"><button class="project-detail-primary" type="submit" ' +
           (authUser && !signalsSchemaReady
@@ -235,6 +235,31 @@
         form +
         "</section>"
       );
+    }
+    async function refreshAfterSignal(p, signal, message) {
+      HubNotices.refresh();
+      if (signal.signal_type !== "ready") return refreshProjectData(message);
+      let warning = "";
+      try {
+        const { data, error } = await client.from("hub_projects")
+          .select("id,status,start_date,sale_date,delivery_date,stage_timelines,updated_at")
+          .eq("id", p.id).single();
+        if (error || data.status !== p.status) throw error || Error("Cambio de etapa");
+        const timelines = HubUI.readyTimeline(data, signal.updated_at || signal.created_at);
+        if (!timelines) {
+          warning = "Revisa las fechas del proyecto y las tandas futuras para ajustar el Gantt.";
+        } else {
+          const result = await client.from("hub_projects").update({ stage_timelines: timelines })
+            .eq("id", data.id).eq("status", data.status).eq("updated_at", data.updated_at)
+            .select("id").single();
+          if (result.error) throw result.error;
+          message += " Fin de etapa actualizado en el Gantt.";
+        }
+      } catch {
+        warning = "No se pudo actualizar el Gantt. Revisa las fechas de la etapa.";
+      }
+      if (warning) HubUI.notify(message + " " + warning, true);
+      await refreshProjectData(warning ? message + " " + warning : message);
     }
     async function saveProjectSignal(e) {
       e.preventDefault();
@@ -275,18 +300,17 @@
         return;
       }
       try {
-        const { error } = await client.from("hub_project_signals").insert({
+        const { data: signal, error } = await client.from("hub_project_signals").insert({
           project_id: p.id,
           signal_type: type,
           severity: type === "alert" ? severity : null,
           pending_category: type === "pending" ? category : null,
           description: HubNotices.tag(description, fd.getAll("notifyUser")),
           created_by: authUser.id,
-        });
+        }).select("signal_type,created_at").single();
         if (error) throw error;
         signalFormOpen = false;
-        HubNotices.refresh();
-        await refreshProjectData("Señal activada.");
+        await refreshAfterSignal(p, signal, "Señal activada.");
       } catch (error) {
         detailMessage = error.message || "No se pudo activar la señal.";
         detailMessageError = true;
@@ -322,14 +346,15 @@
         return;
       }
       try {
-        const { error } = await client
+        const { data: signal, error } = await client
           .from("hub_project_signals")
           .update({ resolved_at: active ? null : new Date().toISOString() })
           .eq("id", id)
-          .eq("project_id", p.id);
+          .eq("project_id", p.id).select("signal_type,updated_at").single();
         if (error) throw error;
+        if (active) return await refreshAfterSignal(p, signal, "Señal reactivada.");
         HubNotices.refresh();
-        await refreshProjectData(active ? "Señal reactivada." : "Señal desactivada.");
+        await refreshProjectData("Señal desactivada.");
       } catch (error) {
         detailMessage = error.message || "No se pudo actualizar la señal.";
         detailMessageError = true;

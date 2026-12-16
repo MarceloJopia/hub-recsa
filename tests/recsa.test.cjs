@@ -370,3 +370,40 @@ test("Inicio, venta e instalación se reflejan en el Gantt sin alterar las tanda
   assert.equal(ui.installationStart({ stage_timelines: { done: t.done } }), "2026-12-19");
   assert.equal(ui.installationStart({}), "");
 });
+
+test("Listo cierra Desarrollo en el día chileno sin adelantar Fabricación", () => {
+  const p = { status: "planned", start_date: "2026-12-01", sale_date: "2026-12-08",
+    delivery_date: "2026-12-30", stage_timelines: { installation_start: "2026-12-26" } };
+  const before = ui.stageTimelineFor(p);
+  for (const day of ["10", "21"]) {
+    const saved = ui.readyTimeline(p, "2026-12-" + (+day + 1) + "T01:00:00Z");
+    const after = ui.stageTimelineFor({ ...p, stage_timelines: saved });
+    assert.equal(after.planned.end_date, "2026-12-" + day);
+    assert.equal(after.planned.start_date, p.sale_date);
+    assert.deepEqual(after.in_progress, before.in_progress);
+    assert.deepEqual(after.done, before.done);
+  }
+});
+
+test("Cerrar Diseño conserva la fecha comercial y el inicio de Desarrollo", () => {
+  const p = { status: "backlog", start_date: "2026-12-01", sale_date: "2026-12-12",
+    delivery_date: "2026-12-30" };
+  const saved = ui.readyTimeline(p, "2026-12-08T16:00:00Z");
+  const t = ui.stageTimelineFor({ ...p, stage_timelines: saved });
+  assert.equal(t.backlog.end_date, "2026-12-08");
+  assert.equal(t.planned.start_date, p.sale_date);
+});
+
+test("Listo conserva tandas previas y evita inventar fechas si hay tandas futuras", () => {
+  const p = { status: "in_progress", start_date: "2026-12-01", delivery_date: "2026-12-30",
+    stage_timelines: { in_progress: ui.stageRange([
+      { name: "Cocina", start_date: "2026-12-09", end_date: "2026-12-11" },
+      { name: "Closets", start_date: "2026-12-14", end_date: "2026-12-21" },
+    ]) } };
+  const saved = ui.readyTimeline(p, "2026-12-16T15:00:00Z");
+  assert.deepEqual(saved.in_progress.parts[0], p.stage_timelines.in_progress.parts[0]);
+  assert.equal(saved.in_progress.parts[1].name, "Closets");
+  assert.equal(saved.in_progress.parts[1].end_date, "2026-12-16");
+  assert.equal(ui.readyTimeline(p, "2026-12-12T15:00:00Z"), null);
+  assert.equal(ui.readyTimeline({ ...p, delivery_date: null }, "2026-12-16T15:00:00Z"), null);
+});
