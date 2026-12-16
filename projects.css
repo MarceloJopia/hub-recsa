@@ -390,6 +390,7 @@
 }
 .gantt-bar {
   position: absolute;
+  z-index: 2;
   top: 14px;
   min-width: 8px;
   height: 24px;
@@ -420,9 +421,12 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  background: rgba(255, 122, 89, 0.65);
-  pointer-events: none;
+  /* La zona de ayuda de hoy queda debajo de las barras y sus tiradores. */
+  z-index: 1;
+  width: 14px;
+  transform: translateX(-50%);
+  background: linear-gradient(to right, transparent 6px, rgba(255, 122, 89, 0.78) 6px 8px, transparent 8px);
+  cursor: help;
 }
 .gantt-unscheduled {
   display: grid;
@@ -643,15 +647,6 @@
   border-color: #f2d2cb;
   color: #a33e43;
   white-space: normal;
-}
-.gantt-today-line {
-  width: 14px !important;
-  margin-left: -6px;
-  background: transparent !important;
-  border-left: 2px solid rgba(255, 122, 89, 0.78);
-  pointer-events: auto !important;
-  z-index: 5;
-  cursor: help;
 }
 .gantt-date-tooltip {
   position: absolute;
