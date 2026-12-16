@@ -1856,25 +1856,27 @@
       });
       return index >= 0 && index < STATUSES.length - 1 ? STATUSES[index + 1].label : "";
     }
-    function ganttStageNumberBadge(stageId) {
+    function stageDelay(p, todayISO) {
+      const end = stageTimelineFor(p)[p.status]?.end_date;
+      if (!end || end >= todayISO || p.ready_for_next_stage ||
+          projectActiveSignals(p).some(s => s.signal_type === "ready")) return null;
+      const days = (Date.parse(todayISO) - Date.parse(end)) / 86400000;
+      return { end, text: days + (days === 1 ? " día de atraso" : " días de atraso") };
+    }
+    function ganttStageNumberBadge(p, todayISO) {
+      const stageId = p.status || "backlog";
       var index = STATUSES.findIndex(function (stage) {
           return stage.id === stageId;
         }),
         stage = STATUSES[index >= 0 ? index : 0],
         number = index >= 0 ? index + 1 : 1;
-      return (
-        '<span class="gantt-stage-number" title="Etapa ' +
-        number +
-        ": " +
-        esc(stage.label) +
-        '" aria-label="Etapa ' +
-        number +
-        ": " +
-        esc(stage.label) +
-        '">' +
-        number +
-        "</span>"
-      );
+      const delay = stageDelay(p, todayISO);
+      const label = "Etapa " + number + ": " + stage.label;
+      if (!delay) return `<span class="gantt-stage-number" title="${esc(label)}" aria-label="${esc(label)}">${number}</span>`;
+      const detail = delay.text + " · Fin previsto: " + HubUI.dateLabel(delay.end);
+      return `<span class="gantt-stage-number is-late" tabindex="0" role="img"
+        aria-label="${esc(label + " · " + detail)}">${number}
+        <span class="stage-delay-tip" aria-hidden="true">${esc(stage.label)} · ${esc(detail)}</span></span>`;
     }
     function ganttSignalMarkup(p) {
       var list = projectActiveSignals(p);
@@ -1913,6 +1915,7 @@
             "</span>"
           );
         }).join("") +
+        '<span class="gantt-legend-stage"><span class="gantt-stage-number is-late" aria-hidden="true">!</span>Etapa atrasada</span>' +
         '<span class="gantt-legend-signal">⏳ Listo para avanzar</span><span class="gantt-legend-signal">🚨 Alerta</span><span class="gantt-legend-signal">📌 Pendiente</span></div>'
       );
     }
@@ -2383,8 +2386,9 @@
         ${range.start_date >= ganttStartDate ? handle("start", "left", "inicio") : ""}
         ${range.end_date <= end ? handle("end", "right", "término") : ""}</span>`;
     }
-    function stageMarkup(p, todayLabel, tx) {
+    function stageMarkup(p, todayLabel, tx, todayISO) {
       const ranges = stageTimelineFor(p);
+      const delay = stageDelay(p, todayISO);
       const line =
         tx >= 0 && tx < 100
           ? `<span class="gantt-today-line" data-date="${esc(todayLabel)}" style="left:${tx}%"></span>`
@@ -2396,7 +2400,7 @@
           .map(
             (range, i) => `<div class="gantt-stage-row${active ? " is-active" : ""}">
           <div class="gantt-stage-name"><span>${esc(stage.label)}${range.name ? " " + esc(range.name) : parts.length > 1 ? " · " + (i + 1) : ""}
-          ${active && i === 0 ? "<small>Etapa actual</small>" : ""}</span>${partControls(p, stage, i, parts.length, false)}</div>
+          ${active && i === 0 ? (delay ? '<small class="stage-late-text">' + delay.text + '</small>' : "<small>Etapa actual</small>") : ""}</span>${partControls(p, stage, i, parts.length, false)}</div>
           <div class="gantt-chart" data-today="${esc(todayLabel)}">${line}${partBar(p, stage, range, i, parts.length, false)}<span class="gantt-date-tooltip" role="tooltip" hidden></span></div></div>`,
           )
           .join("");
@@ -2410,19 +2414,19 @@
         "</p>"
       );
     }
-    function overdueRow(p, todayISO) {
+    function overdueRow(p, todayISO, delay) {
       const days = (Date.parse(todayISO) - Date.parse(p.delivery_date)) / 86400000;
       const id = esc(p.id);
-      return `<div class="gantt-row gantt-project-row gantt-overdue">
+      return `<div class="gantt-row gantt-project-row${delay ? "" : " gantt-overdue"}">
         <div class="gantt-name">
           <button type="button" class="gantt-project-name" title="Abrir ${esc(p.name)}"
             data-action="open-project" data-project-id="${id}">${esc(p.name)}</button>
-          ${ganttStageNumberBadge(p.status || "backlog")}${ganttSignalMarkup(p)}
+          ${ganttStageNumberBadge(p, todayISO)}${ganttSignalMarkup(p)}
         </div>
         <div class="gantt-delay">
-          <strong>${days} ${days === 1 ? "día" : "días"} de atraso</strong>
-          <span>Entrega prevista · ${esc(HubUI.dateLabel(p.delivery_date))}</span>
-          ${p.start_date ? `<button type="button" data-gantt-delivery="${esc(p.delivery_date)}"
+          <strong>${delay ? delay.text : days + (days === 1 ? " día de atraso" : " días de atraso")}</strong>
+          <span>${delay ? "Fin de etapa" : "Entrega prevista"} · ${esc(HubUI.dateLabel(delay?.end || p.delivery_date))}</span>
+          ${p.start_date ? `<button type="button" data-gantt-delivery="${esc(delay?.end || p.delivery_date)}"
             aria-label="Ver plazo de ${esc(p.name)}">← Ver plazo</button>` : ""}
         </div>
       </div>`;
@@ -2502,8 +2506,11 @@
               if (range.end_date >= ganttStartDate && range.start_date < dateISO(endRange))
                 dated.push({ p, range, index, count: parts.length });
             });
-            if (dated.length === before && p.status === ganttStageFilter && isOverdue(p))
-              dated.push({ p, overdue: true });
+            if (dated.length === before && p.status === ganttStageFilter) {
+              const delay = stageDelay(p, todayISO);
+              if (isOverdue(p)) dated.push({ p, overdue: true });
+              else if (delay && delay.end < ganttStartDate) dated.push({ p, overdue: true, delay });
+            }
           });
       }
       var todayLabel = new Intl.DateTimeFormat("es-CL", {
@@ -2515,7 +2522,7 @@
         tx = (Math.round((today - start) / 86400000) / days) * 100;
       var rows = dated
         .map(function (x) {
-          if (x.overdue) return overdueRow(x.p, todayISO);
+          if (x.overdue) return overdueRow(x.p, todayISO, x.delay);
           var id = String(x.p.id);
           if (ganttStageFilter !== "all") {
             const stage = STATUSES.find((s) => s.id === ganttStageFilter);
@@ -2531,7 +2538,7 @@
                 ? '<small class="part-caption">' + esc(x.range.name) + "</small>"
                 : "") +
               "</button>" +
-              ganttStageNumberBadge(x.p.status || "backlog") +
+              ganttStageNumberBadge(x.p, todayISO) +
               ganttSignalMarkup(x.p) +
               partControls(x.p, stage, x.index, x.count, true) +
               '</div><div class="gantt-chart" data-today="' +
@@ -2569,7 +2576,7 @@
             '">' +
             esc(x.p.name) +
             "</button>" +
-            ganttStageNumberBadge(x.p.status || "backlog") +
+            ganttStageNumberBadge(x.p, todayISO) +
             ganttSignalMarkup(x.p) +
             '</div><div class="gantt-chart" data-today="' +
             esc(todayLabel) +
@@ -2619,7 +2626,7 @@
                 '%" role="button" tabindex="0" aria-label="Ajustar entrega del proyecto"></span>'
               : "") +
             '<span class="gantt-date-tooltip" role="tooltip" hidden></span></div></div>' +
-            (expanded ? stageMarkup(x.p, todayLabel, tx) : "")
+            (expanded ? stageMarkup(x.p, todayLabel, tx, todayISO) : "")
           );
         })
         .join("");

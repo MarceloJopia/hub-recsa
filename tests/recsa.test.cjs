@@ -419,10 +419,11 @@ test("Gantt: entrega vencida fuera del periodo, barra histórica y exclusión de
     periodOptions: { week: [12], day: [14] }, shiftPeriods: 0, ganttMotion: "",
     ganttStageFilter: "all", expandedGanttProjects: {}, stageTimelineFor: ui.stageTimelineFor,
     esc: String, dateISO: ui.localDate, parseDate: s => new Date(s + "T00:00:00"),
-    safeColor: () => "#ffffff", ganttStageNumberBadge: () => "", ganttSignalMarkup: () => "",
+    safeColor: () => "#ffffff", STATUSES: ui.stages, projectActiveSignals: () => [], ganttSignalMarkup: () => "",
     stageFilter: () => "", ganttMarkerLegend: () => "", authUser: null,
   };
   const render = () => vm.runInNewContext(
+    source.slice(source.indexOf("function stageDelay("), source.indexOf("function ganttSignalMarkup(")) +
     source.slice(source.indexOf("function startWeek("), source.indexOf("function stagePosition(")) +
     source.slice(source.indexOf("function overdueRow("), source.indexOf("function renderDetailHost(")) +
     "gantt()", context);
@@ -434,6 +435,25 @@ test("Gantt: entrega vencida fuera del periodo, barra histórica y exclusión de
     assert.doesNotMatch(row, /Archivado|gantt-bar-label/);
     context.shiftPeriods = scale === "day" ? -11 : -2;
     assert.match(render(), /gantt-bar-label/);
-    assert.doesNotMatch(render(), /días de atraso/);
+    assert.doesNotMatch(render(), /gantt-overdue/);
   }
+  context.shiftPeriods = 0;
+  project.delivery_date = "2026-12-31";
+  project.stage_timelines = { planned: ui.stageRange([
+    { start_date: "2026-12-03", end_date: "2026-12-05" },
+    { start_date: "2026-12-08", end_date: "2026-12-15" },
+  ]) };
+  assert.match(render(), /Etapa 2: Desarrollo .*1 día de atraso/);
+  assert.doesNotMatch(render(), /gantt-overdue/);
+  project.stage_timelines.planned.parts[1].end_date = "2026-12-16";
+  assert.doesNotMatch(render(), /is-late/);
+  project.stage_timelines.planned.parts[1].end_date = "2026-12-12";
+  context.ganttStageFilter = "planned";
+  assert.match(render(), /4 días de atraso/);
+  context.ganttStageFilter = "all";
+  context.projectActiveSignals = () => [{signal_type: "ready"}];
+  assert.doesNotMatch(render(), /is-late/);
+  context.projectActiveSignals = () => [];
+  project.status = "in_progress";
+  assert.doesNotMatch(render(), /is-late/);
 });

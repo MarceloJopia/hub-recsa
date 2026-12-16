@@ -1435,6 +1435,31 @@
 .gantt-stage-row .gantt-stage-name {
   flex-wrap: wrap;
 }
+.gantt-stage-number.is-late {
+  color: white;
+  background: #b82d21;
+  border-color: #a2261c;
+  box-shadow: 0 0 0 3px #b82d2124;
+}
+.gantt-name .is-late { cursor: help; }
+.gantt-stage-name small.stage-late-text { color: #a2261c; font-weight: 700; }
+.stage-delay-tip {
+  display: none;
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(310px, 48vw);
+  padding: 8px 10px;
+  background: #19334b;
+  color: white;
+  border-radius: 7px;
+  line-height: 1.4;
+  font-weight: 600;
+  pointer-events: none;
+}
+.gantt-name:has(.is-late:is(:hover, :focus)) { z-index: 12; }
+.is-late:is(:hover, :focus) .stage-delay-tip { display: block; }
 @media (max-width: 760px) {
   .gantt-table {
     --names: 150px;
