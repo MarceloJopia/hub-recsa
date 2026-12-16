@@ -323,21 +323,15 @@ function groupPieces() {
   }
   return [...map.values()];
 }
-async function downloadSegmentedExcel() {
-  if (!raw.length) return;
-  if (!sourceExcelBase64) {
-    $("#status").textContent =
-      "Para conservar los colores y formatos originales, vuelve a cargar el archivo .xlsx original de este proyecto.";
-    $("#status").className = "status error";
-    return;
-  }
-  if (!window.JSZip) {
-    $("#status").textContent =
-      "No se pudo cargar el procesador Excel. Revisa tu conexión y vuelve a abrir la página.";
-    $("#status").className = "status error";
-    return;
-  }
+async function downloadSegmentedExcel(status) {
+  status.hidden = false;
+  status.className = "status";
+  status.textContent = "Preparando Excel…";
   try {
+    if (!raw.length || !sourceExcelBase64)
+      throw Error("Carga el archivo .xlsx original en Piezas para conservar los colores y formatos.");
+    if (!window.JSZip)
+      throw Error("No se pudo cargar el procesador de Excel. Revisa tu conexión y recarga la página.");
     const zip = await JSZip.loadAsync(decodeExcelBase64(sourceExcelBase64));
     const parseXml = (text) => {
       const doc = new DOMParser().parseFromString(text, "application/xml");
@@ -741,12 +735,11 @@ async function downloadSegmentedExcel() {
     link.download = `${project || "Proyecto RECSA"} - listado separado.xlsx`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    $("#status").textContent =
-      "Excel descargado: colores originales y estilos de cantos preservados; anchos de columnas aplicados.";
-    $("#status").className = "status success";
+    status.textContent = "Excel listo para descargar con las hojas Por módulo y Por plancha.";
+    status.className = "status success";
   } catch (error) {
-    $("#status").textContent = `No se pudo crear el Excel separado: ${error.message}`;
-    $("#status").className = "status error";
+    status.textContent = "No se pudo crear el Excel separado. " + error.message;
+    status.className = "status error";
   }
 }
 function csv(text, sep) {
@@ -2383,6 +2376,7 @@ function setWorkflowStep(step) {
   const target = Number(step);
   if (target === 3 && $("#results").classList.contains("hidden")) return;
   workflowStep = target;
+  $("#resultExcelStatus").hidden = true;
   document
     .querySelectorAll("[data-workflow-panel]")
     .forEach((panel) =>
@@ -2847,7 +2841,10 @@ function showHome() {
   $("#home").classList.remove("hidden");
   renderProjects();
 }
-$("#downloadSegmentedExcel").onclick = downloadSegmentedExcel;
+document.querySelectorAll("[data-segmented-excel]").forEach((button) => {
+  const status = button.closest("#results") ? $("#resultExcelStatus") : $("#status");
+  button.onclick = () => HubUI.busy(button, () => downloadSegmentedExcel(status));
+});
 $("#manualPieceForm").addEventListener("submit", addManualPiece);
 $("#chooseManualMode").addEventListener("click", () => enterManualMode());
 $("#chooseTemplateMode").addEventListener("click", enterTemplateMode);

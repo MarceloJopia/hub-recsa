@@ -16,6 +16,55 @@ vm.runInNewContext(read("ui.js"), {
   },
 });
 const ui = window.HubUI;
+const materials = { exports: {} };
+vm.runInNewContext(read("materials.js"), { module: materials, HubUI: ui });
+const { renameItem, nameButton } = materials.exports;
+
+test("El lápiz solo actualiza el nombre en la fila y el proyecto originales", async () => {
+  const item = {
+    id: "i1",
+    project_id: "p1",
+    name: 'Canto "V"',
+    purchased: true,
+    link: "https://example.test",
+  };
+  const edits = [],
+    where = {};
+  const db = {
+    from(table) {
+      assert.equal(table, "hub_project_material_items");
+      return this;
+    },
+    update(patch) {
+      edits.push({ ...patch });
+      return this;
+    },
+    eq(key, value) {
+      where[key] = value;
+      return this;
+    },
+    select() {
+      return this;
+    },
+    maybeSingle() {
+      return { data: { id: "i1" } };
+    },
+  };
+  assert.match(nameButton(item), /Canto &quot;V&quot;/);
+  await assert.rejects(renameItem(db, item, "    "), /nombre/);
+  await assert.rejects(renameItem(db, item, "a".repeat(161)), /160/);
+  assert.equal(await renameItem(db, item, "  " + item.name), false);
+  assert.equal(await renameItem(db, item, "  Canto verde  "), true);
+  assert.deepEqual(where, { id: "i1", project_id: "p1", name: 'Canto "V"' });
+  assert.deepEqual(edits, [{ name: "Canto verde" }]);
+  assert.equal(item.link, "https://example.test");
+  assert.equal(item.purchased, true);
+  db.maybeSingle = () => ({ data: null });
+  await assert.rejects(renameItem(db, item, "Conflicto"), /cambió/);
+  db.maybeSingle = () => ({ error: { message: "error" } });
+  await assert.rejects(renameItem(db, item, "Error"), /guardar/);
+  assert.equal(item.name, "Canto verde");
+});
 
 test("Buscar por cliente y proyecto ignora tildes, mayúsculas y orden", () => {
   assert.equal(ui.matches("  diaz COCINA  ", "Cocina Las Condes", "Laura Díaz"), true);
@@ -207,4 +256,35 @@ test("Una importación produce un solo aviso de compra y respeta las preferencia
   assert.equal(feed.length, 1);
   assert.match(feed[0].message, /2 materiales/);
   assert.equal(buildFeed(data, me, { material: false }, "2026-12-03").length, 0);
+});
+
+test("Calendario separa coincidencias incluso en el día de entrega y reutiliza filas libres", () => {
+  const { days, bars } = ui.calendarWeek("2026-12-28", [
+    { from: "2026-12-01", to: "2026-12-31" },
+    { from: "2026-12-31", to: "2026-12-31" },
+    { from: "2027-01-01", to: "2027-01-04" },
+    { from: "2027-01-04", to: "2027-01-05" },
+  ]);
+  assert.equal(days[6], "2027-01-03");
+  assert.deepEqual(
+    Array.from(bars, (x) => [x.start, x.end, x.lane]),
+    [
+      [0, 3, 0],
+      [3, 3, 1],
+      [4, 6, 0],
+    ],
+  );
+});
+test("El calendario conserva una instalación programada aunque el proyecto siga en venta", () => {
+  const p = {
+    status: "backlog",
+    start_date: "2026-12-01",
+    delivery_date: "2026-12-31",
+    stage_timelines: { done: { start_date: "2026-12-17", end_date: "2026-12-18" } },
+  };
+  const r = ui.stageTimelineFor(p).done;
+  const { bars } = ui.calendarWeek("2026-12-14", [{ from: r.start_date, to: r.end_date }]);
+  assert.equal(bars[0].start, 3);
+  assert.equal(bars[0].end, 4);
+  assert.equal(p.status, "backlog");
 });

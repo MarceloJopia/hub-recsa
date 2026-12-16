@@ -4,7 +4,7 @@
   const icon = (name) =>
     '<svg class="ui-icon" aria-hidden="true"><use href="' +
     root +
-    "assets/icons.svg?v=0.2.1#" +
+    "assets/icons.svg?v=0.2.2#" +
     name +
     '"></use></svg>';
   const escape = (value) =>
@@ -246,6 +246,28 @@
   }
 
   // La ficha de atrasos y el Gantt utilizan los mismos plazos por etapa.
+  // Fechas ISO inclusivas, de lunes a domingo. Una fila puede reutilizarse después de la entrega.
+  function calendarWeek(monday, items) {
+    const date = new Date(monday + "T12:00:00");
+    const days = Array.from({ length: 7 }, () => {
+      const iso = localDate(date);
+      date.setDate(date.getDate() + 1);
+      return iso;
+    });
+    const lanes = [],
+      bars = [];
+    for (const item of items) {
+      const { from, to } = item;
+      if (from > days[6] || to < monday) continue;
+      const start = from < monday ? 0 : days.indexOf(from),
+        end = to > days[6] ? 6 : days.indexOf(to);
+      let lane = lanes.findIndex((last) => last < start);
+      if (lane < 0) lane = lanes.length;
+      lanes[lane] = end;
+      bars.push({ ...item, start, end, lane });
+    }
+    return { days, bars };
+  }
   function stageTimelineFor(p) {
     var result = {},
       start = dateFromISO(p.start_date),
@@ -277,6 +299,7 @@
     return value ? new Date(value + "T12:00:00") : null;
   }
   window.HubUI = {
+    calendarWeek,
     stageTimelineFor,
     fetchRows,
     patchDialog,

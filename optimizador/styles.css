@@ -289,6 +289,14 @@ button {
 }
 .result-head {
   margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#resultExcelStatus {
+  margin: 0 0 14px;
+}
+.manual-result-area [data-segmented-excel] {
+  display: none;
 }
 .result-head h2 {
   margin: 0;

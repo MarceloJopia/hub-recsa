@@ -6,6 +6,7 @@
       detailRequest = 0,
       detailLoading = false;
     const STATUSES = HubUI.stages;
+    const nameEditor = HubMaterials.createNameEditor();
     var projects = [],
       client = null,
       authUser = null,
@@ -471,8 +472,15 @@
         draw();
         return;
       }
+      if (target.matches("[data-periods]")) {
+        prefs[ganttScale] = Number(target.value);
+        rememberViews();
+        return;
+      }
       if (target.matches("[data-change-stage]")) {
-        const p = projects.find((item) => String(item.id) === detailProjectId);
+        const p = projects.find(
+          (item) => String(item.id) === (target.dataset.rowId || detailProjectId),
+        );
         if (!p || target.value === p.status) return;
         const update = { id: p.id, status: target.value };
         if (stageSchemaReady) update.ready_for_next_stage = false;
@@ -821,6 +829,7 @@
       };
       host.innerHTML =
         '<section class="projects-page"><div class="projects-toolbar">' +
+        viewButtons() +
         filters +
         '<div class="project-toolbar-actions">' +
         toolbarActions() +
@@ -967,6 +976,135 @@
       );
     }
 
+    const tableColumns = [
+      ["name", "Proyecto"],
+      ["client_name", "Cliente"],
+      ["status", "Etapa"],
+      ["start_date", "Inicio"],
+      ["sale_date", "Venta"],
+      ["delivery_date", "Entrega"],
+    ];
+    let orderBy = "name",
+      direction = 1,
+      monthOffset = 0;
+    const prefs = { board: "board", gantt: "gantt", day: 14, week: 12, scale: "week" };
+    const preferenceKey = () => "recsa.views." + authUser.id;
+    function restoreViews() {
+      try {
+        const p = JSON.parse(localStorage.getItem(preferenceKey()) || "{}");
+        if (p.board === "table") prefs.board = p.board;
+        if (p.gantt === "month") prefs.gantt = p.gantt;
+        if (p.scale === "day") ganttScale = prefs.scale = p.scale;
+        for (const unit of ["day", "week"])
+          if (periodOptions[unit].includes(p[unit])) prefs[unit] = p[unit];
+      } catch {}
+    }
+    function rememberViews() {
+      if (authUser)
+        try {
+          localStorage.setItem(preferenceKey(), JSON.stringify(prefs));
+        } catch {}
+      draw();
+    }
+    function viewButtons() {
+      const views =
+        mode === "board"
+          ? [
+              ["board", "Tablero"],
+              ["table", "Tabla"],
+            ]
+          : [
+              ["gantt", "Gantt"],
+              ["month", "Calendario"],
+            ];
+      return `<div class="gantt-scale-toggle view-picker" role="group" aria-label="Vista">${views.map(([id, label]) => `<button type="button" data-view="${id}" aria-pressed="${prefs[mode] === id}">${label}</button>`).join("")}</div>`;
+    }
+    function projectTable(list) {
+      const value = (p) =>
+        orderBy === "status" ? String(STATUSES.findIndex((s) => s.id === p.status)) : p[orderBy];
+      const collator = new Intl.Collator("es", { numeric: true, sensitivity: "base" });
+      list.sort((a, b) => {
+        const x = value(a),
+          y = value(b);
+        if (!x || !y) return Number(!x) - Number(!y);
+        return direction * collator.compare(x, y);
+      });
+      const heads = tableColumns
+        .map(([key, label]) => {
+          const active = key === orderBy;
+          return `<th scope="col" ${active ? 'aria-sort="' + (direction === 1 ? "ascending" : "descending") + '"' : ""}><button data-sort="${key}">${label} <span aria-hidden="true">${active ? (direction === 1 ? "↑" : "↓") : "↕"}</span></button></th>`;
+        })
+        .join("");
+      const rows = list
+        .map((p) => {
+          const id = esc(p.id),
+            name = esc(p.name),
+            progress = projectProgress(p.id);
+          const stage = showArchived
+            ? esc(STATUSES.find((s) => s.id === p.status)?.label || "—")
+            : `<select aria-label="Etapa de ${name}" data-change-stage data-row-id="${id}">${STATUSES.map((s) => `<option value="${s.id}" ${p.status === s.id ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>`;
+          return `<tr data-action="open-project" data-project-id="${id}">
+          <td><button class="table-name" style="--tone:${safeColor(p.color)}">${name}</button>${ganttSignalMarkup(p)}</td>
+          <td>${esc(p.client_name || "—")}</td><td>${stage}</td>
+          <td>${esc(HubUI.dateLabel(p.start_date))}</td><td>${esc(HubUI.dateLabel(p.sale_date))}</td>
+          <td class="${!showArchived && p.delivery_date && p.delivery_date < HubUI.localDate() ? "late" : ""}">${esc(HubUI.dateLabel(p.delivery_date))}</td>
+          <td>${progress.total ? progress.bought + " / " + progress.total : "—"}</td>
+          <td>${Number(projectFilesCount[p.id] || 0)}</td></tr>`;
+        })
+        .join("");
+      return `<div class="project-grid-scroll"><table class="project-grid" aria-label="Proyectos"><thead><tr>${heads}<th>Comprados</th><th>Archivos</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+    const periodOptions = { day: [7, 10, 14, 21, 28, 31], week: [8, 10, 11, 12, 13, 14, 15, 16] };
+    function stageFilter() {
+      return `<label class="gantt-stage-filter">Etapa<select data-gantt-stage-filter aria-label="Filtrar por etapa"><option value="all">Todas</option>${STATUSES.map((s) => `<option value="${s.id}" ${s.id === ganttStageFilter ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>`;
+    }
+    function calendar() {
+      const now = new Date(),
+        today = dateISO(now),
+        first = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+      const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+      const title = first.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+      const items = [],
+        missing = [];
+      for (const p of projects) {
+        if (p.archived_at) continue;
+        const range =
+          ganttStageFilter === "all"
+            ? { start_date: p.start_date, end_date: p.delivery_date }
+            : stageTimelineFor(p)[ganttStageFilter];
+        if (!range?.start_date || !range.end_date || range.start_date > range.end_date)
+          missing.push(p);
+        else items.push({ p, from: range.start_date, to: range.end_date });
+      }
+      items.sort((a, b) => a.from.localeCompare(b.from) || b.to.localeCompare(a.to));
+      let grid = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+        .map((d) => `<strong>${d}</strong>`)
+        .join("");
+      const open = (p) => `data-action="open-project" data-project-id="${esc(p.id)}"`;
+      for (
+        let monday = dateISO(startWeek(first));
+        monday <= dateISO(last);
+        monday = isoShift(monday, 7)
+      ) {
+        const { days, bars } = HubUI.calendarWeek(monday, items);
+        grid +=
+          '<div class="month-week">' +
+          days
+            .map(
+              (day, i) =>
+                `<time datetime="${day}" style="grid-column:${i + 1}" class="${day === today ? "today" : day.slice(0, 7) !== dateISO(first).slice(0, 7) ? "outside" : ""}"><span>${Number(day.slice(-2))}</span></time>`,
+            )
+            .join("");
+        for (const { p, from, to, start, end, lane } of bars) {
+          const info = esc(p.name + " · " + HubUI.dateLabel(from) + " – " + HubUI.dateLabel(to));
+          grid += `<button ${open(p)} title="${info}" aria-label="${info}" style="grid-column:${start + 1}/${end + 2};grid-row:${lane + 2};--tone:${safeColor(p.color)}">${esc(p.name)}</button>`;
+        }
+        grid += "</div>";
+      }
+      return `<div class="gantt-controls"><div class="gantt-controls-main"><strong class="month-title">${title}</strong>${stageFilter()}</div><div class="gantt-controls-actions"><button data-month="-1">← Mes anterior</button><button data-month="0">Hoy</button><button data-month="1">Mes siguiente →</button></div></div>
+        <div class="month-scroll"><div class="month-grid">${grid}</div></div>
+        ${missing.length ? '<p class="gantt-note">Sin fechas completas · ' + missing.map((p) => `<button ${open(p)}>${esc(p.name)}</button>`).join(" ") + "</p>" : ""}`;
+    }
     function board() {
       var visible = projects.filter(function (p) {
         return (
@@ -985,39 +1123,39 @@
             : "Todavía no hay proyectos. Usa “Nuevo proyecto” para crear el primero.") +
           "</div>"
         );
-      return (
-        '<div class="kanban-board' +
-        (boardStage === "all" ? "" : " single-stage") +
-        '">' +
-        STATUSES.filter((s) => boardStage === "all" || s.id === boardStage)
-          .map(function (s) {
-            var list = visible.filter(function (p) {
-              return (p.status || "backlog") === s.id;
-            });
-            return (
-              '<section class="kanban-column" style="--tone:' +
-              s.tone +
-              '" data-status="' +
-              s.id +
-              '"><header class="kanban-column-head"><h2>' +
-              HubUI.icon(s.icon) +
-              s.label +
-              '</h2><span class="kanban-count">' +
-              list.length +
-              '</span></header><div class="kanban-cards">' +
-              (list.length
-                ? list.map(card).join("")
-                : '<div class="kanban-empty">' +
-                  (showArchived
-                    ? "Sin proyectos archivados en este proceso"
-                    : "Suelta aquí un proyecto") +
-                  "</div>") +
-              "</div></section>"
-            );
-          })
-          .join("") +
-        "</div>"
-      );
+      return prefs.board === "table"
+        ? projectTable(visible)
+        : '<div class="kanban-board' +
+            (boardStage === "all" ? "" : " single-stage") +
+            '">' +
+            STATUSES.filter((s) => boardStage === "all" || s.id === boardStage)
+              .map(function (s) {
+                var list = visible.filter(function (p) {
+                  return (p.status || "backlog") === s.id;
+                });
+                return (
+                  '<section class="kanban-column" style="--tone:' +
+                  s.tone +
+                  '" data-status="' +
+                  s.id +
+                  '"><header class="kanban-column-head"><h2>' +
+                  HubUI.icon(s.icon) +
+                  s.label +
+                  '</h2><span class="kanban-count">' +
+                  list.length +
+                  '</span></header><div class="kanban-cards">' +
+                  (list.length
+                    ? list.map(card).join("")
+                    : '<div class="kanban-empty">' +
+                      (showArchived
+                        ? "Sin proyectos archivados en este proceso"
+                        : "Suelta aquí un proyecto") +
+                      "</div>") +
+                  "</div></section>"
+                );
+              })
+              .join("") +
+            "</div>";
     }
 
     function fileCategory(value, custom) {
@@ -1058,6 +1196,7 @@
         return;
       }
       signalFormOpen = false;
+      nameEditor.reset();
       detailLoading = true;
       detailProjectId = String(id);
       inlineProjectEditing = !!edit;
@@ -1126,6 +1265,19 @@
               (historyError.message || "error de Supabase"),
           );
         }
+        const history = results[1].data || [];
+        const ids = [...new Set(history.map((item) => item.actor_id).filter(Boolean))];
+        const names = new Map();
+        if (ids.length) {
+          try {
+            const { data } = await client
+              .from("hub_user_profiles")
+              .select("user_id,display_name")
+              .in("user_id", ids);
+            for (const person of data || []) names.set(person.user_id, person.display_name);
+          } catch {}
+        }
+        if (outdated()) return;
         const files = await Promise.all(
           (results[0].data || []).map(async function (file) {
             try {
@@ -1141,7 +1293,7 @@
         );
         if (outdated()) return;
         detailFiles = files;
-        detailHistory = results[1].data || [];
+        detailHistory = history.map((item) => ({ ...item, author: names.get(item.actor_id) }));
         detailLoading = false;
         draw();
       } catch (error) {
@@ -1277,7 +1429,11 @@
         '<ol class="project-history-list">' +
         detailHistory
           .map(function (item) {
-            var actor = authUser && String(item.actor_id) === String(authUser.id) ? "Tú" : "Equipo";
+            const actor =
+              item.author ||
+              (item.actor_id && item.actor_id === authUser?.id
+                ? authUser.user_metadata?.display_name || "Tú"
+                : "Autor no disponible");
             return (
               '<li class="project-history-item"><p>' +
               esc(HubNotices.label(item.event_text)) +
@@ -1301,6 +1457,8 @@
       var rows = items.length
         ? items
             .map(function (item) {
+              const editor = nameEditor.row(item);
+              if (editor) return editor;
               var link = normalizeLink(item.link);
               return (
                 '<li class="' +
@@ -1312,6 +1470,7 @@
                 "> <span>" +
                 esc(item.name) +
                 "</span></label>" +
+                HubMaterials.nameButton(item) +
                 (link
                   ? '<a class="project-material-link" href="' +
                     esc(link) +
@@ -1728,8 +1887,8 @@
         from = parseDate(startIso),
         to = parseDate(endIso);
       if (!base || !from || !to || !ganttWindowDays) return;
-      var left = Math.max(0, ((from - base) / 86400000 / ganttWindowDays) * 100),
-        right = Math.min(100, ((to - base + 86400000) / 86400000 / ganttWindowDays) * 100);
+      var left = Math.max(0, (Math.round((from - base) / 86400000) / ganttWindowDays) * 100),
+        right = Math.min(100, ((Math.round((to - base) / 86400000) + 1) / ganttWindowDays) * 100);
       bar.style.left = left + "%";
       bar.style.width = Math.max(0, right - left) + "%";
     }
@@ -1744,9 +1903,9 @@
         from = parseDate(startIso),
         to = parseDate(endIso);
       if (!base || !from || !to) return { left: 0, width: 0 };
-      var left = Math.max(0, ((from - base) / 86400000 / ganttWindowDays) * 100),
-        right = Math.min(100, ((to - base + 86400000) / 86400000 / ganttWindowDays) * 100);
-      return { left: left, width: Math.max(1, right - left) };
+      var left = Math.max(0, (Math.round((from - base) / 86400000) / ganttWindowDays) * 100),
+        right = Math.min(100, ((Math.round((to - base) / 86400000) + 1) / ganttWindowDays) * 100);
+      return { left: left, width: Math.max(0, right - left) };
     }
     function moveProjectBarVisual(drag) {
       var bounds = projectBarBounds(drag.start, drag.end);
@@ -1966,9 +2125,11 @@
         var from = parseDate(range.start_date),
           to = parseDate(range.end_date),
           base = parseDate(ganttStartDate),
-          left = base ? Math.max(0, ((from - base) / 86400000 / ganttWindowDays) * 100) : 0,
+          left = base
+            ? Math.max(0, (Math.round((from - base) / 86400000) / ganttWindowDays) * 100)
+            : 0,
           right = base
-            ? Math.min(100, ((to - base + 86400000) / 86400000 / ganttWindowDays) * 100)
+            ? Math.min(100, ((Math.round((to - base) / 86400000) + 1) / ganttWindowDays) * 100)
             : 0,
           active = stage.id === current;
         return (
@@ -1990,7 +2151,9 @@
               tx +
               '%"></span>'
             : "") +
-          '<span class="gantt-stage-bar stage-' +
+          "<span " +
+          (right <= left ? "hidden " : "") +
+          'class="gantt-stage-bar stage-' +
           esc(stage.id) +
           (active ? " is-active" : "") +
           '" data-project-id="' +
@@ -2043,7 +2206,7 @@
       today.setHours(0, 0, 0, 0);
       var start = new Date(today),
         periodDays = ganttScale === "day" ? 1 : 7,
-        periods = ganttScale === "day" ? 14 : 12;
+        periods = prefs[ganttScale];
       if (ganttScale === "week") start = startWeek(today);
       start.setDate(start.getDate() + shiftPeriods * periodDays);
       var days = periods * periodDays,
@@ -2062,6 +2225,7 @@
             month: "long",
             year: "numeric",
           }).format(d);
+        if (periodDays === 1 && periods > 14) label = String(d.getDate());
         headers.push('<div class="gantt-week" title="' + esc(full) + '">' + esc(label) + "</div>");
       }
       var dated = [],
@@ -2079,14 +2243,14 @@
               return;
             }
             if (b < start || a >= endRange) return;
-            var left = Math.max(0, ((a - start) / 86400000 / days) * 100),
-              right = Math.min(100, ((b - start + 86400000) / 86400000 / days) * 100),
+            var left = Math.max(0, (Math.round((a - start) / 86400000) / days) * 100),
+              right = Math.min(100, ((Math.round((b - start) / 86400000) + 1) / days) * 100),
               visibleStart = a < start ? new Date(start) : new Date(a),
               visibleEnd = b >= endRange ? new Date(endRange.getTime() - 86400000) : new Date(b);
             dated.push({
               p: p,
               left: left,
-              width: Math.max(1, right - left),
+              width: Math.max(0, right - left),
               dateStart: dateISO(visibleStart),
               dateEnd: dateISO(visibleEnd),
               canResizeStart: a >= start,
@@ -2103,14 +2267,14 @@
               a = parseDate(range && range.start_date),
               b = parseDate(range && range.end_date);
             if (!a || !b || b < start || a >= endRange) return;
-            var left = Math.max(0, ((a - start) / 86400000 / days) * 100),
-              right = Math.min(100, ((b - start + 86400000) / 86400000 / days) * 100),
+            var left = Math.max(0, (Math.round((a - start) / 86400000) / days) * 100),
+              right = Math.min(100, ((Math.round((b - start) / 86400000) + 1) / days) * 100),
               visibleStart = a < start ? new Date(start) : new Date(a),
               visibleEnd = b >= endRange ? new Date(endRange.getTime() - 86400000) : new Date(b);
             dated.push({
               p: p,
               left: left,
-              width: Math.max(1, right - left),
+              width: Math.max(0, right - left),
               dateStart: dateISO(visibleStart),
               dateEnd: dateISO(visibleEnd),
               stageRange: range,
@@ -2123,7 +2287,7 @@
           month: "long",
           year: "numeric",
         }).format(today),
-        tx = ((today - start) / 86400000 / days) * 100;
+        tx = (Math.round((today - start) / 86400000) / days) * 100;
       var rows = dated
         .map(function (x) {
           var id = String(x.p.id);
@@ -2291,7 +2455,7 @@
                 ).label || "la etapa",
               )) +
           '</div><div class="gantt-chart"></div></div>';
-      var scaleLabel = ganttScale === "day" ? "14 días" : "12 semanas",
+      var scaleLabel = "Desde el ",
         stepLabel = ganttScale === "day" ? "día" : "semana",
         stepDuration = (ganttScale === "day" ? "un " : "una ") + stepLabel,
         motionClass = ganttMotion ? " gantt-shift-" + ganttMotion : "";
@@ -2299,27 +2463,28 @@
       return (
         '<div class="gantt-controls"><div class="gantt-controls-main"><strong>' +
         scaleLabel +
-        " desde el " +
         esc(new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long" }).format(start)) +
         '</strong><div class="gantt-scale-toggle" role="group" aria-label="Escala del calendario"><button type="button" data-gantt-scale="day" aria-pressed="' +
         (ganttScale === "day") +
         '">Días</button><button type="button" data-gantt-scale="week" aria-pressed="' +
         (ganttScale === "week") +
-        '">Semanas</button></div><label class="gantt-stage-filter"><span>Etapa</span><select data-gantt-stage-filter aria-label="Filtrar por etapa"><option value="all" ' +
-        (ganttStageFilter === "all" ? "selected" : "") +
-        ">Todas</option>" +
-        STATUSES.map(function (stage) {
-          return (
-            '<option value="' +
-            esc(stage.id) +
-            '" ' +
-            (ganttStageFilter === stage.id ? "selected" : "") +
-            ">" +
-            esc(stage.label) +
-            "</option>"
-          );
-        }).join("") +
-        '</select></label></div><div class="gantt-controls-actions"><button type="button" data-shift="-1" aria-label="Retroceder ' +
+        '">Semanas</button></div><label class="gantt-stage-filter">Mostrar<select data-periods aria-label="Intervalo visible">' +
+        periodOptions[ganttScale]
+          .map(
+            (n) =>
+              '<option value="' +
+              n +
+              '" ' +
+              (n === periods ? "selected" : "") +
+              ">" +
+              n +
+              (ganttScale === "day" ? " días" : " semanas") +
+              "</option>",
+          )
+          .join("") +
+        "</select></label>" +
+        stageFilter() +
+        '</div><div class="gantt-controls-actions"><button type="button" data-shift="-1" aria-label="Retroceder ' +
         stepDuration +
         '">← ' +
         stepLabel +
@@ -2346,7 +2511,9 @@
         ganttMarkerLegend() +
         '<div class="gantt-scroll' +
         motionClass +
-        '"><div class="gantt-table" style="--gantt-periods:' +
+        '"><div class="gantt-table" style="--cell-width:' +
+        (periodDays === 1 && periods > 14 ? 30 : 54) +
+        "px;--gantt-periods:" +
         periods +
         '"><div class="gantt-head"><div class="gantt-head-name">Proyecto / proceso</div><div class="gantt-weeks">' +
         headers.join("") +
@@ -2514,21 +2681,39 @@
             (p ? "Guardar cambios" : "Crear proyecto") +
             "</button></div></form></section></div>";
       } else wrap.innerHTML = "";
-      var workspaceHtml = errorText && !projects.length ? "" : mode === "board" ? board() : gantt();
+      host
+        .querySelectorAll("[data-view]")
+        .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === prefs[mode])));
+      var workspaceHtml =
+        errorText && !projects.length
+          ? ""
+          : mode === "board"
+            ? board()
+            : prefs.gantt === "month"
+              ? calendar()
+              : gantt();
       if (space.rendered !== workspaceHtml && !stageDrag && !projectBarDrag) {
-        const old = space.querySelector(".gantt-scroll,.kanban-board"),
+        const old = space.querySelector(
+            ".gantt-scroll,.kanban-board,.project-grid-scroll,.month-scroll",
+          ),
           left = old?.scrollLeft || 0,
           top = old?.scrollTop || 0;
         const focus = space.contains(document.activeElement) ? document.activeElement : null;
         space.innerHTML = workspaceHtml;
         space.rendered = workspaceHtml;
-        const next = space.querySelector(".gantt-scroll,.kanban-board");
+        const next = space.querySelector(
+          ".gantt-scroll,.kanban-board,.project-grid-scroll,.month-scroll",
+        );
         if (next) {
           next.scrollLeft = left;
           next.scrollTop = top;
         }
         if (focus) {
           const key = [
+            "data-month",
+            "data-sort",
+            "data-periods",
+            "data-row-id",
             "data-shift",
             "data-gantt-scale",
             "data-gantt-stage-filter",
@@ -2596,7 +2781,9 @@
           throw new Error(
             "No se pudo verificar la sesión. Revisa la conexión o vuelve a ingresar.",
           );
+        const changedUser = authUser?.id !== verified.id;
         authUser = verified;
+        if (changedUser) restoreViews();
       } catch (error) {
         if (token !== loadToken || !host || !host.querySelector(".projects-page")) return;
         errorText = error.message;
@@ -2891,6 +3078,23 @@
       });
     }
     function click(e) {
+      if (e.target.closest("[data-change-stage]")) return;
+      const control = e.target.closest("[data-view],[data-month],[data-sort]");
+      if (control) {
+        const { view, month, sort } = control.dataset;
+        if (view) {
+          prefs[mode] = view;
+          rememberViews();
+          return;
+        }
+        if (sort) {
+          direction = orderBy === sort ? -direction : 1;
+          orderBy = sort;
+        }
+        if (month !== undefined) monthOffset = Number(month) ? monthOffset + Number(month) : 0;
+        draw();
+        return;
+      }
       if (e.target.closest('[data-action="retry-load"]')) {
         HubUI.busy(e.target, load);
         return;
@@ -2935,7 +3139,8 @@
           ganttScale = scale;
           shiftPeriods = 0;
           ganttMotion = "scale";
-          draw();
+          prefs.scale = scale;
+          rememberViews();
         }
         return;
       }
@@ -3106,6 +3311,10 @@
       } else if (b.dataset.action === "cancel-project-material") {
         materialAddOpen = false;
         draw();
+      } else if (b.dataset.action === "edit-material-name") {
+        nameEditor.open(b, projectItemsFor(detailProjectId), client, draw, () =>
+          refreshProjectData("Nombre actualizado."),
+        );
       } else if (b.dataset.action === "material-link") {
         var item = (materialItems[String(detailProjectId)] || []).find(function (x) {
           return String(x.id) === String(b.dataset.itemId);

@@ -367,6 +367,63 @@
   gap: 4px;
   flex: none;
 }
+.project-material-list label span {
+  overflow-wrap: anywhere;
+}
+.material-name-edit,
+.material-name-form button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.material-name-edit:hover,
+.material-name-form button:hover {
+  background: #edf6f8;
+  color: var(--blue);
+}
+.material-name-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  width: 100%;
+  gap: 6px;
+  align-items: center;
+}
+.materials-checklist .material-name-row {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.material-name-form input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: white;
+  color: var(--navy);
+  font-size: 14px;
+}
+.material-name-form button[type="submit"] {
+  color: white;
+  background: var(--blue);
+  font-size: 15px;
+}
+.material-name-form button[type="submit"]:hover {
+  background: #075767;
+}
+.material-name-form small {
+  grid-column: 1 / -1;
+  color: #a33120;
+  font-size: 13px;
+}
 .materials-item-link,
 .materials-item-open-link,
 .materials-item-delete {

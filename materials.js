@@ -1,6 +1,122 @@
 (function () {
   "use strict";
+  // Ambas listas usan el mismo editor. El ID del formulario mantiene el borrador
+  // al refrescar la lista, incluso si otra persona añade o quita una fila.
+  function nameButton(item) {
+    return (
+      '<button class="material-name-edit" type="button" data-action="edit-material-name" data-item-id="' +
+      HubUI.escape(item.id) +
+      '" title="Editar nombre" aria-label="Editar nombre de ' +
+      HubUI.escape(item.name) +
+      '">' +
+      HubUI.icon("pencil") +
+      "</button>"
+    );
+  }
+
+  async function renameItem(db, item, value) {
+    const name = value.trim();
+    if (!name || name.length > 160) throw Error("Escribe un nombre de hasta 160 caracteres.");
+    if (name === item.name) return false;
+    const { error, data } = await db
+      .from("hub_project_material_items")
+      .update({ name })
+      .eq("project_id", item.project_id)
+      .eq("id", item.id)
+      .eq("name", item.name)
+      .select("id")
+      .maybeSingle();
+    if (error) throw Error("No se pudo guardar el nombre. Vuelve a intentarlo.");
+    if (!data) throw Error("El material cambió o se eliminó. Cancela y revisa la lista.");
+    item.name = name;
+    return true;
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { nameButton, renameItem };
+    return;
+  }
+
+  function createNameEditor() {
+    let editing = null;
+    function row(item) {
+      if (!editing || editing.id !== item.id) return "";
+      return (
+        '<li class="material-name-row"><form class="material-name-form" id="renameMaterial-' +
+        HubUI.escape(item.id) +
+        '"><input name="materialName" aria-label="Nombre del material" required maxlength="160" value="' +
+        HubUI.escape(editing.name) +
+        '"><button type="submit" title="Guardar nombre" aria-label="Guardar nombre">' +
+        HubUI.icon("check-lg") +
+        '</button><button type="button" title="Cancelar edición" aria-label="Cancelar edición">' +
+        HubUI.icon("x-lg") +
+        '</button><small role="alert" hidden></small></form></li>'
+      );
+    }
+    function open(button, items, db, draw, refresh) {
+      const item = items.find((x) => String(x.id) === button.dataset.itemId);
+      if (!item) return;
+      if (editing) {
+        const current = document.getElementById("renameMaterial-" + editing.id);
+        if (current) {
+          current.elements.materialName.focus();
+          return;
+        }
+      }
+      const list = button.closest("ul");
+      editing = item;
+      draw();
+      const form = document.getElementById("renameMaterial-" + item.id);
+      if (!form) return;
+      const input = form.elements.materialName;
+      const save = form.querySelector('button[type="submit"]');
+      const cancel = form.querySelector('button[type="button"]');
+      const message = form.querySelector("small");
+      function close() {
+        if (!form.isConnected || editing !== item) return;
+        editing = null;
+        draw();
+        list
+          .querySelector(
+            '[data-action="edit-material-name"][data-item-id="' + CSS.escape(item.id) + '"]',
+          )
+          ?.focus({ preventScroll: true });
+      }
+      cancel.onclick = close;
+      form.onkeydown = (event) => {
+        if (event.key !== "Escape" || event.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!save.disabled) close();
+      };
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        HubUI.busy(save, async () => {
+          cancel.disabled = input.readOnly = true;
+          message.hidden = true;
+          try {
+            const changed = await renameItem(db, item, input.value);
+            if (!form.isConnected || editing !== item) return;
+            close();
+            if (changed) await refresh();
+          } catch (error) {
+            message.textContent = error.message || "No se pudo guardar. Inténtalo de nuevo.";
+            message.hidden = false;
+            input.focus();
+          } finally {
+            cancel.disabled = input.readOnly = false;
+          }
+        });
+      };
+      input.focus({ preventScroll: true });
+      input.select();
+    }
+    return { row, open, reset: () => (editing = null) };
+  }
+
   function createController() {
+    const nameEditor = createNameEditor();
     let request = 0,
       query = "",
       filter = "all";
@@ -165,6 +281,8 @@
     }
 
     function itemMarkup(item) {
+      const editor = nameEditor.row(item);
+      if (editor) return editor;
       var link = normalizeLink(item.link);
       var linkControl =
         '<button class="materials-item-link' +
@@ -195,11 +313,12 @@
         esc(item.name) +
         "</span></label>" +
         '<div class="materials-item-tools">' +
+        nameButton(item) +
         linkControl +
         openLink +
         '<button class="materials-item-delete" type="button" data-action="delete-item" data-id="' +
         esc(item.id) +
-        '" aria-label="Eliminar accesorio" title="Eliminar accesorio">×</button></div>' +
+        '" aria-label="Eliminar material" title="Eliminar material">×</button></div>' +
         "</li>"
       );
     }
@@ -298,7 +417,7 @@
         "</ul>" +
         addControl +
         "</section>" +
-        '<p class="materials-modal-footnote">Marca cada artículo al comprarlo. El icono de vínculo junto al nombre permite guardar o abrir el enlace del producto.</p>' +
+        '<p class="materials-modal-footnote">Marca cada artículo al comprarlo. Usa el lápiz para cambiar el nombre y el vínculo para guardar el enlace del producto.</p>' +
         "</section></div>"
       );
     }
@@ -351,6 +470,7 @@
     function renderModal(modalHost, active) {
       if (!modalHost) return;
       if (!active) {
+        nameEditor.reset();
         if (modalHost.firstChild) modalHost.innerHTML = "";
         return;
       }
@@ -658,6 +778,15 @@
         if (nextFocus) nextFocus.focus();
         return;
       }
+      if (action === "edit-material-name") {
+        modalMessage = "";
+        nameEditor.open(button, projectItems(activeProjectId), client, draw, () => {
+          modalMessage = "Nombre actualizado.";
+          modalMessageIsError = false;
+          return refreshKeepingOpen();
+        });
+        return;
+      }
       if (action === "edit-link") {
         var itemId = button.dataset.id,
           item = null;
@@ -745,6 +874,8 @@
     current = null;
   }
   window.HubMaterials = {
+    nameButton,
+    createNameEditor,
     destroy,
     render(...args) {
       destroy();
