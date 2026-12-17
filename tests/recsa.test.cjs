@@ -462,15 +462,17 @@ test("Solo administración puede simular vistas. Taller queda en lectura incluso
   const code = read("hub.js");
   const toggle = { replaceChildren(o){ this.options = [o]; }, add(o){ this.options.push(o); } };
   const context = {
-    viewToggle: toggle, viewPreview: {}, document: { body: { classList: { toggle(){} } } },
+    HubUI: {}, viewToggle: toggle, viewPreview: {}, document: { body: { classList: { toggle(){} } } },
     Option: function(name,value){ this.value = value; }, PREVIEW_KEY: "view",
     sessionStorage: {getItem: () => "admin"},
   };
-  vm.runInNewContext(code.slice(code.indexOf("function updateAccessPreview"),code.indexOf("function updateProfilePreviewControls")),context);
+  vm.runInNewContext(code.slice(code.indexOf("HubUI.visibleProjects ="),code.indexOf("window.HubAccessPreview =")) + code.slice(code.indexOf("function updateAccessPreview"),code.indexOf("function updateProfilePreviewControls")),context);
   for (const hub_role of ["maestro","ayudante","admin","diseñador"]) {
     context.setAccessPreviewUser("supabase",{app_metadata:{hub_role}},[{role_key:"diseñador",name:"Diseñador"}]);
     assert.equal(context.previewEligible, hub_role === "admin");
     assert.equal(context.workshop, ["maestro","ayudante"].includes(hub_role));
+    const projects = ["backlog","planned","in_progress","done"].map(status => ({status}));
+    assert.deepEqual(context.HubUI.visibleProjects(projects), context.workshop ? projects.slice(1) : projects);
   }
 });
 test("Taller solo recibe planos y documentos finales, sin cotizaciones", () => {

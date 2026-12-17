@@ -1,4 +1,4 @@
--- Hub Recsa 0.3.0. Ejecutar completo después de los módulos de proyectos.
+-- Hub Recsa 0.3.1. Ejecutar completo después de los módulos de proyectos.
 begin;
 create or replace function public.hub_workshop_reader()
 returns boolean language sql stable set search_path = '' as $$
@@ -51,4 +51,21 @@ create policy workshop_update on storage.objects as restrictive for update to au
 drop policy if exists workshop_delete on storage.objects;
 create policy workshop_delete on storage.objects as restrictive for delete to authenticated
   using (bucket_id <> 'hub-project-files' or not public.hub_workshop_reader());
+
+-- El taller solo ve proyectos posteriores a Venta / Diseño y sus datos asociados.
+drop policy if exists workshop_projects on public.hub_projects;
+create policy workshop_projects on public.hub_projects as restrictive for select to authenticated
+  using (not public.hub_workshop_reader() or status <> 'backlog');
+
+do $
+declare t text;
+begin
+  foreach t in array array['hub_project_files','hub_project_material_items',
+      'hub_project_materials','hub_project_signals','hub_project_activity'] loop
+    execute format('drop policy if exists workshop_project_visible on public.%I',t);
+    execute format('create policy workshop_project_visible on public.%I as restrictive for select to authenticated
+      using (not public.hub_workshop_reader() or exists
+        (select 1 from public.hub_projects p where p.id = %I.project_id))',t,t);
+  end loop;
+end $;
 commit;

@@ -10,6 +10,7 @@
       detailRequest = 0,
       detailLoading = false;
     const STATUSES = HubUI.stages;
+    const visibleStages = readOnly ? STATUSES.filter(s => s.id !== "backlog") : STATUSES;
     const nameEditor = HubMaterials.createNameEditor();
     var projects = [],
       client = null,
@@ -893,7 +894,7 @@
           ? '<div class="ui-filter">' +
             HubUI.search("filterProjects", "Buscar proyecto o cliente") +
             '<select id="filterStage" aria-label="Filtrar por etapa"><option value="all">Todas las etapas</option>' +
-            STATUSES.map(
+            visibleStages.map(
               (s) =>
                 '<option value="' +
                 s.id +
@@ -1147,7 +1148,7 @@
     }
     const periodOptions = { day: [7, 10, 14, 21, 28, 31], week: [8, 10, 11, 12, 13, 14, 15, 16] };
     function stageFilter() {
-      return `<label class="gantt-stage-filter">Etapa<select data-gantt-stage-filter aria-label="Filtrar por etapa"><option value="all">Todas</option>${STATUSES.map((s) => `<option value="${s.id}" ${s.id === ganttStageFilter ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>`;
+      return `<label class="gantt-stage-filter">Etapa<select data-gantt-stage-filter aria-label="Filtrar por etapa"><option value="all">Todas</option>${visibleStages.map((s) => `<option value="${s.id}" ${s.id === ganttStageFilter ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>`;
     }
     function calendar() {
       const now = new Date(),
@@ -1231,7 +1232,7 @@
         : '<div class="kanban-board' +
             (boardStage === "all" ? "" : " single-stage") +
             '">' +
-            STATUSES.filter((s) => boardStage === "all" || s.id === boardStage)
+            visibleStages.filter((s) => boardStage === "all" || s.id === boardStage)
               .map(function (s) {
                 var list = visible.filter(function (p) {
                   return (p.status || "backlog") === s.id;
@@ -1909,6 +1910,7 @@
       return (
         '<div class="gantt-marker-legend" aria-label="Significado de las etapas y señales"><span class="gantt-marker-legend-title">Etapa actual</span>' +
         STATUSES.map(function (stage, index) {
+          if (!visibleStages.includes(stage)) return "";
           return (
             '<span class="gantt-legend-stage"><span class="gantt-stage-number" aria-hidden="true">' +
             (index + 1) +
@@ -2396,7 +2398,7 @@
         tx >= 0 && tx < 100
           ? `<span class="gantt-today-line" data-date="${esc(todayLabel)}" style="left:${tx}%"></span>`
           : "";
-      const rows = STATUSES.map((stage) => {
+      const rows = visibleStages.map((stage) => {
         const parts = HubUI.stageParts(ranges[stage.id]),
           active = stage.id === p.status;
         return parts
@@ -3040,7 +3042,8 @@
         draw();
         return;
       }
-      projects = r.data || [];
+      projects = HubUI.visibleProjects(r.data || []);
+      if (readOnly && detailProjectId && !projects.some(p => String(p.id) === detailProjectId)) detailProjectId = null;
       projects.forEach(function (project) {
         if (!Array.isArray(project.material_definitions)) project.material_definitions = [];
         var retained = retainedStageData[String(project.id)];
@@ -3698,7 +3701,7 @@
       host = null;
     }
     function render(entry, container, sb, options = {}) {
-      boardStage = options.stage || "all";
+      boardStage = visibleStages.some(s => s.id === options.stage) ? options.stage : "all";
       host = container;
       client = sb;
       mode = entry === "calendar" ? "gantt" : "board";

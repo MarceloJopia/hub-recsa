@@ -35,6 +35,10 @@
   const viewPreview = document.getElementById("hubViewPreview");
   const viewToggle = document.getElementById("hubViewToggle");
   let workshop = false;
+  let signedInUser;
+  HubUI.visibleProjects = list => workshop
+    ? list.filter(p => p.status && p.status !== "backlog")
+    : list;
   window.HubAccessPreview = {
     readOnly: () => workshop,
     isWorkerView: function () {
@@ -88,6 +92,7 @@
       } catch (e) {}
       updateAccessPreview();
       window.dispatchEvent(new Event("hub-access-view-change"));
+      if (signedInUser) HubNotices.start(signedInUser);
       renderHubPage(currentHubView);
     });
   const hubShell = document.querySelector(".hub-shell");
@@ -161,10 +166,12 @@
     const { data: roles } = await window.recsaSupabase.from("hub_job_roles").select("role_key,name,admin_permissions").order("name");
     setAccessPreviewUser("supabase", user, roles || []);
     roleNode.textContent = roleLabel(user?.app_metadata?.hub_role);
+    signedInUser = user;
     HubNotices.start(user);
     openHub();
   }
   async function logout() {
+    signedInUser = null;
     HubNotices.stop();
     dispose();
     finder.close();
@@ -257,14 +264,14 @@
       const result = await HubUI.fetchRows(() =>
         window.recsaSupabase
           .from("hub_projects")
-          .select("id,name,client_name,address")
+          .select("id,name,client_name,address,status")
           .is("archived_at", null)
           .order("name")
           .order("id"),
       );
       if (result.error) throw result.error;
       if (id !== lookup || !finder.open) return;
-      found = result.data || [];
+      found = HubUI.visibleProjects(result.data || []);
       renderMatches();
     } catch (error) {
       if (id === lookup)

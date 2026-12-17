@@ -1104,3 +1104,11 @@ body.workshop :is([data-hub-view="contacts"], a[href*="optimizador/"],
  .gantt-stage-hint, .gantt-note) { display: none !important; }
 body.workshop .project-files-groups { grid-template-columns: minmax(0,1fr); }
 body.workshop :is(.project-header-description,.gantt-stage-bar,.materials-item-name) { cursor:default; }
+
+body.workshop .overview-storage > :not(button) { display: none; }
+body.workshop .kanban-board:not(.single-stage) {
+  grid-template-columns: repeat(3, minmax(250px, 1fr));
+}
+@media (min-width: 900px) {
+  body.workshop .overview-stages { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}

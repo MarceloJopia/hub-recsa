@@ -103,7 +103,7 @@
     const bought = projects.reduce((n, p) => n + p.bought, 0);
     const percent = total ? Math.round((100 * bought) / total) : 0;
     const count = projects.length;
-    const stats = stages.map((stage) => {
+    const stats = stages.filter(s => !window.HubAccessPreview.readOnly() || s.id !== "backlog").map((stage) => {
       const value = projects.filter((p) => p.status === stage.id).length;
       return (
         '<button class="overview-stage" style="--tone:' +
@@ -173,7 +173,7 @@
     host.innerHTML = loading("Cargando el resumen del taller…");
     async function load() {
       try {
-        const projects = await pages(
+        const projects = HubUI.visibleProjects(await pages(
           () =>
             client
               .from("hub_projects")
@@ -182,7 +182,7 @@
               .order("delivery_date", { ascending: true, nullsFirst: false })
               .order("id"),
           host,
-        );
+        ));
         const byId = new Map(
           projects.map((p) => [p.id, Object.assign(p, { bought: 0, total: 0, pending: true })]),
         );
@@ -222,7 +222,7 @@
         }
         if (!host.isConnected) return;
         host.innerHTML = overview(projects, materialsOK);
-        storage(host, client);
+        if (!window.HubAccessPreview.readOnly()) storage(host, client);
       } catch (error) {
         host.innerHTML =
           '<div class="ui-failure" role="alert">No se pudo actualizar el resumen.<button data-refresh>Reintentar</button></div>';

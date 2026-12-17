@@ -316,7 +316,7 @@
       s.error = false;
       Object.keys(queries).forEach((key, i) => {
         const result = results[i].value;
-        if (result?.data) s[key] = result.data;
+        if (result?.data) s[key] = key === "projects" ? HubUI.visibleProjects(result.data) : result.data;
         else s.error = true;
         if (key === "people") s.teamError = !result?.data;
       });

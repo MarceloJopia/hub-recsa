@@ -546,14 +546,14 @@
         const result = await HubUI.fetchRows(() =>
           client
             .from("hub_projects")
-            .select("id,name,client_name,description,color,sale_date,delivery_date")
+            .select("id,name,client_name,description,color,sale_date,delivery_date,status")
             .is("archived_at", null)
             .order("created_at", { ascending: true })
             .order("id"),
         );
         if (seq !== request || !host) return;
         if (result.error) throw result.error;
-        const list = result.data || [],
+        const list = HubUI.visibleProjects(result.data || []),
           ids = list.map((p) => p.id);
         const cards = {},
           items = {};
