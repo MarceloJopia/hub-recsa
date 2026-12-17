@@ -68,6 +68,7 @@
       '<div class="team-roles-content"><form class="team-role-create" id="teamRoleCreateForm"><label>Nuevo cargo<input name="name" maxlength="60" required placeholder="Ej. Encargado de taller"></label>',
       '<label class="team-role-check"><input name="admin_permissions" type="checkbox"><span><strong>Permisos de administrador</strong><small>Este cargo podrá administrar cargos, equipo y opciones administrativas.</small></span></label>',
       '<div class="team-notice" id="teamRolesNotice" role="status"></div><button class="primary" type="submit">Agregar cargo</button></form>',
+      '<p>Usa las flechas para ordenar los cargos. El orden se guarda para todo el equipo y no cambia los permisos.</p>',
       '<ul class="team-role-list" id="teamRoleList"><li class="team-loading">Cargando cargos…</li></ul>',
       '<div class="team-hint">Los cambios de permisos se aplican a las cuentas que tengan asignado ese cargo después de actualizar su sesión.</div></div></details>',
       "</div></div></section>",
@@ -133,8 +134,11 @@
         return;
       }
       roleList.innerHTML = roles
-        .map(function (role) {
+        .map(function (role, index) {
           const assigned = Number(role.assigned_count || 0);
+          const move = (step, label, arrow, disabled) =>
+            `<button type="button" class="team-action-button" data-move="${step}" title="${label}"
+              aria-label="${label} ${esc(role.name)}" ${disabled ? "disabled" : ""}>${arrow}</button>`;
           const permission = role.admin_permissions
             ? '<span class="team-role-badge admin">Permisos de administrador</span>'
             : '<span class="team-role-badge">Permisos estándar</span>';
@@ -149,7 +153,9 @@
             "<span>" +
             assigned +
             " asignadas</span></div></div>" +
-            '<div class="team-roster-tools"><button class="team-action-button" type="button" data-role-edit>Editar</button>' +
+            '<div class="team-roster-tools">' +
+            move(-1, "Subir", "↑", index === 0) + move(1, "Bajar", "↓", index === roles.length - 1) +
+            '<button class="team-action-button" type="button" data-role-edit>Editar</button>' +
             '<button class="team-action-button remove" type="button" data-role-delete ' +
             (assigned ? 'disabled title="Primero cambia el cargo asignado a las personas."' : "") +
             ">Eliminar</button></div></div>" +
@@ -192,6 +198,9 @@
           return Object.assign({ assigned_count: 0 }, role);
         });
       }
+      const { data } = await client.from("hub_job_roles").select("id,sort_order");
+      const order = new Map((data || []).map(r => [r.id, r.sort_order]));
+      roles.sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
       renderRoleList();
     }
     async function loadPermissions() {
@@ -355,11 +364,45 @@
       }
     });
 
+    let ordering = false;
     roleList.addEventListener("click", async function (event) {
+      if (ordering || !canManageRoles) return event.preventDefault();
       const button = event.target.closest("button");
       if (!button) return;
       const item = button.closest("[data-role-item]");
       if (!item) return;
+      if (button.dataset.move) {
+        if (roleList.querySelector("[data-role-editor]:not([hidden])")) {
+          notice(rolesNotice, "Guarda o cancela la edición antes de ordenar.", true);
+          return;
+        }
+        const next = roles.slice();
+        const i = next.findIndex(r => r.id === item.dataset.roleId);
+        const j = i + Number(button.dataset.move);
+        if (!next[i] || !next[j]) return;
+        [next[i], next[j]] = [next[j], next[i]];
+        ordering = true;
+        button.disabled = true;
+        notice(rolesNotice, "Guardando orden…", false);
+        try {
+          const { error } = await client.rpc("hub_order_roles", { role_ids: next.map(r => r.id) });
+          if (error) throw error;
+          roles = next;
+          renderRoleList();
+          const moved = roleList.children[j];
+          (moved.querySelector('[data-move="' + button.dataset.move + '"]:enabled') ||
+            moved.querySelector("[data-role-edit]")).focus({ preventScroll: true });
+          notice(rolesNotice, "Orden guardado.", false);
+          window.dispatchEvent(new CustomEvent("hub-catalog-change", { detail: roles }));
+        } catch (error) {
+          button.disabled = false;
+          notice(rolesNotice, error.code === "PGRST202" ? "Falta aplicar supabase/hub-role-order.sql." :
+            error.message || "No se pudo guardar el orden.", true);
+        } finally {
+          ordering = false;
+        }
+        return;
+      }
       const editor = item.querySelector("[data-role-editor]");
       const summary = item.querySelector("[data-role-summary]");
       if (button.hasAttribute("data-role-edit")) {
@@ -419,8 +462,13 @@
         notice(rolesNotice, "Cargo actualizado.", false);
         await loadRoles();
         await loadPermissions();
+        await loadRoster();
+        window.dispatchEvent(new CustomEvent("hub-catalog-change", { detail: roles }));
       } catch (error) {
-        notice(rolesNotice, error.message || "No se pudo guardar el cargo.", true);
+        const message = error.message === "No se pudo guardar el cargo."
+          ? "No se pudo guardar el cargo. Verifica que se aplicó hub-role-order.sql y que el nombre no está en uso."
+          : error.message || "No se pudo guardar el cargo.";
+        notice(rolesNotice, message, true);
         button.disabled = false;
       }
     });

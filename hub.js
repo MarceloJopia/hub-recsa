@@ -45,6 +45,11 @@
       return workerPreview;
     },
   };
+  window.addEventListener("hub-catalog-change", event => {
+    if (!signedInUser || !previewEligible) return;
+    setAccessPreviewUser("supabase", signedInUser, event.detail);
+    document.querySelector(".portal-user .user-role").textContent = roleLabel(signedInUser.app_metadata?.hub_role);
+  });
   function updateAccessPreview() {
     if (!viewPreview || !viewToggle) return;
     viewPreview.hidden = !previewEligible;
@@ -53,12 +58,20 @@
     workerPreview = workshop || (previewEligible && role !== "admin");
     document.body.classList.toggle("workshop", workshop);
   }
+  let catalog = [];
+  async function roleCatalog(client) {
+    const query = () => client.from("hub_job_roles").select("role_key,name,admin_permissions");
+    let result = await query().order("sort_order", { nullsFirst: false }).order("name");
+    if (result.error) result = await query().order("name");
+    return result;
+  }
   function setAccessPreviewUser(authMode, user, roles = []) {
+    catalog = roles;
     const key = String(user?.app_metadata?.hub_role || "").trim().toLowerCase();
     const assigned = roles.find(r => r.role_key === key);
     previewEligible = !!user && !["maestro","ayudante"].includes(key) &&
       (assigned ? !!assigned.admin_permissions : ["admin","administrador"].includes(key));
-    viewToggle.replaceChildren(new Option("Administrador", "admin"));
+    viewToggle.replaceChildren(new Option(roles.find(r => r.role_key === "admin")?.name || "Administrador", "admin"));
     for (const r of roles)
       if (!r.admin_permissions && r.role_key !== "admin")
         viewToggle.add(new Option(r.name, r.role_key));
@@ -163,7 +176,7 @@
     document.getElementById("hubAvatar").textContent = initials(userName);
     const roleNode = document.querySelector(".portal-user .user-role");
     roleNode.textContent = "Cuenta registrada";
-    const { data: roles } = await window.recsaSupabase.from("hub_job_roles").select("role_key,name,admin_permissions").order("name");
+    const { data: roles } = await roleCatalog(window.recsaSupabase);
     setAccessPreviewUser("supabase", user, roles || []);
     roleNode.textContent = roleLabel(user?.app_metadata?.hub_role);
     signedInUser = user;
@@ -657,7 +670,7 @@
       maestro: "Maestro",
       ayudante: "Ayudante",
     };
-    return labels[key] || "Cargo por definir";
+    return catalog.find(r => r.role_key === key)?.name || labels[key] || "Cargo por definir";
   }
   async function loadSettingsProfile(host) {
     const client = window.recsaSupabase;
@@ -677,10 +690,7 @@
       const appRole = String(profileAuthUser.app_metadata?.hub_role || "")
         .trim()
         .toLowerCase();
-      const roleResult = await client
-        .from("hub_job_roles")
-        .select("role_key,name,admin_permissions")
-        .order("name", { ascending: true });
+      const roleResult = await roleCatalog(client);
       if (!host.isConnected) return;
       if (roleResult.error)
         throw new Error(
