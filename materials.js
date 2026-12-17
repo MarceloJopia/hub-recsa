@@ -193,7 +193,7 @@
         '<section class="materials-page">' +
         '<div class="materials-toolbar"><div class="ui-filter">' +
         HubUI.search("filterMaterials", "Buscar proyecto o material") +
-        '<select aria-label="Estado de compra" id="materialState"><option value="all">Todos los estados</option><option value="pending">Con pendientes</option><option value="pendiente">Pendiente</option><option value="por_comprar">Por comprar</option><option value="listo">Listo</option></select></div><span class="materials-project-count" id="materialsProjectCount">Cargando…</span></div>' +
+        '<select aria-label="Estado de compra" id="materialState"><option value="all">Todos los estados</option><option value="pending">Por comprar</option><option value="listo">Listos</option></select></div><span class="materials-project-count" id="materialsProjectCount">Cargando…</span></div>' +
         '<div class="materials-notice" id="materialsPageNotice" role="status" hidden></div>' +
         '<div class="materials-grid" id="materialsGrid"><div class="materials-loading">Cargando proyectos…</div></div>' +
         '<div class="materials-modal-host" id="materialsModalHost"></div>' +
@@ -429,11 +429,9 @@
       const visible = projects.filter((p) => {
         const items = projectItems(p.id);
         if (!items.length) return false;
-        const state = projectCard(p.id).status;
+        const state = items.some(item => !item.purchased) ? "pending" : "listo";
         return (
-          (filter === "all" || (filter === "pending"
-            ? state !== "listo" && items.some(item => !item.purchased)
-            : filter === state)) &&
+          (filter === "all" || filter === state) &&
           HubUI.matches(query, p.name, p.client_name, ...items.map((i) => i.name))
         );
       });
