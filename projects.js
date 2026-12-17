@@ -1069,7 +1069,7 @@
       ["status", "Etapa"],
       ["start_date", "Inicio"],
       ["sale_date", "Venta"],
-      ["installation_start", "Inicio instalación"],
+      ["installation_start", "Inicio de instalación"],
       ["delivery_date", "Entrega"],
     ];
     let orderBy = "name",
@@ -1190,7 +1190,7 @@
       const heads = tableColumns
         .map(([key, label]) => {
           const active = key === orderBy;
-          return `<th scope="col" ${active ? 'aria-sort="' + (direction === 1 ? "ascending" : "descending") + '"' : ""}><button data-sort="${key}">${label} <span aria-hidden="true">${active ? (direction === 1 ? "↑" : "↓") : "↕"}</span></button></th>`;
+          return `<th scope="col" ${active ? 'aria-sort="' + (direction === 1 ? "ascending" : "descending") + '"' : ""}><button data-sort="${key}" title="${label}">${key === "installation_start" ? "Instalación" : label} <span aria-hidden="true">${active ? (direction === 1 ? "↑" : "↓") : "↕"}</span></button></th>`;
         })
         .join("");
       const rows = list

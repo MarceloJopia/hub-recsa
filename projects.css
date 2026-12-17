@@ -1615,7 +1615,12 @@
   border-radius: 2px;
   box-shadow: 0 0 0 1px #94a3b8;
 }
+.project-grid th:nth-child(n+4):nth-child(-n+7) {
+  width: 9.5em;
+}
 .table-date {
+  width: 100%;
+  justify-content: space-between;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
