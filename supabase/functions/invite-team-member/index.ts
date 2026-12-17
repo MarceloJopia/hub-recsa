@@ -64,6 +64,14 @@ function findRole(roles, cargo) {
   return roles.find((role) => normalize(role.name) === wanted);
 }
 
+function invitationExpiry(user) {
+  if (!user?.invited_at || user.email_confirmed_at || !user.confirmation_sent_at) return null;
+  const seconds = Number(Deno.env.get("HUB_EMAIL_OTP_SECONDS") || "3600");
+  const sent = Date.parse(user.confirmation_sent_at);
+  if (!Number.isFinite(sent) || !Number.isInteger(seconds) || seconds < 1) return null;
+  return sent + seconds * 1000;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
@@ -114,6 +122,46 @@ Deno.serve(async (req) => {
   }
 
   const action = String(body.action || "invite").trim().toLowerCase();
+  if (action === "invitation_expiry" || action === "resend_invite") {
+    if (!isAdmin) return json({ error: "Solo administración puede gestionar invitaciones." }, 403);
+    const manager = await admin.from("hub_user_profiles").select("id")
+      .eq("user_id", caller.id).eq("active", true).maybeSingle();
+    if (!manager.data) return json({ error: "Se requiere un perfil administrativo activo." }, 403);
+    if (action === "invitation_expiry") {
+      const ids = body.member_ids;
+      if (!Array.isArray(ids) || ids.length > 50 || !ids.every(validId))
+        return json({ error: "Revisa los integrantes seleccionados." }, 400);
+      const profiles = await admin.from("hub_user_profiles").select("user_id")
+        .in("user_id", ids).eq("active", true);
+      if (profiles.error) return json({ error: "No se pudieron verificar las invitaciones." }, 500);
+      const invitations = [];
+      for (const profile of profiles.data) {
+        const { data, error } = await admin.auth.admin.getUserById(profile.user_id);
+        if (error) continue;
+        const expires = invitationExpiry(data.user);
+        if (expires) invitations.push({ member_id: profile.user_id, expires });
+      }
+      return json({ invitations, now: Date.now() });
+    }
+    const profileId = String(body.profile_id || "");
+    if (!validId(profileId)) return json({ error: "Perfil inválido." }, 400);
+    const target = await admin.from("hub_user_profiles").select("user_id,email")
+      .eq("id", profileId).eq("active", true).maybeSingle();
+    const profile = target.data;
+    if (!profile?.user_id || profile.user_id === caller.id)
+      return json({ error: "El perfil no admite reenvíos." }, 409);
+    const { data, error } = await admin.auth.admin.getUserById(profile.user_id);
+    const user = data?.user;
+    const expires = invitationExpiry(user);
+    if (error || !user?.email || normalize(user.email) !== normalize(profile.email) ||
+        !expires || expires > Date.now() || expires !== body.expires)
+      return json({ error: "La invitación cambió o ya no está vencida. Actualiza la lista." }, 409);
+    const redirectTo = Deno.env.get("HUB_INVITE_REDIRECT_URL") ||
+      "https://marcelojopia.github.io/hub-recsa/?accept-invite=1";
+    const sent = await admin.auth.admin.inviteUserByEmail(user.email, { redirectTo });
+    if (sent.error) return json({ error: "No se pudo reenviar la invitación. Vuelve a intentarlo más tarde." }, 400);
+    return json({ sent: true });
+  }
   if (action === "permissions") return json({ canManageTeam, canInvite, canManageRoles: isAdmin, canEditCargo });
   if (action === "list_roles") {
     const profiles = await admin.from("hub_user_profiles").select("cargo").eq("active", true);

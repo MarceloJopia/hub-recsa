@@ -238,10 +238,15 @@
       archiveToggle.hidden = !canManageTeam;
     }
 
-    function accessBadge(person, statuses) {
+    function accessBadge(person, statuses, expired) {
       if (!person.user_id) return '<span class="team-access-badge no-access">Sin acceso</span>';
       if (!canManageTeam) return '<span class="team-access-badge no-access">Con cuenta</span>';
       const pending = statuses.get(person.user_id);
+      if (pending === true && expired && !showArchived)
+        return `<div class="team-roster-tools"><span class="team-access-badge pending">Invitación vencida</span>
+          <button type="button" class="team-action-button remove" data-member-action="resend_invite"
+            data-profile-id="${esc(person.id)}" data-email="${esc(person.email)}" data-expires="${expired}"
+            title="Reenviar invitación" aria-label="Reenviar invitación a ${esc(person.display_name)}">${HubUI.icon("arrow-clockwise")}</button></div>`;
       if (pending === true)
         return '<span class="team-access-badge pending" title="Invitación enviada. Aún no ha creado su contraseña.">Pendiente</span>';
       if (pending === false)
@@ -275,7 +280,10 @@
     function sortHeader(key, label) {
       return `<th scope="col"><button type="button" data-team-sort="${key}">${label} <span aria-hidden="true"></span></button></th>`;
     }
+    let rosterRequest = 0, expiryTimer;
     async function loadRoster() {
+      const request = ++rosterRequest;
+      clearTimeout(expiryTimer);
       if (!client) {
         roster.innerHTML = '<div class="team-empty">No se pudo conectar con Supabase.</div>';
         return;
@@ -312,13 +320,35 @@
           for (const row of data || []) statuses.set(row.member_id, row.pending);
         }
       }
+      const expired = new Map();
+      let refreshIn = Infinity;
+      if (canManageTeam && !showArchived) {
+        const ids = rows.filter(p => statuses.get(p.user_id) === true).map(p => p.user_id);
+        try {
+          for (let i = 0; i < ids.length; i += 50) {
+            const result = await invoke(client, { action: "invitation_expiry", member_ids: ids.slice(i, i + 50) });
+            for (const entry of result.invitations || []) {
+              const delay = entry.expires - result.now;
+              if (delay <= 0) expired.set(entry.member_id, entry.expires);
+              else refreshIn = Math.min(refreshIn, delay);
+            }
+          }
+        } catch {
+          if (request === rosterRequest) notice(rosterNotice, "No se pudo verificar el vencimiento de las invitaciones.", true);
+        }
+      }
+      if (request !== rosterRequest || !roster.isConnected) return;
+      if (Number.isFinite(refreshIn)) expiryTimer = setTimeout(() => {
+        if (roster.isConnected && request === rosterRequest) loadRoster();
+      }, refreshIn + 1000);
       const actionsHead = canManageTeam ? "<th>Acciones</th>" : "";
       const body = rows
         .map(function (person) {
           const name = person.display_name || "Sin nombre";
           const hasAccount = !!person.user_id;
           const pending = statuses.get(person.user_id);
-          const access = !hasAccount ? 2 : !canManageTeam || pending === false ? 0 : pending ? 1 : 3;
+          const access = !hasAccount ? 3 : !canManageTeam || pending === false ? 0 :
+            expired.has(person.user_id) ? 2 : pending ? 1 : 4;
           const action = canManageTeam
             ? '<td><div class="team-roster-tools"><button class="team-action-button ' +
               (showArchived ? "restore" : "remove") +
@@ -353,7 +383,7 @@
             '<td><span class="team-cargo">' +
             esc(person.cargo || "Por definir") +
             "</span></td>" +
-            "<td>" + accessBadge(person, statuses) + "</td>" +
+            "<td>" + accessBadge(person, statuses, expired.get(person.user_id)) + "</td>" +
             action +
             "</tr>"
           );
@@ -658,6 +688,22 @@
       if (!button || !canManageTeam) return;
       const action = button.dataset.memberAction;
       const name = button.dataset.name || "esta persona";
+      if (action === "resend_invite") {
+        if (showArchived || !window.confirm("¿Reenviar la invitación a " + button.dataset.email + "?")) return;
+        button.disabled = true;
+        notice(rosterNotice, "Reenviando invitación…", false);
+        try {
+          const result = await invoke(client, { action, profile_id: button.dataset.profileId,
+            expires: Number(button.dataset.expires) });
+          if (!result.sent) throw new Error("No se confirmó el reenvío.");
+          notice(rosterNotice, "Invitación reenviada a " + button.dataset.email + ".", false);
+          await loadRoster();
+        } catch (error) {
+          notice(rosterNotice, error.message || "No se pudo reenviar la invitación.", true);
+          button.disabled = false;
+        }
+        return;
+      }
       if (action === "delete_profile") {
         if (!showArchived || !await confirmDeletion(button)) return;
         if (!canManageTeam || !showArchived || !button.isConnected) return;
