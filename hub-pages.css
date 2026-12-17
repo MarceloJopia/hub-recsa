@@ -171,6 +171,10 @@
   background: #eaf7f2;
   color: #176b51;
 }
+.team-access-badge.pending {
+  background: #fff3d6;
+  color: #855000;
+}
 .team-access-badge.no-access {
   background: #eef4f7;
   color: var(--muted);

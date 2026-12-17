@@ -230,6 +230,17 @@
       archiveToggle.hidden = !canManageTeam;
     }
 
+    function accessBadge(person, statuses) {
+      if (!person.user_id) return '<span class="team-access-badge no-access">Sin acceso</span>';
+      if (!canManageTeam) return '<span class="team-access-badge no-access">Con cuenta</span>';
+      const pending = statuses.get(person.user_id);
+      if (pending === true)
+        return '<span class="team-access-badge pending" title="Invitación enviada. Aún no ha creado su contraseña.">Pendiente</span>';
+      if (pending === false)
+        return '<span class="team-access-badge has-access">Acceso a la plataforma</span>';
+      return '<span class="team-access-badge no-access" title="No se pudo consultar el estado de la invitación.">Sin verificar</span>';
+    }
+
     async function loadRoster() {
       if (!client) {
         roster.innerHTML = '<div class="team-empty">No se pudo conectar con Supabase.</div>';
@@ -259,6 +270,13 @@
           (showArchived ? "No hay personas archivadas." : "Aún no hay integrantes registrados.") +
           "</div>";
         return;
+      }
+      const statuses = new Map();
+      if (canManageTeam) {
+        const { data, error } = await client.rpc("hub_invitation_status");
+        if (!error && canManageTeam) {
+          for (const row of data || []) statuses.set(row.member_id, row.pending);
+        }
       }
       const actionsHead = canManageTeam ? "<th>Acciones</th>" : "";
       const body = rows
@@ -292,11 +310,7 @@
             '<td><span class="team-cargo">' +
             esc(person.cargo || "Por definir") +
             "</span></td>" +
-            '<td><span class="team-access-badge ' +
-            (hasAccount ? "has-access" : "no-access") +
-            '">' +
-            (hasAccount ? "Acceso a la plataforma" : "Sin acceso") +
-            "</span></td>" +
+            "<td>" + accessBadge(person, statuses) + "</td>" +
             action +
             "</tr>"
           );
