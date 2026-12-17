@@ -68,7 +68,7 @@
       '<div class="team-roles-content"><form class="team-role-create" id="teamRoleCreateForm"><label>Nuevo cargo<input name="name" maxlength="60" required placeholder="Ej. Encargado de taller"></label>',
       '<label class="team-role-check"><input name="admin_permissions" type="checkbox"><span><strong>Permisos de administrador</strong><small>Este cargo podrá administrar cargos, equipo y opciones administrativas.</small></span></label>',
       '<div class="team-notice" id="teamRolesNotice" role="status"></div><button class="primary" type="submit">Agregar cargo</button></form>',
-      '<p>Usa las flechas para ordenar los cargos. El orden se guarda para todo el equipo y no cambia los permisos.</p>',
+      '<p>Arrastra los cargos para ordenar la jerarquía del equipo. El orden no cambia los permisos.</p>',
       '<ul class="team-role-list" id="teamRoleList"><li class="team-loading">Cargando cargos…</li></ul>',
       '<div class="team-hint">Los cambios de permisos se aplican a las cuentas que tengan asignado ese cargo después de actualizar su sesión.</div></div></details>',
       "</div></div></section>",
@@ -134,11 +134,8 @@
         return;
       }
       roleList.innerHTML = roles
-        .map(function (role, index) {
+        .map(function (role) {
           const assigned = Number(role.assigned_count || 0);
-          const move = (step, label, arrow, disabled) =>
-            `<button type="button" class="team-action-button" data-move="${step}" title="${label}"
-              aria-label="${label} ${esc(role.name)}" ${disabled ? "disabled" : ""}>${arrow}</button>`;
           const permission = role.admin_permissions
             ? '<span class="team-role-badge admin">Permisos de administrador</span>'
             : '<span class="team-role-badge">Permisos estándar</span>';
@@ -146,7 +143,10 @@
             '<li class="team-role-item" data-role-item data-role-id="' +
             esc(role.id) +
             '">' +
-            '<div class="team-role-summary" data-role-summary><div><strong>' +
+            '<div class="team-role-summary" data-role-summary>' +
+            '<button type="button" class="role-grip" title="Arrastra o usa las flechas del teclado" aria-label="Mover ' +
+            esc(role.name) + ' con las flechas arriba y abajo" aria-keyshortcuts="ArrowUp ArrowDown">' +
+            '<span aria-hidden="true"></span></button><div class="role-info"><strong>' +
             esc(role.name) +
             '</strong><div class="team-role-meta">' +
             permission +
@@ -154,7 +154,6 @@
             assigned +
             " asignadas</span></div></div>" +
             '<div class="team-roster-tools">' +
-            move(-1, "Subir", "↑", index === 0) + move(1, "Bajar", "↓", index === roles.length - 1) +
             '<button class="team-action-button" type="button" data-role-edit>Editar</button>' +
             '<button class="team-action-button remove" type="button" data-role-delete ' +
             (assigned ? 'disabled title="Primero cambia el cargo asignado a las personas."' : "") +
@@ -250,6 +249,32 @@
       return '<span class="team-access-badge no-access" title="No se pudo consultar el estado de la invitación.">Sin verificar</span>';
     }
 
+    let sortBy = "name", direction = 1;
+    const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
+    function sortRoster() {
+      const body = roster.querySelector("tbody");
+      if (!body) return;
+      const ranks = new Map(roles.map((r, i) => [r.name.toLowerCase(), i]));
+      const rank = row => ranks.get(row.dataset.cargo.toLowerCase()) ?? ranks.size;
+      const byName = (a, b) => collator.compare(a.dataset.name, b.dataset.name);
+      const rows = [...body.rows].sort((a, b) => {
+        const diff = sortBy === "cargo" ? rank(a) - rank(b)
+          : sortBy === "access" ? Number(a.dataset.access) - Number(b.dataset.access)
+          : byName(a, b);
+        return direction * diff || byName(a, b);
+      });
+      body.append(...rows);
+      for (const button of roster.querySelectorAll("[data-team-sort]")) {
+        const active = button.dataset.teamSort === sortBy;
+        const th = button.closest("th");
+        if (active) th.setAttribute("aria-sort", direction === 1 ? "ascending" : "descending");
+        else th.removeAttribute("aria-sort");
+        button.querySelector("span").textContent = active ? (direction === 1 ? "↑" : "↓") : "↕";
+      }
+    }
+    function sortHeader(key, label) {
+      return `<th scope="col"><button type="button" data-team-sort="${key}">${label} <span aria-hidden="true"></span></button></th>`;
+    }
     async function loadRoster() {
       if (!client) {
         roster.innerHTML = '<div class="team-empty">No se pudo conectar con Supabase.</div>';
@@ -292,6 +317,8 @@
         .map(function (person) {
           const name = person.display_name || "Sin nombre";
           const hasAccount = !!person.user_id;
+          const pending = statuses.get(person.user_id);
+          const access = !hasAccount ? 2 : !canManageTeam || pending === false ? 0 : pending ? 1 : 3;
           const action = canManageTeam
             ? '<td><button class="team-action-button ' +
               (showArchived ? "restore" : "remove") +
@@ -306,7 +333,7 @@
               "</button></td>"
             : "";
           return (
-            '<tr><td><div class="team-person"><span class="team-avatar">' +
+            `<tr data-name="${esc(name)}" data-cargo="${esc(person.cargo)}" data-access="${access}"><td><div class="team-person"><span class="team-avatar">` +
             (person.avatar_jpeg?.startsWith("data:image/jpeg;base64,/9j/")
               ? '<img alt="" src="' + esc(person.avatar_jpeg) + '">'
               : esc(initials(name))) +
@@ -326,11 +353,14 @@
         })
         .join("");
       roster.innerHTML =
-        '<div class="team-table-wrap"><table class="team-table"><thead><tr><th>Integrante</th><th>Correo</th><th>Cargo</th><th>Acceso</th>' +
+        '<div class="team-table-wrap"><table class="team-table"><thead><tr>' +
+        sortHeader("name", "Integrante") + "<th>Correo</th>" +
+        sortHeader("cargo", "Cargo") + sortHeader("access", "Acceso") +
         actionsHead +
         "</tr></thead><tbody>" +
         body +
         "</tbody></table></div>";
+      sortRoster();
       searchRoster();
     }
 
@@ -364,45 +394,89 @@
       }
     });
 
-    let ordering = false;
+    let ordering = false, drag = null;
+    function canMove() {
+      if (ordering || !canManageRoles || drag) return false;
+      if (roleList.querySelector("[data-role-editor]:not([hidden])")) {
+        notice(rolesNotice, "Guarda o cancela la edición antes de ordenar.", true);
+        return false;
+      }
+      return true;
+    }
+    async function moveRole(from, to) {
+      if (!canMove() || from === to || !roles[from] || !roles[to]) return;
+      const next = roles.slice();
+      next.splice(to, 0, ...next.splice(from, 1));
+      ordering = true;
+      roleList.setAttribute("aria-busy", "true");
+      notice(rolesNotice, "Guardando orden…", false);
+      try {
+        const { error } = await client.rpc("hub_order_roles", { role_ids: next.map(r => r.id) });
+        if (error) throw error;
+        roles = next;
+        renderRoleList();
+        roleList.children[to].querySelector(".role-grip").focus({ preventScroll: true });
+        if (sortBy === "cargo") sortRoster();
+        notice(rolesNotice, "Orden guardado.", false);
+        window.dispatchEvent(new CustomEvent("hub-catalog-change", { detail: roles }));
+      } catch (error) {
+        renderRoleList();
+        notice(rolesNotice, error.code === "PGRST202" ? "Falta aplicar supabase/hub-role-order.sql." :
+          error.message || "No se pudo guardar el orden.", true);
+      } finally {
+        ordering = false;
+        roleList.removeAttribute("aria-busy");
+      }
+    }
+    function updateDrag(y) {
+      const { item, offset, others } = drag;
+      const center = y - offset + item.offsetHeight / 2;
+      const before = others.find(row => {
+        const rect = row.getBoundingClientRect();
+        return center < rect.top + rect.height / 2;
+      });
+      if (item.nextElementSibling !== (before || null)) roleList.insertBefore(item, before || null);
+      item.style.transform = "";
+      item.style.transform = "translateY(" + (y - offset - item.getBoundingClientRect().top) + "px)";
+    }
+    roleList.addEventListener("pointerdown", event => {
+      const grip = event.target.closest(".role-grip");
+      if (!grip || !event.isPrimary || event.button !== 0 || !canMove()) return;
+      const item = grip.closest("[data-role-item]");
+      const rows = [...roleList.children];
+      roleList.setPointerCapture(event.pointerId);
+      drag = { item, id: event.pointerId, from: rows.indexOf(item),
+        offset: event.clientY - item.getBoundingClientRect().top, others: rows.filter(r => r !== item) };
+      item.classList.add("is-moving");
+    });
+    roleList.addEventListener("pointermove", event => {
+      if (drag && drag.id === event.pointerId) updateDrag(event.clientY);
+    });
+    function finishDrag(event) {
+      if (!drag || (event.pointerId != null && drag.id !== event.pointerId)) return;
+      const { item, from, id } = drag;
+      drag = null;
+      if (roleList.hasPointerCapture(id)) roleList.releasePointerCapture(id);
+      item.classList.remove("is-moving");
+      item.style.transform = "";
+      if (event.type !== "pointerup" || !canManageRoles) return renderRoleList();
+      moveRole(from, [...roleList.children].indexOf(item));
+    }
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+      roleList.addEventListener(type, finishDrag);
+    roleList.addEventListener("keydown", event => {
+      if (event.key === "Escape" && drag) return finishDrag(event);
+      if (!event.target.closest(".role-grip") || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      const from = [...roleList.children].indexOf(event.target.closest("[data-role-item]"));
+      moveRole(from, from + (event.key === "ArrowUp" ? -1 : 1));
+    });
     roleList.addEventListener("click", async function (event) {
-      if (ordering || !canManageRoles) return event.preventDefault();
+      if (ordering || drag || !canManageRoles) return event.preventDefault();
       const button = event.target.closest("button");
-      if (!button) return;
+      if (!button || button.matches(".role-grip")) return;
       const item = button.closest("[data-role-item]");
       if (!item) return;
-      if (button.dataset.move) {
-        if (roleList.querySelector("[data-role-editor]:not([hidden])")) {
-          notice(rolesNotice, "Guarda o cancela la edición antes de ordenar.", true);
-          return;
-        }
-        const next = roles.slice();
-        const i = next.findIndex(r => r.id === item.dataset.roleId);
-        const j = i + Number(button.dataset.move);
-        if (!next[i] || !next[j]) return;
-        [next[i], next[j]] = [next[j], next[i]];
-        ordering = true;
-        button.disabled = true;
-        notice(rolesNotice, "Guardando orden…", false);
-        try {
-          const { error } = await client.rpc("hub_order_roles", { role_ids: next.map(r => r.id) });
-          if (error) throw error;
-          roles = next;
-          renderRoleList();
-          const moved = roleList.children[j];
-          (moved.querySelector('[data-move="' + button.dataset.move + '"]:enabled') ||
-            moved.querySelector("[data-role-edit]")).focus({ preventScroll: true });
-          notice(rolesNotice, "Orden guardado.", false);
-          window.dispatchEvent(new CustomEvent("hub-catalog-change", { detail: roles }));
-        } catch (error) {
-          button.disabled = false;
-          notice(rolesNotice, error.code === "PGRST202" ? "Falta aplicar supabase/hub-role-order.sql." :
-            error.message || "No se pudo guardar el orden.", true);
-        } finally {
-          ordering = false;
-        }
-        return;
-      }
       const editor = item.querySelector("[data-role-editor]");
       const summary = item.querySelector("[data-role-summary]");
       if (button.hasAttribute("data-role-edit")) {
@@ -544,6 +618,13 @@
       await loadRoster();
     });
     roster.addEventListener("click", async function (event) {
+      const header = event.target.closest("[data-team-sort]");
+      if (header) {
+        direction = sortBy === header.dataset.teamSort ? -direction : 1;
+        sortBy = header.dataset.teamSort;
+        sortRoster();
+        return;
+      }
       const button = event.target.closest("[data-member-action]");
       if (!button || !canManageTeam) return;
       const action = button.dataset.memberAction;

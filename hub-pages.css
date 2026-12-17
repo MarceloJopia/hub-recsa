@@ -292,9 +292,50 @@
 .team-role-editor[hidden] {
   display: none !important;
 }
-.team-role-summary > div:first-child {
+.team-role-summary .role-info {
+  flex: 1;
   display: grid;
   gap: 5px;
+}
+.team-role-summary .role-grip {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 42px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  color: #647892;
+}
+.role-grip span {
+  width: 14px;
+  height: 21px;
+  background: radial-gradient(circle, currentColor 1.7px, transparent 2px) 0 0 / 7px 7px;
+}
+.team-role-item.is-moving {
+  position: relative;
+  z-index: 2;
+  border-color: #ef6a48;
+  box-shadow: 0 6px 20px #172f4a26;
+  cursor: grabbing;
+}
+.team-role-list[aria-busy="true"] .role-grip { cursor: wait; }
+.team-table [data-team-sort] {
+  color: inherit;
+  border: none;
+  padding: 4px 0;
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.team-table th[aria-sort] button,
+.team-table [data-team-sort]:hover,
+.team-role-summary .role-grip:hover {
+  color: #b53314;
 }
 .team-role-summary strong {
   font-size: 14px;
@@ -355,8 +396,7 @@
     grid-column: 1;
   }
   .team-role-summary {
-    align-items: flex-start;
-    flex-direction: column;
+    flex-wrap: wrap;
   }
   .team-role-summary .team-roster-tools {
     width: 100%;
