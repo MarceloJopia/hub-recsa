@@ -2,7 +2,7 @@
 
 function hubFileName(kind) {
   const project = activeProject?.name?.trim() || "Proyecto RECSA";
-  return project + (kind === "pdf" ? " - Planos de corte.pdf" : " - listado separado.xlsx");
+  return kind === "pdf" ? "PLANO DE CORTE - " + project + ".pdf" : project + " - listado separado.xlsx";
 }
 
 async function hubCutPdf(status) {
@@ -21,9 +21,16 @@ async function hubCutPdf(status) {
   canvas.width = 3200;
   canvas.height = 2263;
   const ctx = canvas.getContext("2d");
-  for (const [i, s] of sheets.entries()) {
-    status.textContent = "Preparando plano " + (i + 1) + " de " + sheets.length + "…";
-    const svg = printSheetSvg(s, i, sheets.length, colors);
+  // El mismo orden y contador por perfil que en la vista de tableros.
+  const batches = hubExportGroups(sheets);
+  const pages = batches.flatMap((batch, group) =>
+    batch.sheets.map((s, i) => ({ s, i, group, total: batch.sheets.length })),
+  );
+  for (const { s, i, group, total } of pages) {
+    const counter = "Plancha " + (i + 1) + " / " + total;
+    const material = s.profile.name || s.profile.material || "Tablero";
+    status.textContent = material + " · " + counter;
+    const svg = printSheetSvg(s, i, total, colors);
     const [, w, h] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
     const scale = Math.min(3100 / w, 1900 / h);
     const width = Math.round(w * scale), height = Math.round(h * scale);
@@ -42,10 +49,14 @@ async function hubCutPdf(status) {
     ctx.fillStyle = "#19334b";
     ctx.font = "bold 56px Arial";
     ctx.fillText(activeProject?.name || "Proyecto RECSA", 55, 78, 2400);
-    ctx.fillText("Plancha " + (i + 1) + " / " + sheets.length, 2530, 78, 610);
-    ctx.font = "40px Arial";
-    ctx.fillText(s.profile.name + " · " + s.profile.thickness + " mm · " + s.L + " × " + s.W +
-      " mm · " + s.parts.length + " piezas" + (s.trimless ? " · Sin recorte perimetral" : ""), 55, 145, 3090);
+    ctx.fillText(counter, 2530, 78, 610);
+    ctx.font = "bold 46px Arial";
+    ctx.fillText(material + " · " + s.profile.thickness + " mm", 55, 145, 1460);
+    ctx.font = "38px Arial";
+    ctx.fillText(s.L + " × " + s.W + " mm · " + s.parts.length + " piezas" +
+      (s.trimless ? " · Sin recorte perimetral" : ""), 1550, 145, 910);
+    ctx.font = "bold 38px Arial";
+    ctx.fillText("Material " + (group + 1) + " de " + batches.length, 2530, 145, 610);
     const groups = colors.filter(c => s.parts.some(p => norm(p.group) === c.key));
     ctx.font = "34px Arial";
     groups.forEach((group, j) => {

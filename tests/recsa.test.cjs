@@ -16,6 +16,36 @@ vm.runInNewContext(read("ui.js"), {
   },
 });
 const ui = window.HubUI;
+test("PDF del Hub: un documento, contador propio por material y espesor", async () => {
+  const headers = [], plans = [];
+  const ctx = { fillRect(){}, drawImage(){}, fillText(text){ headers.push(text); } };
+  const canvas = { getContext: () => ctx, toBlob: cb => cb(new Blob(["jpg"])) };
+  const pdf = {
+    addPage: () => ({drawImage(){}}), embedJpg: async () => ({}), save: async () => [],
+  };
+  const PDFLib = { PDFDocument: { create: async () => pdf } };
+  const sheets = [18,15,15,15,15,15].map(thickness => ({
+    profile: { id: "encina-" + thickness, name: "Encina", thickness },
+    L: 2400, W: 1500, parts: [],
+  }));
+  const scope = {
+    sheets, PDFLib, window: { PDFLib }, Blob, URL, activeProject: { name: "Escritorio" },
+    document: {createElement: () => canvas}, Image: class {async decode(){}},
+    printGroupColors: () => [], hubExportGroups: require("../optimizador/cuts.js").hubExportGroups,
+    printSheetSvg(s,i,total) {
+      plans.push([s.profile.thickness, i+1, total]);
+      return '<svg viewBox="0 0 2400 1500"></svg>';
+    },
+  };
+  vm.runInNewContext(read("optimizador/hub-files.js"), scope);
+  assert.equal(scope.hubFileName("pdf"), "PLANO DE CORTE - Escritorio.pdf");
+  assert.equal(scope.hubFileName("excel"), "Escritorio - listado separado.xlsx");
+  await scope.hubCutPdf({});
+  assert.deepEqual(plans, [[18,1,1],[15,1,5],[15,2,5],[15,3,5],[15,4,5],[15,5,5]]);
+  assert.deepEqual(headers.filter(h => h.startsWith("Plancha ")),
+    plans.map(([,n,total]) => "Plancha " + n + " / " + total));
+  assert.equal(headers.filter(h => h === "Material 2 de 2").length,5);
+});
 test("Foto de perfil: vista previa, cancelar, guardar y volver a iniciales", async () => {
   const source = read("hub.js");
   const nodes = {};
