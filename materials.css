@@ -649,6 +649,28 @@
 .materials-card-description {
   margin-bottom: auto;
 }
+.materials-card .purchase-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 10px;
+  background: #f5f8fb;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #526b85;
+}
+.purchase-dates dd {
+  margin: 3px 0 0;
+}
+.purchase-dates time {
+  color: var(--navy);
+  font-weight: 700;
+}
+.purchase-dates small {
+  display: block;
+  font-size: inherit;
+}
 .materials-card .materials-open-card {
   min-height: 41px;
   padding: 10px 13px;

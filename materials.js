@@ -119,7 +119,7 @@
     const nameEditor = createNameEditor();
     let request = 0,
       query = "",
-      filter = "all";
+      filter = "pending";
 
     var host = null,
       client = null,
@@ -239,6 +239,23 @@
         return item.purchased === true;
       }).length;
     }
+    function purchaseDates(project) {
+      const stages = HubUI.stageTimelineFor(project);
+      const saved = project.stage_timelines || {};
+      const installation = HubUI.installationStart(project);
+      const dates = [
+        ["Fabricación", stages.in_progress?.start_date || saved.in_progress?.start_date, !saved.in_progress?.start_date],
+        ["Instalación", stages.done?.start_date || installation, !installation],
+        ["Entrega", project.delivery_date, false],
+      ];
+      return '<dl class="purchase-dates">' + dates.map(([label, date, estimated]) => {
+        const value = date
+          ? `<time datetime="${esc(date)}">${esc(HubUI.dateLabel(date))}</time>`
+          : "Sin fecha";
+        const note = estimated && date ? "<small>Estimada</small>" : "";
+        return `<div><dt>${label}</dt><dd>${value}${note}</dd></div>`;
+      }).join("") + "</dl>";
+    }
     function cardMarkup(project) {
       var id = String(project.id),
         list = projectItems(id),
@@ -268,6 +285,7 @@
         (project.description
           ? '<p class="materials-card-description">' + esc(project.description) + "</p>"
           : '<p class="materials-card-description muted">Sin descripción del proyecto.</p>') +
+        purchaseDates(project) +
         '<div class="materials-card-progress"><div class="materials-progress-track"><span style="width:' +
         progress +
         '%"></span></div><small>' +
@@ -544,7 +562,7 @@
         const result = await HubUI.fetchRows(() =>
           client
             .from("hub_projects")
-            .select("id,name,client_name,description,color,sale_date,delivery_date,status")
+            .select("id,name,client_name,description,color,start_date,sale_date,delivery_date,stage_timelines,status")
             .is("archived_at", null)
             .order("created_at", { ascending: true })
             .order("id"),
@@ -863,7 +881,7 @@
       pageMessageIsError = false;
       modalMessage = "";
       modalMessageIsError = false;
-      filter = options.filter || "all";
+      filter = options.filter || "pending";
       activeProjectId = options.projectId || null;
       pageShell();
       subscribeRealtime();
