@@ -285,7 +285,7 @@
         .select(columns)
         .eq("active", !showArchived)
         .order("display_name", { ascending: true });
-      const columns = "id,user_id,display_name,email,cargo,active";
+      const columns = "id,user_id,display_name,email,cargo,active,archived_at";
       let result = await directory(columns + ",avatar_jpeg");
       if (result.error?.message?.includes("avatar_jpeg")) result = await directory(columns);
       if (result.error) {
@@ -320,7 +320,7 @@
           const pending = statuses.get(person.user_id);
           const access = !hasAccount ? 2 : !canManageTeam || pending === false ? 0 : pending ? 1 : 3;
           const action = canManageTeam
-            ? '<td><button class="team-action-button ' +
+            ? '<td><div class="team-roster-tools"><button class="team-action-button ' +
               (showArchived ? "restore" : "remove") +
               '" type="button" data-member-action="' +
               (showArchived ? "restore_person" : "archive_person") +
@@ -330,7 +330,14 @@
               esc(name) +
               '">' +
               (showArchived ? "Restaurar" : "Quitar") +
-              "</button></td>"
+              "</button>" +
+              (showArchived && !person.active
+                ? `<button type="button" class="team-action-button remove" data-member-action="delete_profile"
+                     data-profile-id="${esc(person.id)}" data-archive="${esc(person.archived_at)}"
+                     data-account="${hasAccount}" data-name="${esc(name)}" data-email="${esc(person.email)}"
+                     aria-label="Eliminar perfil de ${esc(name)}">Eliminar</button>`
+                : "") +
+              "</div></td>"
             : "";
           return (
             `<tr data-name="${esc(name)}" data-cargo="${esc(person.cargo)}" data-access="${access}"><td><div class="team-person"><span class="team-avatar">` +
@@ -612,6 +619,28 @@
       }
     });
 
+    function confirmDeletion(button) {
+      const dialog = document.createElement("dialog");
+      dialog.className = "part-editor";
+      dialog.setAttribute("aria-labelledby", "deleteProfileTitle");
+      const { name, email, account } = button.dataset;
+      dialog.innerHTML = `<form method="dialog">
+        <h2 id="deleteProfileTitle">¿Seguro que quieres eliminar el perfil definitivamente?</h2>
+        <p><strong>${esc(name)}</strong> ${email ? "(" + esc(email) + ")" : ""}</p>
+        <p>El perfil se eliminará del equipo y no podrás restaurarlo.</p>
+        ${account === "true" ? "<p>La cuenta o invitación seguirá vigente. Al entrar en Configuración se puede crear un perfil nuevo.</p>" : ""}
+        <footer><button type="submit" value="cancel" autofocus>Cancelar</button>
+        <button type="submit" value="delete" class="team-action-button remove">Eliminar definitivamente</button></footer>
+      </form>`;
+      document.body.append(dialog);
+      return new Promise(resolve => {
+        dialog.onclose = () => {
+          dialog.remove();
+          resolve(dialog.returnValue === "delete");
+        };
+        dialog.showModal();
+      });
+    }
     archiveToggle.addEventListener("click", async function () {
       showArchived = !showArchived;
       notice(rosterNotice, "", false);
@@ -629,6 +658,29 @@
       if (!button || !canManageTeam) return;
       const action = button.dataset.memberAction;
       const name = button.dataset.name || "esta persona";
+      if (action === "delete_profile") {
+        if (!showArchived || !await confirmDeletion(button)) return;
+        if (!canManageTeam || !showArchived || !button.isConnected) return;
+        const controls = button.closest("td").querySelectorAll("button");
+        controls.forEach(control => control.disabled = true);
+        notice(rosterNotice, "Eliminando perfil…", false);
+        try {
+          const { error } = await client.rpc("hub_delete_archived_profile", {
+            profile_id: button.dataset.profileId,
+            expected_archive: button.dataset.archive || null,
+          });
+          if (error) throw error;
+        } catch (error) {
+          controls.forEach(control => control.disabled = false);
+          notice(rosterNotice, error.code === "PGRST202"
+            ? "Falta aplicar supabase/hub-delete-archived-profile.sql."
+            : error.message || "No se pudo eliminar el perfil.", true);
+          return;
+        }
+        notice(rosterNotice, "Perfil eliminado definitivamente.", false);
+        await loadRoster();
+        return;
+      }
       if (
         action === "archive_person" &&
         !window.confirm(
