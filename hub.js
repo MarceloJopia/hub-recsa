@@ -167,6 +167,8 @@
     setAccessPreviewUser("supabase", user, roles || []);
     roleNode.textContent = roleLabel(user?.app_metadata?.hub_role);
     signedInUser = user;
+    avatar = null;
+    fetchPhoto(user.id);
     HubNotices.start(user);
     openHub();
   }
@@ -393,6 +395,97 @@
       return window.HubProjects.render(view, content, window.recsaSupabase, options);
     modules[view].render(content, window.recsaSupabase, options);
   }
+  let avatar = null, photoRequest = 0;
+  function paintAvatar(node, photo) {
+    node.textContent = initials(userName);
+    if (!photo?.startsWith("data:image/jpeg;base64,/9j/")) return;
+    const image = new Image();
+    image.alt = "";
+    image.onerror = () => {
+      if (node.contains(image)) node.textContent = initials(userName);
+    };
+    image.src = photo;
+    node.replaceChildren(image);
+  }
+  async function fetchPhoto(id, editor) {
+    const request = ++photoRequest;
+    const { data, error } = await window.recsaSupabase.from("hub_user_profiles")
+      .select("avatar_jpeg").eq("user_id", id).maybeSingle();
+    if (request !== photoRequest || signedInUser?.id !== id) return;
+    if (!error) {
+      avatar = data?.avatar_jpeg || null;
+      paintAvatar(document.getElementById("hubAvatar"), avatar);
+    }
+    if (!editor?.isConnected) return;
+    const get = key => editor.querySelector("#photo" + key);
+    const input = get("Input"), choose = get("Choose"), remove = get("Remove"),
+      save = get("Save"), cancel = get("Cancel"), status = get("Status");
+    let draft = avatar;
+    function render(message = "", failed = false) {
+      paintAvatar(editor.querySelector("#photoPreview"), draft);
+      choose.textContent = draft ? "Cambiar foto" : "Subir foto";
+      choose.disabled = !!error;
+      remove.hidden = !draft || !!error;
+      save.hidden = cancel.hidden = draft === avatar;
+      save.textContent = draft ? "Guardar foto" : "Confirmar eliminación";
+      status.textContent = message;
+      status.classList.toggle("failed", failed);
+    }
+    render(error ? (error.message?.includes("avatar_jpeg")
+      ? "Falta habilitar las fotos de perfil en Supabase."
+      : "No se pudo cargar la foto. Vuelve a abrir Configuración.") : "", !!error);
+    if (error) return;
+    const busy = value => {
+      for (const button of [choose, remove, save, cancel]) button.disabled = value;
+    };
+    choose.onclick = () => input.click();
+    cancel.onclick = () => { draft = avatar; render(); };
+    remove.onclick = () => { draft = null; render(); };
+    input.onchange = async () => {
+      const file = input.files[0];
+      input.value = "";
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024 || !["image/png","image/jpeg","image/webp"].includes(file.type))
+        return render("Elige una imagen JPG, PNG o WebP de hasta 10 MB.", true);
+      busy(true);
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);
+        const side = Math.min(bitmap.width, bitmap.height);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 192;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.drawImage(bitmap, (bitmap.width-side)/2, (bitmap.height-side)/2, side, side, 0, 0, 192, 192);
+        const jpeg = canvas.toDataURL("image/jpeg", 0.85);
+        draft = jpeg.length <= 65536 ? jpeg : canvas.toDataURL("image/jpeg", 0.65);
+        render();
+      } catch {
+        render("No se pudo leer la imagen. Prueba con otra foto.", true);
+      } finally {
+        bitmap?.close();
+        busy(false);
+      }
+    };
+    save.onclick = async () => {
+      busy(true);
+      status.textContent = "Guardando…";
+      try {
+        const result = await window.recsaSupabase.from("hub_user_profiles")
+          .update({ avatar_jpeg: draft }).eq("user_id", id).select("user_id").single();
+        if (result.error) throw result.error;
+        if (signedInUser?.id !== id) return;
+        avatar = draft;
+        paintAvatar(document.getElementById("hubAvatar"), avatar);
+        render(avatar ? "Foto guardada." : "Foto eliminada.");
+      } catch {
+        render("No se pudo guardar el cambio. Inténtalo nuevamente.", true);
+      } finally {
+        busy(false);
+      }
+    };
+  }
   let profileAuthUser = null,
     profileCanEditCargo = false,
     profileCurrentCargo = "";
@@ -459,7 +552,9 @@
           if (localStorage.getItem(REMEMBER_KEY) === "1") localStorage.setItem(KEY, displayName);
         } catch (ignore) {}
         document.getElementById("hubName").textContent = displayName;
-        document.getElementById("hubAvatar").textContent = initials(displayName);
+        paintAvatar(document.getElementById("hubAvatar"), avatar);
+        if (!avatar && document.getElementById("photoSave").hidden)
+          paintAvatar(document.getElementById("photoPreview"), null);
         document.getElementById("profileCargoBadge").textContent = cargo || "Cargo por definir";
         document.querySelector(".portal-user .user-role").textContent =
           cargo || roleLabel(profileAuthUser.app_metadata?.hub_role);
@@ -659,6 +754,7 @@
       }
       cargoSelect.value = profileCurrentCargo;
       document.getElementById("profileName").value = profile.display_name || "";
+      fetchPhoto(profileAuthUser.id, host.querySelector(".photo-editor"));
       document.getElementById("profileEmail").value = profileAuthUser.email || "";
       document.getElementById("profilePhone").value = profile.phone || "";
       updateProfilePreviewControls();

@@ -235,11 +235,14 @@
         roster.innerHTML = '<div class="team-empty">No se pudo conectar con Supabase.</div>';
         return;
       }
-      const result = await client
+      const directory = columns => client
         .from("hub_user_profiles")
-        .select("id,user_id,display_name,email,cargo,active")
+        .select(columns)
         .eq("active", !showArchived)
         .order("display_name", { ascending: true });
+      const columns = "id,user_id,display_name,email,cargo,active";
+      let result = await directory(columns + ",avatar_jpeg");
+      if (result.error?.message?.includes("avatar_jpeg")) result = await directory(columns);
       if (result.error) {
         roster.innerHTML =
           '<div class="team-empty">No se pudo cargar el equipo. Ejecuta supabase/team-directory-management.sql en Supabase.</div>';
@@ -277,7 +280,9 @@
             : "";
           return (
             '<tr><td><div class="team-person"><span class="team-avatar">' +
-            esc(initials(name)) +
+            (person.avatar_jpeg?.startsWith("data:image/jpeg;base64,/9j/")
+              ? '<img alt="" src="' + esc(person.avatar_jpeg) + '">'
+              : esc(initials(name))) +
             '</span><span class="team-name">' +
             esc(name) +
             "</span></div></td>" +

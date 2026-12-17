@@ -16,6 +16,46 @@ vm.runInNewContext(read("ui.js"), {
   },
 });
 const ui = window.HubUI;
+test("Foto de perfil: vista previa, cancelar, guardar y volver a iniciales", async () => {
+  const source = read("hub.js");
+  const nodes = {};
+  const field = id => nodes[id] ||= {
+    classList: { toggle(){} }, replaceChildren(img){ this.image = img; },
+  };
+  const jpeg = "data:image/jpeg;base64,/9j/test";
+  let stored = null;
+  const db = {
+    from(){ return this; }, select(){ return this; }, eq(key,id){
+      assert.equal(key,"user_id"); assert.equal(id,"u"); return this;
+    },
+    maybeSingle(){ return { data:{ avatar_jpeg:stored } }; },
+    update(row){ stored = row.avatar_jpeg; return this; }, single(){ return {}; },
+  };
+  const canvas = { getContext:()=>({fillRect(){}, drawImage(){}}), toDataURL:()=>jpeg };
+  const ctx = {
+    window:{recsaSupabase:db}, signedInUser:{id:"u"}, userName:"Ana", initials:()=>"A",
+    document:{getElementById:field,createElement:()=>canvas}, Image:class {},
+    createImageBitmap:async()=>({width:500,height:300,close(){}}),
+  };
+  vm.runInNewContext(source.slice(source.indexOf("let avatar ="),source.indexOf("let profileAuthUser =")),ctx);
+  await ctx.fetchPhoto("u",{isConnected:true,querySelector:field});
+  const input = field("#photoInput");
+  input.files = [{type:"image/png",size:1024}];
+  await input.onchange();
+  assert.equal(stored,null);
+  assert.equal(field("#photoPreview").image.src,jpeg);
+  field("#photoCancel").onclick();
+  assert.equal(field("#photoSave").hidden,true);
+  await input.onchange();
+  await field("#photoSave").onclick();
+  assert.equal(stored,jpeg);
+  assert.equal(field("hubAvatar").image.src,jpeg);
+  field("#photoRemove").onclick();
+  assert.equal(stored,jpeg);
+  await field("#photoSave").onclick();
+  assert.equal(stored,null);
+  assert.equal(field("hubAvatar").textContent,"A");
+});
 const materials = { exports: {} };
 vm.runInNewContext(read("materials.js"), { module: materials, HubUI: ui });
 const { renameItem, nameButton } = materials.exports;
