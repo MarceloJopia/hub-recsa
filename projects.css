@@ -1604,6 +1604,43 @@
   padding-left: 10px;
   overflow-wrap: anywhere;
 }
+.table-name.white-marker {
+  position: relative;
+}
+.table-name.white-marker::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -4px;
+  width: 4px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #94a3b8;
+}
+.table-date {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 4px;
+}
+.project-grid .table-date-edit {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #526b85;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.table-date-edit svg {
+  width: 14px;
+  height: 14px;
+}
+.project-grid .table-date-edit:is(:hover, :focus-visible) {
+  background: #fff0ea;
+  color: #bc3615;
+}
 .project-grid tbody tr {
   cursor: pointer;
 }

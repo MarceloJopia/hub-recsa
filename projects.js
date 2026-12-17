@@ -1107,6 +1107,72 @@
             ];
       return `<div class="gantt-scale-toggle view-picker" role="group" aria-label="Vista">${views.map(([id, label]) => `<button type="button" data-view="${id}" aria-pressed="${prefs[mode] === id}">${label}</button>`).join("")}</div>`;
     }
+    const milestones = tableColumns.slice(3);
+    const milestoneValue = (p, key) =>
+      key === "installation_start" ? installationStart(p) : p[key] || "";
+
+    function dateCells(p) {
+      return milestones.map(([key, label]) => {
+        const value = milestoneValue(p, key);
+        const late = !showArchived && key === "delivery_date" && value && value < HubUI.localDate();
+        const title = esc(`Editar ${label.toLowerCase()} de ${p.name}`);
+        const edit = readOnly || showArchived ? "" :
+          `<button type="button" class="table-date-edit" data-action="edit-table-date"
+            data-field="${key}" title="${title}" aria-label="${title}">${HubUI.icon("pencil")}</button>`;
+        return `<td class="${late ? "late" : ""}"><span class="table-date">${esc(HubUI.dateLabel(value))}${edit}</span></td>`;
+      }).join("");
+    }
+
+    function editTableDate(button) {
+      const id = button.closest("tr").dataset.projectId;
+      const p = projects.find(row => String(row.id) === id);
+      if (readOnly || showArchived || !p || p.archived_at) return;
+      const dialog = document.createElement("dialog");
+      dialog.className = "part-editor";
+      dialog.setAttribute("aria-label", "Editar fechas del proyecto");
+      dialog.innerHTML = `<form><h2>Editar fechas</h2><p>${esc(p.name)}</p>
+        ${milestones.map(([key, label]) => `<label>${label}
+          <input type="date" name="${key}" value="${esc(milestoneValue(p, key))}"
+            ${key === button.dataset.field ? "autofocus" : ""}></label>`).join("")}
+        <small role="alert"></small><footer><button type="button">Cancelar</button>
+        <button type="submit" class="project-add-button">Guardar</button></footer></form>`;
+      const form = dialog.querySelector("form");
+      dialog.onkeydown = e => e.stopPropagation();
+      dialog.onclose = () => dialog.remove();
+      form.querySelector("button").onclick = () => dialog.close();
+      form.onsubmit = async e => {
+        e.preventDefault();
+        const save = form.querySelector('[type="submit"]');
+        if (save.disabled || readOnly) return;
+        const fd = new FormData(form);
+        const data = {};
+        for (const [key] of milestones) {
+          if (key !== "installation_start") data[key] = fd.get(key) || null;
+        }
+        if (!applyDates(data, fd, p)) return;
+        for (const key of Object.keys(data)) {
+          if (data[key] === (p[key] ?? null)) delete data[key];
+        }
+        if (!Object.keys(data).length) return dialog.close();
+        save.disabled = true;
+        save.textContent = "Guardando…";
+        try {
+          if (await saveProject({ id: p.id, ...data }, false)) {
+            dialog.close();
+            HubUI.notify("Fechas actualizadas.");
+            return;
+          }
+        } catch (error) {
+          console.error(error);
+        }
+        form.querySelector("small").textContent = "No se pudieron guardar las fechas. Inténtalo de nuevo.";
+        save.disabled = false;
+        save.textContent = "Guardar";
+      };
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+
     function projectTable(list) {
       const value = (p) =>
         orderBy === "installation_start"
@@ -1136,10 +1202,9 @@
             ? esc(STATUSES.find((s) => s.id === p.status)?.label || "—")
             : `<select aria-label="Etapa de ${name}" data-change-stage data-row-id="${id}">${STATUSES.map((s) => `<option value="${s.id}" ${p.status === s.id ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>`;
           return `<tr data-action="open-project" data-project-id="${id}">
-          <td><button class="table-name" style="--tone:${safeColor(p.color)}">${name}</button>${ganttSignalMarkup(p)}</td>
+          <td><button class="table-name${safeColor(p.color) === "#FFFFFF" ? " white-marker" : ""}" style="--tone:${safeColor(p.color)}">${name}</button>${ganttSignalMarkup(p)}</td>
           <td>${esc(p.client_name || "—")}</td><td>${stage}</td>
-          <td>${esc(HubUI.dateLabel(p.start_date))}</td><td>${esc(HubUI.dateLabel(p.sale_date))}</td>
-          <td>${esc(HubUI.dateLabel(installationStart(p)))}</td><td class="${!showArchived && p.delivery_date && p.delivery_date < HubUI.localDate() ? "late" : ""}">${esc(HubUI.dateLabel(p.delivery_date))}</td>
+          ${dateCells(p)}
           <td>${progress.total ? progress.bought + " / " + progress.total : "—"}</td>
           <td>${Number(projectFilesCount[p.id] || 0)}</td></tr>`;
         })
@@ -3286,6 +3351,7 @@
     function click(e) {
       const actionNode = e.target.closest("[data-action],[data-part]");
       if (readOnly && actionNode && !["open-project","close-detail","toggle-archive","toggle-gantt-stages","reset-filters","retry-load"].includes(actionNode.dataset.action)) return;
+      if (actionNode?.dataset.action === "edit-table-date") return editTableDate(actionNode);
       const partControl = e.target.closest("[data-part]");
       if (partControl) {
         partEditor(partControl);
