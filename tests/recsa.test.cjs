@@ -457,3 +457,26 @@ test("Gantt: entrega vencida fuera del periodo, barra histórica y exclusión de
   project.status = "in_progress";
   assert.doesNotMatch(render(), /is-late/);
 });
+
+test("Solo administración puede simular vistas. Taller queda en lectura incluso con vista previa almacenada", () => {
+  const code = read("hub.js");
+  const toggle = { replaceChildren(o){ this.options = [o]; }, add(o){ this.options.push(o); } };
+  const context = {
+    viewToggle: toggle, viewPreview: {}, document: { body: { classList: { toggle(){} } } },
+    Option: function(name,value){ this.value = value; }, PREVIEW_KEY: "view",
+    sessionStorage: {getItem: () => "admin"},
+  };
+  vm.runInNewContext(code.slice(code.indexOf("function updateAccessPreview"),code.indexOf("function updateProfilePreviewControls")),context);
+  for (const hub_role of ["maestro","ayudante","admin","diseñador"]) {
+    context.setAccessPreviewUser("supabase",{app_metadata:{hub_role}},[{role_key:"diseñador",name:"Diseñador"}]);
+    assert.equal(context.previewEligible, hub_role === "admin");
+    assert.equal(context.workshop, ["maestro","ayudante"].includes(hub_role));
+  }
+});
+test("Taller solo recibe planos y documentos finales, sin cotizaciones", () => {
+  const code = read("projects.js");
+  const base = vm.runInNewContext(code.slice(code.indexOf("const isBase ="), code.indexOf(";", code.indexOf("const isBase =")) + 1) + " isBase");
+  for(const category of ["rectificacion","foto_video"]) assert.equal(base({category}), true);
+  assert.equal(base({category:"otro",original_name:"Cotización.pdf"}), true);
+  assert.equal(base({category:"plano",original_name:"Plano.pdf"}), false);
+});

@@ -4,7 +4,6 @@
   const REMEMBER_KEY = "hub-recsa-remember-session";
   const PREVIEW_KEY = "hub-recsa-access-preview";
   const SIDEBAR_KEY = "hub-recsa-sidebar-collapsed";
-  const PREVIEW_USER_ID = "3538e7cc-4eb7-4c87-89f8-69338e871a9f";
   const screens = {
     login: document.getElementById("loginScreen"),
     hub: document.getElementById("hubScreen"),
@@ -35,7 +34,9 @@
   let profileCargoPermission = false;
   const viewPreview = document.getElementById("hubViewPreview");
   const viewToggle = document.getElementById("hubViewToggle");
+  let workshop = false;
   window.HubAccessPreview = {
+    readOnly: () => workshop,
     isWorkerView: function () {
       return workerPreview;
     },
@@ -43,25 +44,25 @@
   function updateAccessPreview() {
     if (!viewPreview || !viewToggle) return;
     viewPreview.hidden = !previewEligible;
-    viewPreview.dataset.mode = workerPreview ? "worker" : "admin";
-    viewToggle.setAttribute("aria-checked", String(!workerPreview));
+    const role = viewToggle.value;
+    workshop = ["maestro", "ayudante"].includes(role);
+    workerPreview = workshop || (previewEligible && role !== "admin");
+    document.body.classList.toggle("workshop", workshop);
   }
-  function setAccessPreviewUser(authMode, user) {
-    previewEligible = authMode === "supabase" && user?.id === PREVIEW_USER_ID;
-    if (previewEligible) {
-      try {
-        workerPreview = sessionStorage.getItem(PREVIEW_KEY) === "worker";
-      } catch (e) {
-        workerPreview = false;
-      }
-    } else {
-      workerPreview = false;
-      if (authMode !== "supabase") {
-        try {
-          sessionStorage.removeItem(PREVIEW_KEY);
-        } catch (e) {}
-      }
-    }
+  function setAccessPreviewUser(authMode, user, roles = []) {
+    const key = String(user?.app_metadata?.hub_role || "").trim().toLowerCase();
+    const assigned = roles.find(r => r.role_key === key);
+    previewEligible = !!user && !["maestro","ayudante"].includes(key) &&
+      (assigned ? !!assigned.admin_permissions : ["admin","administrador"].includes(key));
+    viewToggle.replaceChildren(new Option("Administrador", "admin"));
+    for (const r of roles)
+      if (!r.admin_permissions && r.role_key !== "admin")
+        viewToggle.add(new Option(r.name, r.role_key));
+    for (const [id,name] of [["maestro","Maestro"],["ayudante","Ayudante"]])
+      if (![...viewToggle.options].some(o => o.value === id)) viewToggle.add(new Option(name,id));
+    viewToggle.value = previewEligible ? sessionStorage.getItem(PREVIEW_KEY) || "admin" : key;
+    if (previewEligible && !viewToggle.value) viewToggle.value = "admin";
+    if (!user) sessionStorage.removeItem(PREVIEW_KEY);
     updateAccessPreview();
   }
   function updateProfilePreviewControls() {
@@ -71,23 +72,23 @@
     profileCanEditCargo = profileCargoPermission && !workerPreview;
     cargoSelect.disabled = !profileCanEditCargo;
     if (help) {
-      help.textContent = workerPreview
-        ? "Vista de trabajador simulada. Tus permisos reales de administrador no cambian."
+      help.textContent = previewEligible && workerPreview
+        ? "Vista simulada. Tus permisos reales de administrador no cambian."
         : profileCanEditCargo
           ? "Selecciona un cargo del catálogo. Administración puede mantener los cargos en Equipo de trabajo."
           : "Solo administración puede modificar el cargo.";
     }
   }
   if (viewToggle)
-    viewToggle.addEventListener("click", function () {
+    viewToggle.addEventListener("change", function () {
       if (!previewEligible) return;
-      workerPreview = !workerPreview;
+
       try {
-        sessionStorage.setItem(PREVIEW_KEY, workerPreview ? "worker" : "admin");
+        sessionStorage.setItem(PREVIEW_KEY, viewToggle.value);
       } catch (e) {}
       updateAccessPreview();
       window.dispatchEvent(new Event("hub-access-view-change"));
-      if (currentHubView === "config") updateProfilePreviewControls();
+      renderHubPage(currentHubView);
     });
   const hubShell = document.querySelector(".hub-shell");
   const sidebarToggle = document.getElementById("hubSidebarToggle");
@@ -138,7 +139,7 @@
         .toUpperCase() || "A"
     );
   }
-  function enterAuthenticatedUser(name, remember, user) {
+  async function enterAuthenticatedUser(name, remember, user) {
     userName = (name || "Usuario").trim() || "Usuario";
     try {
       sessionStorage.setItem(KEY, userName);
@@ -157,7 +158,8 @@
     document.getElementById("hubAvatar").textContent = initials(userName);
     const roleNode = document.querySelector(".portal-user .user-role");
     roleNode.textContent = "Cuenta registrada";
-    setAccessPreviewUser("supabase", user);
+    const { data: roles } = await window.recsaSupabase.from("hub_job_roles").select("role_key,name,admin_permissions").order("name");
+    setAccessPreviewUser("supabase", user, roles || []);
     roleNode.textContent = roleLabel(user?.app_metadata?.hub_role);
     HubNotices.start(user);
     openHub();
@@ -341,6 +343,10 @@
   });
   HubUI.navigate = navigate;
   function renderHubPage(view, options = {}) {
+    if (workshop && view === "contacts") {
+      view = "home";
+      history.replaceState({}, "", "#home");
+    }
     showMenu(false);
     dispose();
     const old = document.getElementById("hubPageContent");
@@ -362,7 +368,7 @@
               year: "numeric",
             })
             .replace(/^./, (s) => s.toUpperCase())
-        : d.subtitle;
+        : workshop && view === "materials" ? "Consulta las listas de compra." : d.subtitle;
     document.querySelectorAll("[data-hub-view]").forEach((b) => {
       const active = b.dataset.hubView === view;
       b.classList.toggle("active", active);
@@ -691,7 +697,7 @@
       const invited = auth.data && auth.data.user;
       if (!invited) throw new Error("No hay sesión de invitación.");
       history.replaceState({}, document.title, window.location.pathname);
-      enterAuthenticatedUser(
+      await enterAuthenticatedUser(
         invited.user_metadata?.display_name || invited.email || "Usuario",
         false,
         invited,
@@ -730,7 +736,7 @@
       const signedUser = result.data?.user;
       const displayName =
         signedUser?.user_metadata?.display_name || signedUser?.user_metadata?.full_name || email;
-      enterAuthenticatedUser(
+      await enterAuthenticatedUser(
         displayName,
         document.getElementById("rememberSession").checked,
         signedUser,
@@ -775,7 +781,7 @@
         localStorage.getItem(KEY) ||
         auth.data.user.email ||
         "Usuario";
-      enterAuthenticatedUser(name, rememberSaved, auth.data.user);
+      await enterAuthenticatedUser(name, rememberSaved, auth.data.user);
     } catch (e) {
       try {
         localStorage.removeItem(REMEMBER_KEY);

@@ -14,7 +14,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="./ui.css?v=0.2.8" />
-    <link rel="stylesheet" href="./shell.css?v=0.2.8" />
+    <link rel="stylesheet" href="./shell.css?v=0.3.0" />
     <link rel="stylesheet" href="./hub-pages.css?v=0.2.8" />
     <link rel="stylesheet" href="./projects.css?v=0.2.12" />
     <link rel="stylesheet" href="./project-detail.css?v=0.2.8" />
@@ -96,10 +96,7 @@
               Ingresar
               <span aria-hidden="true">→</span>
             </button>
-            <a class="secondary optimizer-login-link" href="./optimizador/index.html">
-              Abrir optimizador de cortes
-              <span aria-hidden="true">→</span>
-            </a>
+
           </form>
         </main>
       </div>
@@ -191,19 +188,7 @@
               </div>
             </button>
             <div class="hub-view-preview" id="hubViewPreview" data-mode="admin" hidden>
-              <span data-view-label="worker">Trabajador</span>
-              <button
-                id="hubViewToggle"
-                class="hub-view-toggle"
-                type="button"
-                role="switch"
-                aria-checked="true"
-                aria-label="Cambiar entre vista de trabajador y administrador"
-                title="Vista simulada; tus permisos reales no cambian"
-              >
-                <span></span>
-              </button>
-              <span data-view-label="admin">Administrador</span>
+              <label for="hubViewToggle">Vista</label><select id="hubViewToggle" aria-label="Vista según rol"></select>
             </div>
             <button
               id="logoutHub"
@@ -339,9 +324,9 @@
               class="side-version"
               id="hubAppVersion"
               title="Versión de Hub Recsa"
-              aria-label="Versión de Hub Recsa: 0.2.8"
+              aria-label="Versión de Hub Recsa: 0.3.0"
             >
-              v0.2.12
+              v0.3.0
             </div>
           </div>
         </nav>
@@ -478,11 +463,11 @@
 <div id="inboxList" aria-live="polite"></div>
 </dialog>
 <script src="./notices.js?v=0.2.8"></script>
-<script src="./projects.js?v=0.2.12"></script>
+<script src="./projects.js?v=0.3.0"></script>
     <script src="./team.js?v=0.2.8"></script>
-    <script src="./materials.js?v=0.2.9"></script>
+    <script src="./materials.js?v=0.3.0"></script>
     <script src="./home.js?v=0.2.8"></script>
     <script src="./contacts.js?v=0.2.8"></script>
-    <script src="./hub.js?v=0.2.8"></script>
+    <script src="./hub.js?v=0.3.0"></script>
   </body>
 </html>

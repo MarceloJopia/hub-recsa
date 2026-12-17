@@ -305,7 +305,7 @@
         '<li class="materials-item' +
         (item.purchased ? " purchased" : "") +
         '">' +
-        '<label class="materials-item-name"><input type="checkbox" data-action="toggle-item" data-id="' +
+        '<label class="materials-item-name"><input type="checkbox" ' + (window.HubAccessPreview?.readOnly() ? "disabled " : "") + 'data-action="toggle-item" data-id="' +
         esc(item.id) +
         '" ' +
         (item.purchased ? "checked" : "") +
@@ -601,6 +601,7 @@
       await load();
     }
     async function handleSubmit(event) {
+      if (window.HubAccessPreview?.readOnly()) return event.preventDefault();
       if (!event.target.matches("#materialsAddForm")) return;
       event.preventDefault();
       var form = event.target,
@@ -658,6 +659,7 @@
         draw();
         return;
       }
+      if (window.HubAccessPreview?.readOnly()) return;
       if (target.matches('[data-action="toggle-item"]')) {
         target.disabled = true;
         target.setAttribute("aria-busy", "true");
@@ -725,6 +727,7 @@
       var button = event.target.closest("[data-action]");
       if (!button) return;
       var action = button.dataset.action;
+      if (window.HubAccessPreview?.readOnly() && !["open-card","close-modal"].includes(action)) return;
       if (action === "open-card") {
         activeProjectId = button.dataset.id;
         showAddForm = false;

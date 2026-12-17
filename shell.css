@@ -1076,3 +1076,31 @@ html .nav-list .nav-item:focus-visible {
     padding-block: 15px 7px;
   }
 }
+
+#hubViewToggle {
+  padding: 8px 10px;
+  max-width: 150px;
+  font: inherit;
+  color: var(--navy);
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 8px;
+}
+@media(max-width: 760px) {
+  #hubViewToggle { max-width: 110px; }
+  #hubViewPreview label { display:none; }
+}
+body.workshop :is([data-hub-view="contacts"], a[href*="optimizador/"],
+ .project-inline-pencil, .project-file-remove, .project-file-add,
+ [data-part], [data-stage-resize], [data-project-resize],
+ .materials-status-field, .materials-add-toggle,
+ button[data-action="edit-description"], [data-action="new"], [data-action="edit"],
+ [data-action="archive-project"], [data-action="restore-project"], [data-action="delete-project"],
+ [data-action="edit-detail"], [data-action="edit-material-definitions"],
+ [data-action="add-material-definition"], [data-action="new-project-signal"],
+ [data-action="toggle-project-signal"], [data-action="edit-material-name"],
+ [data-action="material-link"], [data-action="delete-project-material"],
+ [data-action="add-project-material"], [data-action="edit-link"], [data-action="delete-item"],
+ .gantt-stage-hint, .gantt-note) { display: none !important; }
+body.workshop .project-files-groups { grid-template-columns: minmax(0,1fr); }
+body.workshop :is(.project-header-description,.gantt-stage-bar,.materials-item-name) { cursor:default; }

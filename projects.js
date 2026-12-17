@@ -1,6 +1,10 @@
 (function () {
   "use strict";
   function createController() {
+    const readOnly = window.HubAccessPreview?.readOnly() === true;
+    const isBase = f => ["rectificacion","foto_video"].includes(f.category) ||
+      /cotiz/i.test([f.original_name, f.category_label, f.storage_path].join(" "));
+
     let boardQuery = "",
       boardStage = "all",
       detailRequest = 0,
@@ -490,6 +494,7 @@
     }
 
     function handleChange(e) {
+      if (readOnly && e.target.matches("[data-change-stage],[data-project-file-input],[data-action=toggle-project-material]")) return;
       var target = e.target,
         action = target && target.dataset && target.dataset.action;
       if (target.id === "filterStage") {
@@ -861,6 +866,7 @@
       return true;
     }
     function handleSubmit(e) {
+      if (readOnly) return e.preventDefault();
       const form = e.target;
       const actions = {
         projectForm: saveForm,
@@ -1007,7 +1013,7 @@
         '" role="group" tabindex="0" aria-label="Abrir proyecto ' +
         esc(p.name) +
         '" draggable="' +
-        !showArchived +
+        (!showArchived && !readOnly) +
         '" data-action="open-project" data-project-id="' +
         esc(id) +
         '"><div class="project-card-head"><h3>' +
@@ -1125,7 +1131,7 @@
           const id = esc(p.id),
             name = esc(p.name),
             progress = projectProgress(p.id);
-          const stage = showArchived
+          const stage = readOnly || showArchived
             ? esc(STATUSES.find((s) => s.id === p.status)?.label || "—")
             : `<select aria-label="Etapa de ${name}" data-change-stage data-row-id="${id}">${STATUSES.map((s) => `<option value="${s.id}" ${p.status === s.id ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>`;
           return `<tr data-action="open-project" data-project-id="${id}">
@@ -1362,7 +1368,7 @@
               (historyError.message || "error de Supabase"),
           );
         }
-        const history = results[1].data || [];
+        const history = (results[1].data || []).filter(h => !readOnly || !/archivo/i.test(h.event_text));
         const ids = [...new Set(history.map((item) => item.actor_id).filter(Boolean))];
         const names = new Map();
         if (ids.length) {
@@ -1376,7 +1382,7 @@
         }
         if (outdated()) return;
         const files = await Promise.all(
-          (results[0].data || []).map(async function (file) {
+          (results[0].data || []).filter(f => !readOnly || !isBase(f)).map(async function (file) {
             try {
               var signed = await client.storage
                 .from("hub-project-files")
@@ -1464,7 +1470,7 @@
         '">' +
         esc(name) +
         "</strong><small>" +
-        esc(fileCategory(file.category, file.category_label)) +
+        esc(isBase(file) && /cotiz/i.test(file.original_name) ? "Cotización" : fileCategory(file.category, file.category_label)) +
         " · " +
         esc(formatBytes(file.size_bytes)) +
         '</small></span></a><button class="project-file-remove file-rename" type="button" data-action="rename-file" data-file-id="'+esc(file.id)+'" title="Renombrar archivo" aria-label="Renombrar '+esc(name)+'">'+HubUI.icon("pencil")+'</button><button class="project-file-remove" type="button" data-action="delete-project-file" data-file-id="' +
@@ -1483,17 +1489,13 @@
         hint +
         '</small></h4><div class="project-files-group-body">' +
         files.map(fileMarkup).join("") +
-        projectFilePicker(group) +
+        (readOnly ? "" : projectFilePicker(group)) +
         "</div></section>"
       );
     }
     function projectFilesMarkup() {
-      var baseFiles = detailFiles.filter(function (file) {
-          return file.category === "rectificacion" || file.category === "foto_video";
-        }),
-        otherFiles = detailFiles.filter(function (file) {
-          return file.category !== "rectificacion" && file.category !== "foto_video";
-        }),
+      var baseFiles = detailFiles.filter(isBase),
+        otherFiles = detailFiles.filter(f => !isBase(f)),
         feedback = fileUploadMessage
           ? '<p class="project-upload-message' +
             (fileUploadMessageError ? " error" : "") +
@@ -1507,11 +1509,11 @@
         '<section class="project-detail-section project-files-section"><div class="project-detail-section-head"><h3>Archivos <span class="project-section-count">' +
         detailFiles.length +
         '</span></h3></div><div class="project-files-groups">' +
-        projectFilesGroup("base", "BASE", "(rectificación, fotos, etc.)", baseFiles) +
+        (readOnly ? "" : projectFilesGroup("base", "Archivos base", "(cotización, rectificación, fotos, etc.)", baseFiles)) +
         projectFilesGroup(
           "documents",
-          "ARCHIVOS",
-          "(cotización, plano, despiece, etc.)",
+          "Archivos finales",
+          "(plano, despiece, etc.)",
           otherFiles,
         ) +
         "</div>" +
@@ -1560,7 +1562,7 @@
               return (
                 '<li class="' +
                 (item.purchased ? "purchased" : "") +
-                '"><label><input type="checkbox" data-action="toggle-project-material" data-item-id="' +
+                '"><label><input type="checkbox" ' + (readOnly ? "disabled " : "") + 'data-action="toggle-project-material" data-item-id="' +
                 esc(item.id) +
                 '" ' +
                 (item.purchased ? "checked" : "") +
@@ -1612,7 +1614,7 @@
         : '<h2 id="projectDetailTitle">' +
           esc(p.name) +
           '</h2><button class="project-inline-pencil" type="button" data-action="edit-detail" aria-label="Editar encabezado del proyecto" title="Editar encabezado del proyecto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.4-.9L19 8.5a2.8 2.8 0 0 0-4-4L4.4 15.1 4 20Z"/></svg></button>';
-      const stageControl = p.archived_at
+      const stageControl = readOnly ? "<strong>" + esc(STATUSES.find(s => s.id === p.status)?.label) + "</strong>" : p.archived_at
         ? ""
         : '<label class="project-detail-stage">Etapa<select data-change-stage aria-label="Cambiar etapa del proyecto">' +
           STATUSES.map(
@@ -1645,10 +1647,10 @@
         ? '<form class="project-header-description-form" id="projectDescriptionForm"><textarea name="description" maxlength="1000" aria-label="Descripción del proyecto" placeholder="escribir detalles del proyecto">' +
           esc(p.description || "") +
           '</textarea><div class="project-description-actions"><button class="project-detail-primary" type="submit">Guardar</button><button class="project-detail-cancel" type="button" data-action="cancel-description">Cancelar</button></div></form>'
-        : '<p class="project-header-description" data-action="edit-description" title="Editar descripción">' +
+        : (readOnly ? '<p class="project-header-description">' : '<p class="project-header-description" data-action="edit-description" title="Editar descripción">') +
           (p.description
             ? esc(p.description)
-            : '<span class="project-detail-muted">escribir detalles del proyecto</span>') +
+            : readOnly ? "Sin descripción" : '<span class="project-detail-muted">escribir detalles del proyecto</span>') +
           "</p>";
       return (
         '<div class="project-detail-backdrop"><section class="project-detail-dialog" role="dialog" aria-modal="true" aria-label="Detalle: ' +
@@ -1798,7 +1800,7 @@
           continue;
         }
         var category =
-            group === "base"
+            group === "base" || /cotiz/i.test(file.name)
               ? /^(image|video)\//i.test(file.type)
                 ? "foto_video"
                 : "rectificacion"
@@ -2103,6 +2105,7 @@
       }
     }
     function beginStageResize(e) {
+      if (readOnly) return;
       if (
         e.target.closest &&
         e.target.closest(".gantt-bar,.gantt-stage-bar,[data-project-resize],[data-stage-resize]")
@@ -3085,7 +3088,7 @@
             (batch) =>
               client
                 .from("hub_project_files")
-                .select("project_id")
+                .select("project_id,category,category_label,original_name,storage_path")
                 .in("project_id", batch)
                 .order("id"),
             ids,
@@ -3136,6 +3139,7 @@
           if (results[2].error) extraErrors.push("No se pudo consultar el número de archivos.");
           else {
             (results[2].data || []).forEach(function (x) {
+              if (readOnly && isBase(x)) return;
               var k = String(x.project_id);
               projectFilesCount[k] = (projectFilesCount[k] || 0) + 1;
             });
@@ -3178,6 +3182,7 @@
     }
 
     async function saveProject(data, remove, afterSave) {
+      if (readOnly) return false;
       var keep = detailProjectId;
       beginProjectRenderBatch();
       try {
@@ -3276,6 +3281,8 @@
       });
     }
     function click(e) {
+      const actionNode = e.target.closest("[data-action],[data-part]");
+      if (readOnly && actionNode && !["open-project","close-detail","toggle-archive","toggle-gantt-stages","reset-filters","retry-load"].includes(actionNode.dataset.action)) return;
       const partControl = e.target.closest("[data-part]");
       if (partControl) {
         partEditor(partControl);
@@ -3644,6 +3651,7 @@
     }
 
     function dragStart(e) {
+      if (readOnly) return e.preventDefault();
       var c = e.target.closest("[data-project-id]");
       if (c) {
         e.dataTransfer.setData("text/plain", c.dataset.projectId);
@@ -3663,6 +3671,7 @@
       if (c && !c.contains(e.relatedTarget)) c.classList.remove("drag-over");
     }
     function drop(e) {
+      if (readOnly) return;
       var c = e.target.closest("[data-status]");
       if (!c) return;
       e.preventDefault();
