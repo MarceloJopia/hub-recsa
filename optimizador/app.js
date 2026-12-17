@@ -1511,33 +1511,6 @@ function renderExceptions() {
     `Aplicar decisiones y optimizar (${pendingPlan.exceptions.filter((p) => p.decision === "accept").length} sin recorte)`;
 }
 $("#applyExceptions").onclick = finalizeOptimization;
-async function copyProjectList() {
-  const projectName = activeProject?.name || "Proyecto RECSA",
-    groups = [...new Map(sheets.map((s) => [s.profile.id, s.profile])).values()],
-    lines = groups.map((p) => {
-      const count = sheets.filter((s) => s.profile.id === p.id).length;
-      return `- ${count}pl ${p.name}`;
-    }),
-    text = `*${projectName}*\n\n${lines.join("\n")}`;
-  try {
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-    else {
-      const field = document.createElement("textarea");
-      field.value = text;
-      field.style.position = "fixed";
-      field.style.opacity = "0";
-      document.body.appendChild(field);
-      field.select();
-      if (!document.execCommand("copy")) throw Error("copy failed");
-      field.remove();
-    }
-    $("#copyProjectList").textContent = "Listado copiado";
-    setTimeout(() => ($("#copyProjectList").textContent = "Copiar listado"), 1800);
-  } catch {
-    $("#message").textContent =
-      "No se pudo copiar automáticamente. Revisa los permisos del portapapeles.";
-  }
-}
 
 var hubExportFocusTarget = null,
   hubExportBodyOverflow = "";
@@ -2350,7 +2323,6 @@ function savePieceEdit(id, form) {
     "Pieza actualizada en el proyecto. Revisa el perfil si cambió material/espesor y vuelve a optimizar.";
   saveActiveProject();
 }
-document.getElementById("copyProjectList").addEventListener("click", copyProjectList);
 document.querySelectorAll(".hub-export-action").forEach(b => b.addEventListener("click", openHubMaterialExport));
 document.getElementById("hubExportClose").addEventListener("click", closeHubMaterialExport);
 document.getElementById("hubExportCancel").addEventListener("click", closeHubMaterialExport);

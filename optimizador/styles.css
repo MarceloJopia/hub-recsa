@@ -2040,9 +2040,6 @@ footer {
   gap: 12px;
   flex-wrap: wrap;
 }
-.manual-result-area #results .result-actions button[data-workflow-target="2"] {
-  display: none;
-}
 .manual-result-area #results .card {
   overflow: auto;
 }
