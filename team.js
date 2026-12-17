@@ -249,7 +249,7 @@
       return '<span class="team-access-badge no-access" title="No se pudo consultar el estado de la invitación.">Sin verificar</span>';
     }
 
-    let sortBy = "name", direction = 1;
+    let sortBy = "cargo", direction = 1;
     const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
     function sortRoster() {
       const body = roster.querySelector("tbody");
