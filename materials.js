@@ -419,6 +419,7 @@
         '<strong class="materials-checklist-percent">' +
         percent +
         "%</strong>" +
+        MaterialPrint.button(list.length) +
         "</div>" +
         '<div class="materials-checklist-progress" role="progressbar" aria-valuenow="' +
         percent +
@@ -743,6 +744,8 @@
       var button = event.target.closest("[data-action]");
       if (!button) return;
       var action = button.dataset.action;
+      if (action === "print-materials")
+        return MaterialPrint.download(button, projectById(activeProjectId), projectItems(activeProjectId));
       if (window.HubAccessPreview?.readOnly() && !["open-card","close-modal"].includes(action)) return;
       if (action === "open-card") {
         activeProjectId = button.dataset.id;

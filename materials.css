@@ -253,6 +253,26 @@
   border-radius: 10px;
   background: #fff;
 }
+.materials-checklist-heading,
+.project-material-state,
+.project-detail-section-head:has(.print-materials) {
+  flex-wrap: wrap;
+}
+button.print-materials {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 650;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+button.print-materials:enabled:hover {
+  background: #eef4f8;
+  border-color: #8096aa;
+}
+button.print-materials:disabled { opacity: .55; cursor: default; }
 .materials-checklist-heading {
   display: flex;
   align-items: center;

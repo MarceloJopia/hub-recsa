@@ -1791,7 +1791,8 @@
         '</section><button class="project-detail-close" type="button" data-action="close-detail" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="project-detail-layout"><main class="project-detail-main">' +
         materialDefinitionsSection(p) +
         (detailLoading ? HubUI.loading("Cargando archivos…") : projectFilesMarkup()) +
-        '<section class="project-detail-section"><div class="project-detail-section-head"><h3>Materiales</h3><div class="project-material-state"><span class="materials-status ' +
+        '<section class="project-detail-section"><div class="project-detail-section-head"><h3>Materiales</h3><div class="project-material-state">' +
+        MaterialPrint.button(progress.total) + '<span class="materials-status ' +
         status.className +
         '">' +
         status.label +
@@ -3411,6 +3412,10 @@
     }
     function click(e) {
       const actionNode = e.target.closest("[data-action],[data-part]");
+      if (actionNode?.dataset.action === "print-materials") {
+        const project = projects.find(p => String(p.id) === String(detailProjectId));
+        return MaterialPrint.download(actionNode, project, projectItemsFor(detailProjectId));
+      }
       e.target.closest(".file-options")?.hidePopover();
       if (actionNode?.dataset.action === "file-options") { e.preventDefault(); return showFileOptions(actionNode); }
       if (actionNode?.dataset.action === "download-file") {
