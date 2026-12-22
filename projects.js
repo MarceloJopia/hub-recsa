@@ -1521,6 +1521,58 @@
         "></label>"
       );
     }
+    function fileOptions(file) {
+      const id = esc(file.id);
+      const name = esc(file.original_name || "Archivo");
+      const option = (action, icon, label) =>
+        `<button type="button" data-action="${action}" data-file-id="${id}">${HubUI.icon(icon)}${label}</button>`;
+      return `<button type="button" class="file-options-trigger" data-action="file-options"
+        popovertarget="options-${id}" aria-controls="options-${id}" aria-expanded="false" aria-label="Opciones de ${name}" title="Opciones del archivo">
+        ${HubUI.icon("three-dots")}</button>
+        <div popover="auto" class="file-options" id="options-${id}" role="group" aria-label="Opciones de ${name}">
+          ${readOnly ? "" : option("rename-file", "pencil", "Editar")}
+          <a ${file.signed_url ? `href="${esc(file.signed_url)}" target="_blank" rel="noopener noreferrer"` : 'aria-disabled="true"'}>${HubUI.icon("arrow-up-right")}Abrir</a>
+          ${option("download-file", "download", "Descargar")}
+          ${readOnly ? "" : option("delete-project-file", "trash3", "Borrar")}
+        </div>`;
+    }
+    function showFileOptions(trigger) {
+      const panel = trigger.nextElementSibling;
+      if (panel.matches(":popover-open")) return panel.hidePopover();
+      const rect = trigger.getBoundingClientRect();
+      panel.showPopover();
+      trigger.setAttribute("aria-expanded", "true");
+      panel.style.left = Math.max(8, Math.min(rect.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 8)) + "px";
+      panel.style.top = Math.max(8, rect.bottom + panel.offsetHeight + 12 > innerHeight
+        ? rect.top - panel.offsetHeight - 4 : rect.bottom + 4) + "px";
+      const close = () => panel.hidePopover();
+      const scroll = trigger.closest(".project-file-tile").parentElement;
+      const onScroll = e => {
+        if (e.target.contains(scroll)) close();
+      };
+      document.addEventListener("scroll", onScroll, true);
+      window.addEventListener("resize", close);
+      panel.onbeforetoggle = e => {
+        if (e.newState !== "closed") return;
+        trigger.setAttribute("aria-expanded", "false");
+        document.removeEventListener("scroll", onScroll, true);
+        window.removeEventListener("resize", close);
+      };
+      panel.querySelector("button, a[href]").focus({ preventScroll: true });
+    }
+    async function downloadFile(file) {
+      try {
+        const { data, error } = await client.storage.from("hub-project-files").download(file.storage_path);
+        if (error || !data) throw error;
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(data);
+        link.download = file.original_name || "Archivo";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      } catch {
+        HubUI.notify("No se pudo descargar el archivo. Inténtalo de nuevo.", true);
+      }
+    }
     function fileMarkup(file) {
       var name = String(file.original_name || "Archivo"),
         url = file.signed_url || "";
@@ -1539,11 +1591,7 @@
         esc(isBase(file) && /cotiz/i.test(file.original_name) ? "Cotización" : fileCategory(file.category, file.category_label)) +
         " · " +
         esc(formatBytes(file.size_bytes)) +
-        '</small></span></a><button class="project-file-remove file-rename" type="button" data-action="rename-file" data-file-id="'+esc(file.id)+'" title="Renombrar archivo" aria-label="Renombrar '+esc(name)+'">'+HubUI.icon("pencil")+'</button><button class="project-file-remove" type="button" data-action="delete-project-file" data-file-id="' +
-        esc(file.id) +
-        '" aria-label="Eliminar ' +
-        esc(name) +
-        '" title="Eliminar archivo">×</button></article>'
+        '</small></span></a>' + fileOptions(file) + '</article>'
       );
     }
 
@@ -2829,6 +2877,13 @@
       detailPortal.onchange = handleChange;
       detailPortal.onsubmit = handleSubmit;
       detailPortal.onkeydown = function (e) {
+        if (e.key === "Escape" && detailPortal.querySelector(".file-options:popover-open")) {
+          e.preventDefault();
+          const panel = detailPortal.querySelector(".file-options:popover-open");
+          panel.hidePopover();
+          panel.previousElementSibling.focus();
+          return;
+        }
         if (e.key === "Escape" && detailProjectId) {
           e.preventDefault();
           detailProjectId = null;
@@ -3350,6 +3405,13 @@
     }
     function click(e) {
       const actionNode = e.target.closest("[data-action],[data-part]");
+      e.target.closest(".file-options")?.hidePopover();
+      if (actionNode?.dataset.action === "file-options") { e.preventDefault(); return showFileOptions(actionNode); }
+      if (actionNode?.dataset.action === "download-file") {
+        const file = detailFiles.find(f => String(f.id) === actionNode.dataset.fileId);
+        if (file && !(readOnly && isBase(file))) downloadFile(file);
+        return;
+      }
       if (readOnly && actionNode && !["open-project","close-detail","toggle-archive","toggle-gantt-stages","reset-filters","retry-load"].includes(actionNode.dataset.action)) return;
       if (actionNode?.dataset.action === "edit-table-date") return editTableDate(actionNode);
       const partControl = e.target.closest("[data-part]");

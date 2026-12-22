@@ -2190,3 +2190,56 @@ body.project-detail-open {
 
 .project-file-tile .file-rename { right:auto; left:calc(50% - 39px); color:var(--navy); }
 .file-rename svg {width:14px;height:14px}
+
+.project-file-tile .file-options-trigger {
+  position: absolute;
+  top: -5px;
+  right: calc(50% - 43px);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--navy);
+  box-shadow: 0 2px 7px #19334d1c;
+  cursor: pointer;
+}
+@media (hover:hover) and (pointer:fine) {
+  .project-file-tile:not(:hover):not(:focus-within) .file-options-trigger[aria-expanded="false"] {
+    opacity: 0;
+  }
+}
+.file-options:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  width: 164px;
+  max-height: calc(100dvh - 16px);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #18324b26;
+}
+.file-options > :is(button,a) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--navy);
+  cursor: pointer;
+  text-decoration: none;
+}
+.file-options > :is(button,a):is(:hover,:focus-visible) {background: #eef4f8}
+.file-options > button[data-action="delete-project-file"] {color: #b42318}
+.file-options > button[data-action="delete-project-file"]:hover {background: #fff0ee}
+.file-options > a[aria-disabled] {opacity: .55; cursor: default}
