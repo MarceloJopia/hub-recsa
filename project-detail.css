@@ -928,9 +928,24 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.project-signal-stripe {
+  position: absolute;
+  inset: -1px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.project-signal-stripe > span {
+  flex: 1;
+  width: 5px;
+}
+.project-signal-stripe .stripe-alert { background: #c52d24; }
+.project-signal-stripe .stripe-pending { background: #2563ce; }
+.project-signal-stripe .stripe-ready { background: #159461; }
 .project-card.has-project-alert {
   border: 1px solid #eaa39b;
-  border-left: 5px solid #c52d24;
   background: linear-gradient(110deg, #fff9f8, #fff 62%);
   box-shadow: 0 3px 13px rgba(156, 47, 39, 0.12);
 }

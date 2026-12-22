@@ -120,8 +120,8 @@
           ? "pending"
           : "alert-alert";
     }
-    function signalMarkers(p) {
-      return projectActiveSignals(p)
+    function signalMarkers(p, signals = projectActiveSignals(p)) {
+      return signals
         .map(function (s) {
           var label = signalLabel(s),
             d = s.description ? " · " + HubNotices.label(s.description) : "";
@@ -982,7 +982,17 @@
         }).length;
       return { total: list.length, bought: bought };
     }
+    function signalStripe(types) {
+      if (!types.size) return "";
+      const segments = ["alert", "pending", "ready"]
+        .filter(type => types.has(type))
+        .map(type => `<span class="stripe-${type}"></span>`)
+        .join("");
+      return `<div class="project-signal-stripe" aria-hidden="true">${segments}</div>`;
+    }
     function card(p) {
+      const signals = projectActiveSignals(p);
+      const types = new Set(signals.map(s => s.signal_type));
       var id = String(p.id),
         progress = projectProgress(id),
         status = materialStatus((projectMaterials[id] || {}).status || "pendiente"),
@@ -1006,21 +1016,17 @@
         '<article style="--project-color:' +
         color +
         '" class="project-card' +
-        (projectActiveSignals(p).some(function (s) {
-          return s.signal_type === "alert";
-        })
-          ? " has-project-alert"
-          : "") +
+        (types.has("alert") ? " has-project-alert" : "") +
         '" role="group" tabindex="0" aria-label="Abrir proyecto ' +
         esc(p.name) +
         '" draggable="' +
         (!showArchived && !readOnly) +
         '" data-action="open-project" data-project-id="' +
         esc(id) +
-        '"><div class="project-card-head"><h3>' +
+        '">' + signalStripe(types) + '<div class="project-card-head"><h3>' +
         esc(p.name) +
         '</h3><div class="project-card-markers">' +
-        signalMarkers(p) +
+        signalMarkers(p, signals) +
         '<span class="project-color-dot" style="background-color:' +
         color +
         '" title="Color del proyecto" aria-label="Color del proyecto"></span></div></div><p class="project-card-client">' +
