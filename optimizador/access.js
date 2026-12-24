@@ -11,7 +11,7 @@
       if (restricted(session?.user)) exit();
     });
     const app = document.createElement("script");
-    app.src = "app.js?v=0.3.4";
+    app.src = "app.js?v=0.3.5";
     app.onload = () => {
       document.body.hidden = false;
       document.body.style.removeProperty("display");

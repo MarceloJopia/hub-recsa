@@ -12,6 +12,7 @@ const $ = (s) => document.querySelector(s),
     "Ancho",
   ];
 let sourceExcelBase64 = null,
+  editedCells = {},
   raw = [],
   sheets = [],
   placed = [],
@@ -264,8 +265,7 @@ function pieceLabelSvg(p, x, y, w, h, minFont, maxFont, fill = "#213a32") {
     back = `<rect x="${cx - backW / 2}" y="${cy - backH / 2}" width="${backW}" height="${backH}" rx="${font * 0.15}" fill="#fff" fill-opacity=".98"/>`;
   return `<g${vertical ? ` transform="rotate(-90 ${cx} ${cy})"` : ""}>${back}<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="${font}" fill="${fill}">${tspans}</text></g>`;
 }
-function pieces(rows) {
-  let out = [];
+function pieceColumns(rows) {
   const header = (rows[0] || []).map(norm),
     isGrouped = header.some((v) => v.includes("grupo")),
     ix = isGrouped
@@ -289,6 +289,10 @@ function pieces(rows) {
           length: 5,
           width: 6,
         };
+  return ix;
+}
+function pieces(rows) {
+  const out = [], ix = pieceColumns(rows);
   rows.slice(1).forEach((r, i) => {
     let q = num(r[ix.quantity]),
       l = num(r[ix.length]),
@@ -511,6 +515,13 @@ async function downloadSegmentedExcel(status, forHub = false) {
         row.insertBefore(cell, next || null);
       }
       for (const child of [...cell.childNodes]) cell.removeChild(child);
+      if (typeof value === "number") {
+        cell.setAttribute("t", "n");
+        const number = doc.createElementNS(ns, "v");
+        number.textContent = String(value);
+        cell.appendChild(number);
+        return;
+      }
       cell.setAttribute("t", "inlineStr");
       const inline = doc.createElementNS(ns, "is"),
         text = doc.createElementNS(ns, "t");
@@ -519,6 +530,13 @@ async function downloadSegmentedExcel(status, forHub = false) {
       inline.appendChild(text);
       cell.appendChild(inline);
     };
+    // Apply only changed cells before cloning the two grouped sheets.
+    for (const [index, columns] of Object.entries(editedCells)) {
+      const row = rowsByNumber.get(headerNumber + Number(index));
+      if (!row) throw Error("No se encontró la fila editada en la plantilla.");
+      for (const col of columns) rewriteCell(row, col + 1, raw[index][col], sourceDoc);
+    }
+    if (Object.keys(editedCells).length) zip.file(sourcePath, xmlString(sourceDoc));
     const setRowNumber = (row, num) => {
       row.setAttribute("r", String(num));
       for (const cell of children(row, "c"))
@@ -782,9 +800,15 @@ function updateRun() {
 function counted(n, singular, plural = singular + "s") {
   return n + " " + (n === 1 ? singular : plural);
 }
-function preview(rows, reset = true, scrollToLatest = false) {
-  $("#results").classList.add("hidden");
-  $("#exceptions").classList.add("hidden");
+function preview(rows, reset = true, scrollToLatest = false, editingOnly = false) {
+  const listBefore = $("#pieceListScroll");
+  const scrollTop = reset ? 0 : listBefore?.scrollTop || 0;
+  const scrollLeft = reset ? 0 : listBefore?.scrollLeft || 0;
+  if (reset) {
+    editingListedRow = null;
+    pieceOverrides = {};
+  }
+  const ix = pieceColumns(rows);
   const valid = pieces(rows),
     entries = new Map();
   valid.forEach((p) => {
@@ -800,23 +824,26 @@ function preview(rows, reset = true, scrollToLatest = false) {
     ]
       .map(([rowIndex, entry]) => {
         const p = entry.piece;
-        if (manualMode && editingListedRow === rowIndex)
+        if (editingListedRow === rowIndex) {
+          const textField = (key, label) => ix[key] < 0 ? "—" :
+            `<input class="piece-list-edit-input" type="text" name="${key}" aria-label="${label}" value="${esc(rows[rowIndex][ix[key]])}">`;
           return `<tr class="piece-list-editing">
-            <td>${esc(p.group || "—")}</td>
-            <td>${esc(p.module || "—")}</td>
-            <td>${esc(p.name)}</td>
-            <td>${esc(p.material)}</td>
-            <td>${esc(p.thickness)}</td>
+            <td>${textField("group", "Grupo")}</td>
+            <td>${textField("module", "Módulo")}</td>
+            <td>${textField("name", "Pieza")}</td>
+            <td>${textField("material", "Material")}</td>
+            <td>${textField("thickness", "Espesor")}</td>
             <td>
             <input class="piece-list-edit-input" name="quantity" type="number" min="1" step="1" value="${entry.count}" aria-label="Cantidad"></td>
             <td>
-            <input class="piece-list-edit-input" name="length" type="number" min="1" step="1" value="${esc(p.length)}" aria-label="Largo en milímetros"></td>
+            <input class="piece-list-edit-input" name="length" type="number" step="any" value="${num(rows[rowIndex][ix.length])}" aria-label="Largo en milímetros"></td>
             <td>
-            <input class="piece-list-edit-input" name="width" type="number" min="1" step="1" value="${esc(p.width)}" aria-label="Ancho en milímetros"></td>
+            <input class="piece-list-edit-input" name="width" type="number" step="any" value="${num(rows[rowIndex][ix.width])}" aria-label="Ancho en milímetros"></td>
             <td class="piece-remove-actions">
             <button type="button" data-save-listed-row="${rowIndex}">Guardar</button>
             <button type="button" data-cancel-listed-row>Cancelar</button></td>
             </tr>`;
+        }
         return `<tr>
           <td>${esc(p.group || "—")}</td>
           <td>${esc(p.module || "—")}</td>
@@ -827,7 +854,8 @@ function preview(rows, reset = true, scrollToLatest = false) {
           <td>${esc(p.length)}</td>
           <td>${esc(p.width)}</td>
           <td class="piece-remove-actions">
-          ${manualMode ? `<button type="button" data-edit-listed-row="${rowIndex}" title="Editar cantidad y medidas">Editar</button>` : ""}<button type="button" class="piece-remove-row" data-remove-row="${rowIndex}" title="Quitar toda esta fila">Quitar</button></td>
+          <button type="button" data-edit-listed-row="${rowIndex}" title="Editar toda esta fila">Editar</button>
+          <button type="button" class="piece-remove-row" data-remove-row="${rowIndex}" title="Quitar toda esta fila">Quitar</button></td>
           </tr>`;
       })
       .join("")}</tbody></table></div>`;
@@ -835,7 +863,6 @@ function preview(rows, reset = true, scrollToLatest = false) {
     groupChoices = {};
     excludedGroups = {};
     excludedMaterials = {};
-    pieceOverrides = {};
   }
   $("#preview")
     .querySelectorAll("[data-remove-row]")
@@ -849,7 +876,8 @@ function preview(rows, reset = true, scrollToLatest = false) {
       (button) =>
         (button.onclick = () => {
           editingListedRow = Number(button.dataset.editListedRow);
-          preview(raw, false);
+          preview(raw, false, false, true);
+          $("#preview .piece-list-editing input[name=name]").focus({ preventScroll: true });
         }),
     );
   $("#preview")
@@ -858,7 +886,7 @@ function preview(rows, reset = true, scrollToLatest = false) {
       (button) =>
         (button.onclick = () => {
           editingListedRow = null;
-          preview(raw, false);
+          preview(raw, false, false, true);
         }),
     );
   $("#preview")
@@ -866,52 +894,66 @@ function preview(rows, reset = true, scrollToLatest = false) {
     .forEach(
       (button) =>
         (button.onclick = () =>
-          saveListedManualPiece(Number(button.dataset.saveListedRow), button.closest("tr"))),
+          saveListedPiece(Number(button.dataset.saveListedRow), button.closest("tr"))),
     );
-  if (scrollToLatest) {
-    const list = $("#pieceListScroll");
-    list.scrollTop = list.scrollHeight;
-  }
+  const list = $("#pieceListScroll");
+  list.scrollTop = scrollToLatest ? list.scrollHeight : scrollTop;
+  list.scrollLeft = scrollLeft;
+  if (editingOnly) return;
+  $("#results").classList.add("hidden");
+  $("#exceptions").classList.add("hidden");
   renderGroupChoices(groupPieces());
   updateRun();
 }
-function saveListedManualPiece(rowIndex, row) {
-  const quantity = num(row.querySelector('[name="quantity"]').value),
-    length = num(row.querySelector('[name="length"]').value),
-    width = num(row.querySelector('[name="width"]').value);
-  if (
-    !Number.isInteger(quantity) ||
-    quantity < 1 ||
-    ![length, width].every(Number.isFinite) ||
-    length <= 0 ||
-    width <= 0
-  ) {
-    $("#manualStatus").textContent =
-      "La cantidad debe ser un entero mayor que cero y las medidas deben ser válidas.";
-    $("#manualStatus").className = "manual-status error";
+function saveListedPiece(rowIndex, row) {
+  const target = raw[rowIndex], ix = pieceColumns(raw);
+  if (!target) return;
+  const changes = new Map();
+  for (const input of row.querySelectorAll("input")) {
+    const col = ix[input.name];
+    let value = input.value.trim();
+    if (input.type === "number") {
+      value = input.valueAsNumber;
+      if (!(value > 0) || (input.name === "quantity" && !Number.isSafeInteger(value))) {
+        input.setCustomValidity(input.name === "quantity" ? "Ingresa una cantidad entera positiva." : "Ingresa una medida mayor que cero.");
+        input.reportValidity();
+        input.oninput = () => input.setCustomValidity("");
+        return;
+      }
+      if (value === num(target[col])) continue;
+    } else {
+      if (value === String(target[col] ?? "").trim()) continue;
+      if (input.name === "thickness" && /^\d+([.,]\d+)?$/.test(value)) value = Number(value.replace(",", "."));
+    }
+    changes.set(col, value);
+  }
+  if (!changes.size) {
+    editingListedRow = null;
+    preview(raw, false, false, true);
     return;
   }
-  const target = raw[rowIndex];
-  if (!target) return;
-  target[5] = quantity;
-  target[6] = length;
-  target[7] = width;
   const prefix = `${rowIndex + 1}-`;
-  Object.keys(pieceOverrides).forEach((id) => {
-    if (id.startsWith(prefix)) delete pieceOverrides[id];
-  });
+  const overrides = Object.keys(pieceOverrides).filter(id => id.startsWith(prefix));
+  if (overrides.length && !confirm("Esta fila tiene piezas editadas en Resultado. ¿Reemplazar esos cambios individuales por los datos de la fila?")) return;
+  for (const id of overrides) delete pieceOverrides[id];
+  for (const [col, value] of changes) target[col] = value;
+  if (sourceExcelBase64) editedCells[rowIndex] = [...new Set([...(editedCells[rowIndex] || []), ...changes.keys()])];
+  editingPieceId = null;
   editingListedRow = null;
   sheets = [];
   placed = [];
   pendingPlan = null;
   preview(raw, false);
   setWorkflowStep(1);
-  $("#manualOptimize").disabled = !pieces(raw).length;
-  $("#manualPrint").classList.add("hidden");
-  $("#manualResultPrompt").classList.remove("hidden");
-  $("#manualStatus").textContent =
-    "Pieza actualizada. Vuelve a optimizar para recalcular el plano.";
-  $("#manualStatus").className = "manual-status success";
+  if (manualMode) {
+    $("#manualOptimize").disabled = !pieces(raw).length;
+    $("#manualPrint").classList.add("hidden");
+    $("#manualResultPrompt").classList.remove("hidden");
+  }
+  const status = $(manualMode ? "#manualStatus" : "#status");
+  status.textContent = "Fila actualizada. Vuelve a optimizar para recalcular el plano.";
+  status.className = manualMode ? "manual-status success" : "status success";
+  $("#message").textContent = "";
   saveActiveProject();
 }
 function removeListedPiece(rowIndex, removeRow = false) {
@@ -1258,6 +1300,7 @@ async function loadFile(f) {
     }
     if (header > 0) rows = rows.slice(header);
     raw = rows;
+    editedCells = {};
     if (!pieces(rows).length)
       throw Error(
         "No encontré piezas con cantidad, largo y ancho válidos en las columnas F, G y H.",
@@ -2723,6 +2766,7 @@ function saveActiveProject() {
     mode: manualMode ? "manual" : "template",
     raw,
     sourceExcelBase64,
+    editedCells,
     groupChoices,
     excludedGroups,
     excludedMaterials,
@@ -3014,6 +3058,7 @@ function openProject(id) {
   $("#profileForm").classList.add("hidden");
   raw = Array.isArray(state.raw) ? state.raw : [];
   sourceExcelBase64 = state.sourceExcelBase64 || null;
+  editedCells = state.editedCells || {};
   setWorkflowStep(raw.length ? 2 : 1);
   groupChoices = {};
   sheets = [];

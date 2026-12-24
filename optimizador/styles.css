@@ -1792,6 +1792,17 @@ footer {
   color: #33475b;
   font: inherit;
 }
+.piece-list-edit-input[type="text"] {
+  width: 100%;
+  min-width: 85px;
+}
+.piece-list-edit-input[name="name"], .piece-list-edit-input[name="module"] {
+  min-width: 130px;
+}
+.piece-remove-actions [data-save-listed-row] {
+  background: #1b344b;
+  color: white;
+}
 .piece-list-editing {
   background: #fff8f5;
 }
