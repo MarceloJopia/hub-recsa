@@ -2258,3 +2258,87 @@ body.project-detail-open {
 .file-options > button[data-action="delete-project-file"] {color: #b42318}
 .file-options > button[data-action="delete-project-file"]:hover {background: #fff0ee}
 .file-options > a[aria-disabled] {opacity: .55; cursor: default}
+
+.project-files-group.file-drop-active .project-files-group-body {
+  outline: 2px dashed #007c89;
+  outline-offset: -2px;
+  background: #e2f6f4;
+}
+.project-files-section .project-detail-section-head small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.video-still { position: relative; pointer-events: none; }
+.video-still::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #102237b8;
+}
+.video-still::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 5px);
+  left: calc(50% - 3px);
+  z-index: 1;
+  border: 5px solid transparent;
+  border-left: 8px solid white;
+}
+dialog.attachment-viewer {
+  width: min(1200px, 95vw);
+  height: 92dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: #142335;
+  color: white;
+  overflow: hidden;
+}
+.attachment-viewer[open] { display: flex; flex-direction: column; }
+.attachment-viewer::backdrop { background: #081521c9; }
+.attachment-viewer header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 18px;
+  background: #20344b;
+}
+.attachment-viewer strong {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.attachment-viewer header :is(button,a) {
+  display: grid;
+  place-items: center;
+  border: 0;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: white;
+  background: #ffffff10;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.attachment-viewer header :is(button,a):hover { background: #ffffff30; }
+.attachment-content {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  place-items: center;
+}
+.attachment-content > * { grid-area: 1 / 1; }
+.attachment-content p { padding: 20px; text-align: center; }
+.attachment-content :is(img,video,iframe) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: none;
+}

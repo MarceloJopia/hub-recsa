@@ -489,7 +489,7 @@
             HubUI.icon("plus-lg") +
             " Nuevo proyecto</button>") +
         '<button type="button" class="project-archive-toggle" data-action="toggle-archive">' +
-        (showArchived ? "← Proyectos activos" : HubUI.icon("archive") + " Ver archivados") +
+        (showArchived ? "← Proyectos activos" : HubUI.icon("archive") + " Ver completados") +
         "</button>"
       );
     }
@@ -525,7 +525,7 @@
         return;
       }
       if (target && target.matches("[data-project-file-input]")) {
-        if (target.files && target.files.length) uploadProjectFiles(target);
+        if (target.files?.length) uploadProjectFiles(target.files, target.dataset.fileGroup);
         return;
       }
       if (target && target.matches("[data-gantt-stage-filter]")) {
@@ -1000,7 +1000,7 @@
         actions = showArchived
           ? '<button type="button" data-action="restore-project" data-id="' +
             esc(id) +
-            '">Recuperar</button><button type="button" class="danger" data-action="delete-project" data-id="' +
+            '">Reabrir</button><button type="button" class="danger" data-action="delete-project" data-id="' +
             esc(id) +
             '">Eliminar definitivamente</button>'
           : '<button type="button" data-action="edit" data-id="' +
@@ -1010,8 +1010,8 @@
             ' Editar</button><button type="button" data-action="archive-project" data-id="' +
             esc(id) +
             '">' +
-            HubUI.icon("archive") +
-            " Archivar</button>";
+            HubUI.icon("check-circle-fill") +
+            " Terminar</button>";
       return (
         '<article style="--project-color:' +
         color +
@@ -1062,7 +1062,7 @@
         "/" +
         progress.total +
         "</b></span></div>" +
-        (showArchived ? '<span class="project-archive-badge">Archivado</span>' : "") +
+        (showArchived ? '<span class="project-archive-badge">Completado</span>' : "") +
         '<div class="project-card-actions">' +
         actions +
         "</div></article>"
@@ -1294,7 +1294,7 @@
         return (
           '<div class="projects-empty">' +
           (showArchived
-            ? "No hay proyectos archivados."
+            ? "No hay proyectos completados."
             : "Todavía no hay proyectos. Usa “Nuevo proyecto” para crear el primero.") +
           "</div>"
         );
@@ -1323,7 +1323,7 @@
                     ? list.map(card).join("")
                     : '<div class="kanban-empty">' +
                       (showArchived
-                        ? "Sin proyectos archivados en este proceso"
+                        ? "Sin proyectos completados en esta etapa"
                         : "Suelta aquí un proyecto") +
                       "</div>") +
                   "</div></section>"
@@ -1493,10 +1493,70 @@
       return '<span class="' + format + '">' + HubUI.icon(format) + "</span>";
     }
 
+    function previewKind(file) {
+      const type = (file.content_type || "").toLowerCase();
+      const name = file.original_name || "";
+      if (type === "application/pdf" || /\.pdf$/i.test(name)) return "pdf";
+      if (type.startsWith("image/") || /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(name)) return "img";
+      if (type.startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv)$/i.test(name)) return "video";
+      return "";
+    }
+    let viewer = null;
+    async function openViewer(file, kind) {
+      viewer?.close();
+      const dialog = document.createElement("dialog");
+      viewer = dialog;
+      dialog.className = "attachment-viewer";
+      dialog.setAttribute("aria-label", file.original_name);
+      dialog.innerHTML = `<header><strong>${esc(file.original_name)}</strong>
+        <a href="${esc(file.signed_url)}" target="_blank" rel="noopener noreferrer" title="Abrir en otra pestaña" aria-label="Abrir en otra pestaña">${HubUI.icon("arrow-up-right")}</a>
+        <button type="button" title="Descargar" aria-label="Descargar">${HubUI.icon("download")}</button>
+        <button type="button" autofocus aria-label="Cerrar vista previa">${HubUI.icon("x-lg")}</button></header>
+        <div class="attachment-content"><p role="status">Cargando archivo…</p></div>`;
+      const [download, close] = dialog.querySelectorAll("button");
+      download.onclick = () => HubUI.busy(download, () => downloadFile(file));
+      close.onclick = () => dialog.close();
+      dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+      dialog.onkeydown = e => e.stopPropagation();
+      const content = dialog.querySelector(".attachment-content");
+      const media = document.createElement(kind === "pdf" ? "iframe" : kind);
+      const status = content.querySelector("p");
+      const failed = () => {
+        status.textContent = "No se pudo mostrar el archivo. Puedes descargarlo o abrirlo en otra pestaña.";
+        content.replaceChildren(status);
+      };
+      let objectURL;
+      dialog.onclose = () => {
+        if (viewer === dialog) viewer = null;
+        if (kind === "video") media.pause();
+        dialog.remove();
+        if (objectURL) URL.revokeObjectURL(objectURL);
+      };
+      document.body.append(dialog);
+      dialog.showModal();
+      media.title = file.original_name;
+      media.onerror = failed;
+      media.onload = media.onloadedmetadata = () => status.remove();
+      if (kind === "video") {
+        media.controls = true;
+        media.playsInline = true;
+      }
+      if (kind === "pdf") {
+        if (navigator.pdfViewerEnabled === false) return failed();
+        try {
+          const { data, error } = await client.storage.from("hub-project-files").download(file.storage_path);
+          if (error || !data || !(await data.slice(0, 1024).text()).includes("%PDF-")) return failed();
+          if (!dialog.open) return;
+          objectURL = URL.createObjectURL(data.slice(0, data.size, "application/pdf"));
+        } catch { return failed(); }
+      }
+      media.src = objectURL || file.signed_url;
+      content.append(media);
+    }
     function filePreview(file) {
       var url = file.signed_url || "",
-        type = String(file.content_type || "");
-      if (url && type.indexOf("image/") === 0)
+        type = previewKind(file);
+      if (url && type === "img")
         return (
           '<span class="project-file-preview"><img src="' +
           esc(url) +
@@ -1504,11 +1564,11 @@
           esc(file.original_name) +
           '" loading="lazy"></span>'
         );
-      if (url && type.indexOf("video/") === 0)
+      if (url && type === "video")
         return (
-          '<span class="project-file-preview"><video src="' +
+          '<span class="project-file-preview video-still"><video muted playsinline tabindex="-1" aria-hidden="true" src="' +
           esc(url) +
-          '" controls preload="metadata"></video></span>'
+          '" preload="metadata"></video></span>'
         );
       return '<span class="project-file-preview">' + bootstrapFileIcon(file) + "</span>";
     }
@@ -1583,7 +1643,7 @@
       var name = String(file.original_name || "Archivo"),
         url = file.signed_url || "";
       return (
-        '<article class="project-file-card project-file-tile"><a ' +
+        '<article class="project-file-card project-file-tile" data-preview-id="' + esc(file.id) + '"><a ' +
         (url
           ? 'href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"'
           : 'aria-disabled="true" title="No se pudo abrir el archivo"') +
@@ -1603,7 +1663,7 @@
 
     function projectFilesGroup(group, title, hint, files) {
       return (
-        '<section class="project-files-group"><h4>' +
+        '<section class="project-files-group" data-drop-group="' + group + '"><h4>' +
         title +
         " <small>" +
         hint +
@@ -1628,7 +1688,9 @@
       return (
         '<section class="project-detail-section project-files-section"><div class="project-detail-section-head"><h3>Archivos <span class="project-section-count">' +
         detailFiles.length +
-        '</span></h3></div><div class="project-files-groups">' +
+        '</span></h3>' +
+        (readOnly ? "" : '<small>Arrastra archivos a cada sección o usa el botón +</small>') +
+        '</div><div class="project-files-groups">' +
         (readOnly ? "" : projectFilesGroup("base", "Archivos base", "(cotización, rectificación, fotos, etc.)", baseFiles)) +
         projectFilesGroup(
           "documents",
@@ -1826,10 +1888,10 @@
         (p.archived_at
           ? '<button type="button" data-action="restore-project" data-id="' +
             esc(id) +
-            '">Recuperar</button>'
+            '">Reabrir proyecto</button>'
           : '<button type="button" data-action="archive-project" data-id="' +
             esc(id) +
-            '">Archivar proyecto</button>') +
+            '">Terminar proyecto</button>') +
         '<button type="button" class="project-detail-primary" data-action="close-detail">Cerrar</button></footer></section></div>'
       );
     }
@@ -1897,10 +1959,35 @@
         draw();
       }
     }
-    async function uploadProjectFiles(input) {
-      var files = Array.from(input.files || []),
-        group = input.dataset.fileGroup === "base" ? "base" : "documents";
-      if (!files.length) return;
+    function setupFileDrops(portal) {
+      let highlighted;
+      function highlight(zone) {
+        if (zone === highlighted) return;
+        highlighted?.classList.remove("file-drop-active");
+        highlighted = zone;
+        zone?.classList.add("file-drop-active");
+      }
+      portal.ondragover = portal.ondragenter = portal.ondrop = e => {
+        if (!e.dataTransfer?.types.includes("Files")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const zone = !readOnly && !fileUploadBusy && e.target.closest("[data-drop-group]");
+        if (e.type === "drop") {
+          highlight(null);
+          if (zone) uploadProjectFiles(e.dataTransfer.files, zone.dataset.dropGroup);
+        } else {
+          e.dataTransfer.dropEffect = zone ? "copy" : "none";
+          highlight(zone || null);
+        }
+      };
+      portal.ondragleave = e => {
+        if (!highlighted?.contains(e.relatedTarget)) highlight(null);
+      };
+    }
+    async function uploadProjectFiles(selection, group) {
+      const files = Array.from(selection);
+      const projectId = detailProjectId;
+      if (readOnly || fileUploadBusy || !projectId || !files.length || !["base","documents"].includes(group)) return;
       if (!client || !authUser) {
         fileUploadMessage = "Inicia sesión para subir archivos.";
         fileUploadMessageError = true;
@@ -1930,7 +2017,7 @@
             group === "documents" ? file.name.replace(/\.[^/.]+$/, "").trim() || "Archivo" : "",
           safeName =
             file.name.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "archivo",
-          path = detailProjectId + "/" + crypto.randomUUID() + "-" + safeName;
+          path = projectId + "/" + crypto.randomUUID() + "-" + safeName;
         try {
           var result = await client.storage.from("hub-project-files").upload(path, file, {
             contentType: file.type || "application/octet-stream",
@@ -1938,7 +2025,7 @@
           });
           if (result.error) throw result.error;
           var meta = await client.from("hub_project_files").insert({
-            project_id: detailProjectId,
+            project_id: projectId,
             original_name: file.name,
             storage_path: path,
             category: category,
@@ -1956,6 +2043,7 @@
           failures.push(uploadErrorMessage(error, file.name));
         }
       }
+      if (detailProjectId !== projectId) return;
       fileUploadBusy = false;
       if (failures.length) {
         fileUploadMessage =
@@ -2849,6 +2937,7 @@
 
     function renderDetailHost(wrap, active) {
       if (!active) {
+        viewer?.close();
         wrap.innerHTML = "";
         return;
       }
@@ -2881,6 +2970,7 @@
       detailPortal = document.createElement("div");
       detailPortal.className = "project-detail-wrap project-detail-portal";
       detailPortal.onclick = click;
+      setupFileDrops(detailPortal);
       detailPortal.onchange = handleChange;
       detailPortal.onsubmit = handleSubmit;
       detailPortal.onkeydown = function (e) {
@@ -3416,7 +3506,17 @@
         const project = projects.find(p => String(p.id) === String(detailProjectId));
         return MaterialPrint.download(actionNode, project, projectItemsFor(detailProjectId));
       }
+      const previewLink = e.target.closest("[data-preview-id] a[href]");
       e.target.closest(".file-options")?.hidePopover();
+      if (previewLink && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+        const id = previewLink.closest("[data-preview-id]").dataset.previewId;
+        const file = detailFiles.find(f => String(f.id) === id);
+        if (file && previewKind(file)) {
+          e.preventDefault();
+          if (!readOnly || !isBase(file)) openViewer(file, previewKind(file));
+          return;
+        }
+      }
       if (actionNode?.dataset.action === "file-options") { e.preventDefault(); return showFileOptions(actionNode); }
       if (actionNode?.dataset.action === "download-file") {
         const file = detailFiles.find(f => String(f.id) === actionNode.dataset.fileId);
@@ -3835,6 +3935,7 @@
       detailProjectId = null;
       if (realtimeChannel) client?.removeChannel?.(realtimeChannel);
       if (signalRealtimeChannel) client?.removeChannel?.(signalRealtimeChannel);
+      viewer?.close();
       if (detailPortal) detailPortal.remove();
       setProjectDetailScrollLock(false);
       host = null;
