@@ -20,7 +20,9 @@
     <link rel="stylesheet" href="./project-detail.css?v=0.3.20" />
     <link rel="stylesheet" href="./materials.css?v=0.3.17" />
     <link rel="stylesheet" href="./home.css?v=0.2.8" />
-  <link rel="stylesheet" href="./notices.css?v=0.2.8" /></head>
+    <link rel="stylesheet" href="./notices.css?v=0.2.8" />
+    <link rel="stylesheet" href="./workspace.css?v=0.4.0" />
+  </head>
   <body>
     <section id="loginScreen" class="screen login-screen">
       <div class="login-layout">
@@ -324,9 +326,9 @@
               class="side-version"
               id="hubAppVersion"
               title="Versión de Hub Recsa"
-              aria-label="Versión de Hub Recsa: 0.3.20"
+              aria-label="Versión de Hub Recsa: 0.4.0"
             >
-              v0.3.20
+              v0.4.0
             </div>
           </div>
         </nav>
@@ -336,6 +338,7 @@
               <h1 id="hubPageTitle">Inicio</h1>
               <p id="hubPageSub"></p>
             </div>
+            <span id="workspaceSync" role="status" hidden></span>
           </div>
           <div id="hubPageContent"></div>
         </main>
@@ -344,6 +347,12 @@
 
     <template id="settingsTemplate">
       <div class="settings-stack"><section class="settings-panel" id="noticePrefs" tabindex="-1"></section>
+        <section class="settings-panel display-settings">
+          <h2>Apariencia</h2>
+          <p>Estas preferencias se guardan en este navegador para tu vista actual.</p>
+          <label><input type="checkbox" data-display="compact"> Tarjetas compactas en Proyectos</label>
+          <label><input type="checkbox" data-display="contrast"> Aumentar el contraste de textos y bordes</label>
+        </section>
         <section class="settings-panel">
           <div class="settings-heading">
             <div>
@@ -471,7 +480,7 @@
     </dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./supabase-client.js?v=0.2.8"></script>
-    <script src="./ui.js?v=0.2.10"></script>
+    <script src="./ui.js?v=0.4.0"></script>
     <dialog id="inbox" aria-labelledby="inboxTitle">
 <header><h2 id="inboxTitle">Notificaciones</h2><button type="button" title="Configurar notificaciones" aria-label="Configurar notificaciones" data-inbox="settings"></button><button type="button" aria-label="Cerrar notificaciones" data-inbox="close"></button></header>
 <div class="inbox-tools"><button type="button" data-inbox="all" aria-pressed="true">Todas</button><button type="button" data-inbox="unread" aria-pressed="false">Sin leer</button><button type="button" data-inbox="read">Marcar todas como leídas</button></div>
@@ -479,11 +488,11 @@
 </dialog>
 <script src="./notices.js?v=0.3.1"></script>
 <script src="./material-print.js?v=0.3.17"></script>
-<script src="./projects.js?v=0.3.20"></script>
-    <script src="./team.js?v=0.3.14"></script>
-    <script src="./materials.js?v=0.3.17"></script>
-    <script src="./home.js?v=0.3.1"></script>
-    <script src="./contacts.js?v=0.2.8"></script>
-    <script src="./hub.js?v=0.3.10"></script>
+<script src="./projects.js?v=0.4.0"></script>
+    <script src="./team.js?v=0.4.0"></script>
+    <script src="./materials.js?v=0.4.0"></script>
+    <script src="./home.js?v=0.4.0"></script>
+    <script src="./contacts.js?v=0.4.0"></script>
+    <script src="./hub.js?v=0.4.0"></script>
   </body>
 </html>

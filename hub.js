@@ -36,6 +36,48 @@
   const viewToggle = document.getElementById("hubViewToggle");
   let workshop = false;
   let signedInUser;
+  const sessions = new Map();
+  let activePage = null;
+  function roleKey() {
+    return viewToggle.value || signedInUser?.app_metadata?.hub_role || "general";
+  }
+  function workspace() {
+    const key = signedInUser?.id + "." + roleKey();
+    if (!sessions.has(key)) {
+      const settings = { pinned: [], recent: [], compact: false, contrast: false };
+      try {
+        const saved = JSON.parse(localStorage.getItem("recsa.workspace." + key) || "{}");
+        for (const list of ["pinned","recent"])
+          if (Array.isArray(saved[list])) settings[list] = saved[list].filter(id => typeof id === "string");
+        settings.compact = saved.compact === true;
+        settings.contrast = saved.contrast === true;
+      } catch {}
+      sessions.set(key, { pages: new Map(), settings });
+    }
+    return sessions.get(key);
+  }
+  HubUI.preferences = () => workspace().settings;
+  HubUI.setPreferences = changes => {
+    const settings = Object.assign(workspace().settings, changes);
+    document.body.classList.toggle("high-contrast", settings.contrast);
+    try {
+      localStorage.setItem("recsa.workspace." + signedInUser.id + "." + roleKey(), JSON.stringify(settings));
+    } catch { HubUI.notify("La preferencia durará solo esta sesión.", true); }
+  };
+  HubUI.trackProject = id => {
+    const recent = HubUI.preferences().recent.filter(item => item !== id);
+    HubUI.setPreferences({ recent: [id, ...recent].slice(0, 8) });
+  };
+  function capturePage() {
+    if (!activePage) return;
+    const { content, state } = activePage;
+    state.top = main.scrollTop;
+    state.left = main.scrollLeft;
+    const inner = content.querySelector(".gantt-scroll,.kanban-board,.project-grid-scroll,.month-scroll");
+    state.scroll = inner && [inner.scrollLeft, inner.scrollTop];
+    state.filters = content.snapshot?.() || {};
+    activePage = null;
+  }
   HubUI.visibleProjects = list => workshop
     ? list.filter(p => p.status && p.status !== "backlog")
     : list;
@@ -186,6 +228,9 @@
     openHub();
   }
   async function logout() {
+    activePage = null;
+    sessions.clear();
+    document.body.classList.remove("high-contrast");
     signedInUser = null;
     HubNotices.stop();
     dispose();
@@ -341,10 +386,11 @@
     }
   });
   function route() {
-    const view = location.hash.slice(1);
+    const view = location.hash.slice(1).split("/")[0];
     return Object.hasOwn(details, view) ? view : "home";
   }
   function dispose() {
+    document.querySelector(".ui-toast")?.remove();
     if (["projects", "calendar"].includes(currentHubView)) window.HubProjects?.destroy();
     if (currentHubView === "materials") window.HubMaterials?.destroy();
     if (currentHubView === "users") window.HubTeam?.destroy?.();
@@ -352,19 +398,37 @@
   }
   function openHub() {
     show("hub");
-    renderHubPage(route());
+    renderHubPage(route(), linkOptions());
+  }
+  function linkOptions() {
+    const id = location.hash.match(/^#projects\/([a-f0-9-]{36})$/i)?.[1];
+    return id ? { projectId: id } : {};
   }
   function navigate(view, options = {}) {
     if (!Object.hasOwn(details, view) || screens.hub.classList.contains("hidden")) return;
-    if (route() !== view)
+    if (!HubUI.allowClose(document.querySelector(".project-detail-dialog,.materials-modal,.project-modal"))) return;
+    if (location.hash !== "#" + view)
       history.pushState({}, "", location.pathname + location.search + "#" + view);
     renderHubPage(view, options);
   }
   window.addEventListener("popstate", () => {
-    if (!screens.hub.classList.contains("hidden")) renderHubPage(route());
+    if (screens.hub.classList.contains("hidden")) return;
+    if (!HubUI.allowClose(document.querySelector(".project-detail-dialog,.materials-modal,.project-modal"))) {
+      history.pushState({}, "", "#" + currentHubView);
+      return;
+    }
+    renderHubPage(route(), linkOptions());
+  });
+  window.addEventListener("beforeunload", e => {
+    if (!HubUI.dirty(document.querySelector(".project-detail-dialog,.materials-modal,.project-modal"))) return;
+    e.preventDefault();
+    e.returnValue = true;
   });
   HubUI.navigate = navigate;
   function renderHubPage(view, options = {}) {
+    capturePage();
+    const { pages, settings } = workspace();
+    document.body.classList.toggle("high-contrast", settings.contrast);
     if (workshop && view === "contacts") {
       view = "home";
       history.replaceState({}, "", "#home");
@@ -374,6 +438,28 @@
     const old = document.getElementById("hubPageContent");
     const content = old.cloneNode(false);
     old.replaceWith(content);
+    const sync = document.getElementById("workspaceSync");
+    sync.hidden = true;
+    const channels = new Map();
+    content.watchSync = key => status => {
+      if (!content.isConnected) return;
+      channels.set(key, status);
+      const ready = [...channels.values()].every(value => value === "SUBSCRIBED");
+      sync.hidden = false;
+      sync.classList.toggle("paused", !ready);
+      sync.textContent = ready ? "En tiempo real" : "Actualización en pausa · Recarga la página";
+    };
+    if (!pages.has(view) || options.reset || options.stage || options.filter) pages.set(view, {});
+    const state = pages.get(view);
+    activePage = { content, state };
+    options = { ...options, role: roleKey(), roleName: roleLabel(roleKey()), saved: state.filters || {} };
+    content.restorePosition = () => {
+      if (!content.isConnected) return;
+      main.scrollTop = state.top || 0;
+      main.scrollLeft = state.left || 0;
+      const inner = content.querySelector(".gantt-scroll,.kanban-board,.project-grid-scroll,.month-scroll");
+      if (inner && state.scroll) [inner.scrollLeft, inner.scrollTop] = state.scroll;
+    };
     currentHubView = view;
     main.scrollTop = 0;
     main.scrollLeft = 0;
@@ -403,10 +489,14 @@
       users: window.HubTeam,
       materials: window.HubMaterials,
     };
-    if (view === "config") return renderSettingsProfile();
+    if (view === "config") {
+      renderSettingsProfile();
+      content.restorePosition();
+      return;
+    }
     if (view === "projects" || view === "calendar")
       return window.HubProjects.render(view, content, window.recsaSupabase, options);
-    modules[view].render(content, window.recsaSupabase, options);
+    Promise.resolve(modules[view].render(content, window.recsaSupabase, options)).then(content.restorePosition);
   }
   let avatar = null, photoRequest = 0;
   function paintAvatar(node, photo) {
@@ -515,6 +605,11 @@
     profileCanEditCargo = false;
     const host = document.getElementById("hubPageContent");
     host.replaceChildren(document.getElementById("settingsTemplate").content.cloneNode(true));
+    for (const input of host.querySelectorAll("[data-display]")) {
+      const key = input.dataset.display;
+      input.checked = HubUI.preferences()[key];
+      input.onchange = () => HubUI.setPreferences({ [key]: input.checked });
+    }
     const profileForm = document.getElementById("profileForm"),
       passwordForm = document.getElementById("passwordForm");
     HubNotices.settings();

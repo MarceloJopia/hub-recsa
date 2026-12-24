@@ -16,6 +16,24 @@ vm.runInNewContext(read("ui.js"), {
   },
 });
 const ui = window.HubUI;
+
+test("Compras prioriza fabricación hasta que comienza instalación", () => {
+  const project = {
+    stage_timelines: {
+      in_progress: { start_date: "2026-01-02" },
+      installation_start: "2026-01-10",
+    },
+    delivery_date: "2026-01-15",
+  };
+  assert.equal(ui.purchasePriority(project).date, "2026-01-02");
+  assert.equal(ui.purchasePriority({ ...project, status: "done" }).date, "2026-01-10");
+});
+
+test("Compras deja al final los proyectos sin fecha", () => {
+  const missing = { priority: ui.purchasePriority({}) };
+  assert.equal(missing.priority.label, "Sin fecha");
+  assert.ok(ui.byPriority(missing, { priority: { date: "2027-01-01" } }) > 0);
+});
 test("PDF del Hub: un documento, contador propio por material y espesor", async () => {
   const headers = [], plans = [];
   const ctx = { fillRect(){}, drawImage(){}, fillText(text){ headers.push(text); } };

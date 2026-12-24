@@ -1,13 +1,13 @@
 (function () {
   "use strict";
-  function render(container, sb) {
+  function render(container, sb, { saved = {} } = {}) {
     var host = null,
       client = null,
       records = [],
       editingId = null,
       formOpen = false,
-      searchText = "",
-      filterRelationship = "all",
+      searchText = saved.searchText || "",
+      filterRelationship = saved.filterRelationship || "all",
       notice = "",
       noticeError = false;
     var relationships = {
@@ -50,6 +50,7 @@
       host.onsubmit = handleSubmit;
       host.onkeydown = function (e) {
         if (e.key === "Escape" && formOpen) {
+          if (!HubUI.allowClose(host.querySelector(".contacts-modal"))) return;
           formOpen = false;
           editingId = null;
           draw();
@@ -233,6 +234,8 @@
       }
     }
     function handleClick(e) {
+      if ((e.target.matches(".contacts-modal-backdrop") || e.target.closest('[data-action="cancel"]')) &&
+          !HubUI.allowClose(host.querySelector(".contacts-modal"))) return;
       if (e.target.classList && e.target.classList.contains("contacts-modal-backdrop")) {
         formOpen = false;
         editingId = null;
@@ -325,9 +328,10 @@
       }
     }
     host = container;
+    host.snapshot = () => ({ searchText, filterRelationship });
     client = sb;
     shell();
-    load();
+    return load();
   }
   window.HubContacts = { render: render };
 })();

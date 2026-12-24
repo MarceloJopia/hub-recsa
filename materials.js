@@ -119,6 +119,7 @@
     const nameEditor = createNameEditor();
     let request = 0,
       query = "",
+      order = "priority",
       filter = "pending";
 
     var host = null,
@@ -193,12 +194,14 @@
         '<section class="materials-page">' +
         '<div class="materials-toolbar"><div class="ui-filter">' +
         HubUI.search("filterMaterials", "Buscar proyecto o material") +
-        '<select aria-label="Estado de compra" id="materialState"><option value="all">Todos los estados</option><option value="pending">Por comprar</option><option value="listo">Listos</option></select></div><span class="materials-project-count" id="materialsProjectCount">Cargando…</span></div>' +
+        '<select aria-label="Estado de compra" id="materialState"><option value="all">Todos los estados</option><option value="pending">Por comprar</option><option value="listo">Listos</option></select>' +
+        '<select aria-label="Ordenar materiales" id="purchaseOrder"><option value="priority">Por urgencia</option><option value="name">Por nombre</option></select></div><span class="materials-project-count" id="materialsProjectCount">Cargando…</span></div>' +
         '<div class="materials-notice" id="materialsPageNotice" role="status" hidden></div>' +
         '<div class="materials-grid" id="materialsGrid"><div class="materials-loading">Cargando proyectos…</div></div>' +
         '<div class="materials-modal-host" id="materialsModalHost"></div>' +
         "</section>";
       host.querySelector("#materialState").value = filter;
+      host.querySelector("#purchaseOrder").value = order;
       host.oninput = (e) => {
         if (e.target.id === "filterMaterials") {
           query = e.target.value;
@@ -210,6 +213,7 @@
       host.onsubmit = handleSubmit;
       host.onkeydown = function (event) {
         if (event.key === "Escape" && activeProjectId) {
+          if (!HubUI.allowClose(host.querySelector("#materialsModalHost"))) return;
           activeProjectId = null;
           modalMessage = "";
           draw();
@@ -282,6 +286,8 @@
         "<h2>" +
         esc(project.name) +
         "</h2>" +
+        (order === "priority" && bought < list.length && project.priority.date
+          ? `<p class="purchase-priority ${project.priority.date < HubUI.localDate() ? "past" : ""}">${esc(project.priority.label)} · ${esc(HubUI.due(project.priority.date))}</p>` : "") +
         (project.description
           ? '<p class="materials-card-description">' + esc(project.description) + "</p>"
           : '<p class="materials-card-description muted">Sin descripción del proyecto.</p>') +
@@ -467,10 +473,8 @@
           '<div class="ui-failure"><button data-action="retry-materials">Reintentar</button></div>';
       } else {
         var ordered = visible.slice().sort(function (a, b) {
-          var order = { pendiente: 0, por_comprar: 1, listo: 2 };
-          var sa = order[projectCard(a.id).status] || 0,
-            sb = order[projectCard(b.id).status] || 0;
-          return sa - sb || String(a.name || "").localeCompare(String(b.name || ""), "es");
+          if (order === "name") return a.name.localeCompare(b.name, "es");
+          return Number(a.complete) - Number(b.complete) || HubUI.byPriority(a,b);
         });
         const markup =
           ordered.map(cardMarkup).join("") ||
@@ -542,7 +546,7 @@
           { event: "*", schema: "public", table: "hub_projects" },
           scheduleRealtimeReload,
         )
-        .subscribe();
+        .subscribe(host.watchSync?.("materials"));
     }
     function destroy() {
       if (reloadTimer) {
@@ -599,6 +603,10 @@
         projects = list;
         cardsByProject = cards;
         itemsByProject = items;
+        for (const p of projects) {
+          p.priority = HubUI.purchasePriority(p);
+          p.complete = projectItems(p.id).every(i => i.purchased);
+        }
         pageMessage = "";
         pageMessageIsError = false;
         if (activeProjectId && !projectById(activeProjectId)) {
@@ -671,6 +679,11 @@
 
     async function handleChange(event) {
       var target = event.target;
+      if (target.id === "purchaseOrder") {
+        order = target.value;
+        draw();
+        return;
+      }
       if (target.id === "materialState") {
         filter = target.value;
         draw();
@@ -678,18 +691,21 @@
       }
       if (window.HubAccessPreview?.readOnly()) return;
       if (target.matches('[data-action="toggle-item"]')) {
+        const value = target.checked;
         target.disabled = true;
         target.setAttribute("aria-busy", "true");
         try {
           var result = await client
             .from("hub_project_material_items")
-            .update({ purchased: target.checked })
-            .eq("id", target.dataset.id);
+            .update({ purchased: value })
+            .eq("id", target.dataset.id).select("id").single();
           if (result.error) throw result.error;
           modalMessage = "Lista actualizada.";
           modalMessageIsError = false;
           await refreshKeepingOpen();
+          if (host) HubUI.materialUndo(client, target.dataset.id, value, refreshKeepingOpen);
         } catch (error) {
+          target.checked = !value;
           console.error("No se pudo actualizar el artículo:", error);
           setMessage(error.message || "No se pudo guardar el check de compra.", true, true);
         } finally {
@@ -725,6 +741,8 @@
     }
 
     async function handleClick(event) {
+      if ((event.target.matches(".materials-modal-backdrop") || event.target.closest('[data-action="close-modal"]')) &&
+          !HubUI.allowClose(host.querySelector("#materialsModalHost"))) return;
       if (event.target.closest('[data-action="retry-materials"]'))
         return HubUI.busy(event.target, load);
       if (event.target.closest('[data-action="clear-materials"]')) {
@@ -884,11 +902,15 @@
       pageMessageIsError = false;
       modalMessage = "";
       modalMessageIsError = false;
-      filter = options.filter || "pending";
+      filter = options.filter || options.saved?.filter || "pending";
+      query = options.saved?.query || "";
+      order = options.saved?.order || "priority";
+      host.snapshot = () => ({ filter, query, order });
       activeProjectId = options.projectId || null;
       pageShell();
+      host.querySelector("#filterMaterials").value = query;
       subscribeRealtime();
-      load();
+      load().then(() => host?.restorePosition?.());
     }
 
     return { render, destroy };

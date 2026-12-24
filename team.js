@@ -41,7 +41,7 @@
     return result.data || {};
   }
 
-  async function render(host, client) {
+  async function render(host, client, { saved = {} } = {}) {
     host.innerHTML = [
       '<section class="team-page"><div class="team-layout">',
       '<div class="team-admin-stack">',
@@ -85,6 +85,7 @@
     const rolesNotice = host.querySelector("#teamRolesNotice");
     const roster = host.querySelector("#teamRoster");
     const input = host.querySelector("#teamSearch");
+    input.value = saved.query || "";
     function searchRoster() {
       const rows = [...roster.querySelectorAll("tbody tr")];
       let shown = 0;
@@ -104,7 +105,7 @@
     let canManageTeam = false,
       canInvite = false,
       canManageRoles = false,
-      showArchived = false;
+      showArchived = !!saved.showArchived;
 
     function renderCargoOptions() {
       const options =
@@ -254,7 +255,8 @@
       return '<span class="team-access-badge no-access" title="No se pudo consultar el estado de la invitación.">Sin verificar</span>';
     }
 
-    let sortBy = "cargo", direction = 1;
+    let sortBy = saved.sortBy || "cargo", direction = saved.direction || 1;
+    host.snapshot = () => ({ query: input.value, sortBy, direction, showArchived });
     const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
     function sortRoster() {
       const body = roster.querySelector("tbody");

@@ -70,15 +70,57 @@
     escape(placeholder) +
     '"></label>';
   let notice, timeout;
-  function notify(message, error = false) {
+  function notify(message, error = false, undo = null) {
     clearTimeout(timeout);
     notice?.remove();
     notice = document.createElement("div");
     notice.setAttribute("role", error ? "alert" : "status");
     notice.className = "ui-toast" + (error ? " error" : "");
     notice.textContent = message;
-    document.body.append(notice);
-    timeout = setTimeout(() => notice.remove(), error ? 6000 : 2700);
+    const toast = notice;
+    if (undo) {
+      const button = document.createElement("button");
+      button.textContent = "Deshacer";
+      button.type = "button";
+      button.onclick = async () => {
+        clearTimeout(timeout);
+        button.disabled = true;
+        try {
+          await undo();
+          notify("Cambio deshecho.");
+        } catch {
+          notify("No se pudo deshacer. Actualiza la vista para comprobar el estado.", true);
+        }
+      };
+      toast.append(button);
+    }
+    document.body.append(toast);
+    timeout = setTimeout(() => toast.remove(), undo ? 8500 : error ? 6000 : 2700);
+  }
+  function materialUndo(client, id, value, refresh) {
+    notify(value ? "Material marcado como comprado." : "Material marcado por comprar.", false, async () => {
+      if (window.HubAccessPreview.readOnly()) throw Error();
+      const result = await client.from("hub_project_material_items").update({ purchased: !value })
+        .eq("id", id).eq("purchased", value).select("id").single();
+      if (result.error) throw result.error;
+      await refresh();
+    });
+  }
+  function dirty(scope) {
+    if (!scope) return false;
+    return [...scope.querySelectorAll("form")].some(form => form.dataset.changed === "true" ||
+      [...form.elements].some(el => {
+        if (!el.name || el.disabled || el.type === "file") return false;
+        if (el.tagName === "SELECT") {
+          const index = [...el.options].findIndex(o => o.defaultSelected);
+          return el.selectedIndex !== Math.max(0, index);
+        }
+        if (el.type === "checkbox" || el.type === "radio") return el.checked !== el.defaultChecked;
+        return el.defaultValue !== undefined && el.value !== el.defaultValue;
+      }));
+  }
+  function allowClose(scope) {
+    return !dirty(scope) || confirm("Hay cambios sin guardar. ¿Quieres descartarlos y cerrar?");
   }
   async function busy(control, task) {
     if (!control) return task();
@@ -109,7 +151,7 @@
   const tabbable =
     'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]';
   const focusables = (dialog) =>
-    [...dialog.querySelectorAll(tabbable)].filter(
+    [...dialog.querySelectorAll(tabbable), ...document.querySelectorAll(".ui-toast button")].filter(
       (el) => el.getClientRects().length && el.tabIndex >= 0,
     );
   function syncModal() {
@@ -379,7 +421,26 @@
   function dateFromISO(value) {
     return value ? new Date(value + "T12:00:00") : null;
   }
+  function purchasePriority(p) {
+    const range = stageTimelineFor(p);
+    const fabrication = range.in_progress?.start_date || p.stage_timelines?.in_progress?.start_date;
+    const installation = range.done?.start_date || installationStart(p);
+    const choices = [
+      ...(p.status === "done" ? [] : [["Fabricación", fabrication, !p.stage_timelines?.in_progress?.start_date]]),
+      ["Instalación", installation, !installationStart(p)],
+      ["Entrega", p.delivery_date, false],
+    ].filter(([,date]) => date).sort((a,b) => a[1].localeCompare(b[1]));
+    const [label, date, estimated] = choices[0] || [];
+    return { date: date || "", label: date ? label + (estimated ? " estimada" : "") : "Sin fecha" };
+  }
+  function byPriority(a, b) {
+    return (a.priority.date || "9999").localeCompare(b.priority.date || "9999") ||
+      (a.delivery_date || "9999").localeCompare(b.delivery_date || "9999") ||
+      a.name.localeCompare(b.name, "es");
+  }
   window.HubUI = {
+    dirty, allowClose, materialUndo,
+    purchasePriority, byPriority,
     calendarWeek,
     installationStart,
     validMilestones,

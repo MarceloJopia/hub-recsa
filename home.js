@@ -47,11 +47,11 @@
   function row(p, materials) {
     const color = /^#[a-f0-9]{6}$/i.test(p.color) ? p.color : "#fa795d";
     const overdue = p.delivery_date && p.delivery_date < localDate();
-    const label = materials
+    const label = p.context || (materials
       ? p.total
-        ? "Por comprar"
+        ? p.priority.date ? p.priority.label + " · " + due(p.priority.date) : "Por comprar"
         : "Sin lista de compra"
-      : p.client_name || "Cliente por definir";
+      : p.client_name || "Cliente por definir");
     const value = materials
       ? '<span class="overview-ratio">' + p.bought + " / " + p.total + "</span>"
       : '<time class="' +
@@ -67,7 +67,7 @@
       (materials ? "materials" : "projects") +
       '" data-id="' +
       esc(p.id) +
-      '"><i style="background:' +
+      '" data-section="' + (p.section || "") + '"><i style="background:' +
       color +
       '"></i><span class="overview-copy"><strong>' +
       esc(p.name) +
@@ -97,8 +97,51 @@
       "</section>"
     );
   }
-  function overview(projects, materialsOK) {
-    const pending = projects.filter((p) => p.pending && p.total > p.bought);
+  function focusPanels(projects, pending, role, signalsOK, materialsOK) {
+    const today = localDate();
+    const workshop = window.HubAccessPreview.readOnly();
+    const execution = projects.filter(p => ["in_progress","done"].includes(p.status));
+    const issues = projects.flatMap(p => {
+      const notes = [];
+      const end = HubUI.stageTimelineFor(p)[p.status]?.end_date;
+      if (p.alert) notes.push("Alerta");
+      if (p.delivery_date < today && p.delivery_date) notes.push("Entrega vencida");
+      else if (end && end < today && !p.ready && !p.ready_for_next_stage && signalsOK)
+        notes.push("Etapa atrasada");
+      if (p.waiting) notes.push("Pendiente");
+      return notes.length ? [{ ...p, context: notes.join(" · "), section: p.alert || p.waiting ? "signals" : "" }] : [];
+    });
+    const list = (title, rows, empty) => panel(title, "projects", "Proyectos", rows, empty);
+    issues.sort((a,b) => Number(!!b.alert) - Number(!!a.alert));
+    const attention = list("Requieren atención", issues, signalsOK ? "Sin atrasos ni alertas activas." : "Señales no disponibles.");
+    const purchases = materialsOK ? panel("Compras prioritarias", "materials", "Ver listas", pending,
+      "No hay compras pendientes.") : '<div class="ui-failure">Compras no disponibles.</div>';
+    const deliveries = panel("Próximas entregas", "calendar", "Calendario",
+      projects.filter(p => p.delivery_date && p.delivery_date >= today), "Sin entregas próximas.");
+    const production = list("Fabricación e instalación", execution.map(p => ({ ...p,
+      context: stages.find(s => s.id === p.status).label + (p.ready ? " · Listo para avanzar" : "") })),
+      "No hay proyectos en ejecución.");
+    if (workshop) return production + list("Archivos finales",
+      projects.filter(p => p.files).map(p => ({ ...p, section:"files", context:p.files === 1 ? "1 archivo final" : p.files + " archivos finales" })),
+      "No hay documentos finales disponibles.") + attention + deliveries;
+    if (/compra|abastec|adquisici/.test(role)) return purchases + attention + deliveries;
+    if (/jefe|jefatura|supervisor/.test(role)) return production + deliveries + attention + purchases;
+    if (/disen|design/.test(role)) return list("Diseño y desarrollo",
+      projects.filter(p => ["backlog","planned"].includes(p.status)).map(p => ({ ...p,
+        context: stages.find(s => s.id === p.status).label })), "Sin proyectos en estas etapas.") +
+      attention + deliveries + purchases;
+    return attention + deliveries + purchases + production;
+  }
+  function overview(projects, materialsOK, options, signalsOK, filesOK) {
+    const pending = projects.filter(p => p.total > p.bought).sort(HubUI.byPriority);
+    const role = HubUI.normalize(options.role + " " + options.roleName);
+    const prefs = HubUI.preferences();
+    const byId = new Map(projects.map(p => [p.id, p]));
+    const shortcuts = (title, ids, symbol) => {
+      const rows = ids.map(id => byId.get(id)).filter(Boolean);
+      return rows.length ? `<section class="quick-projects"><h2>${icon(symbol)}${title}</h2><div>${rows.map(p =>
+        `<button type="button" data-go="projects" data-id="${esc(p.id)}" title="${esc(p.name)}">${esc(p.name)}</button>`).join("")}</div></section>` : "";
+    };
     const total = projects.reduce((n, p) => n + p.total, 0);
     const bought = projects.reduce((n, p) => n + p.bought, 0);
     const percent = total ? Math.round((100 * bought) / total) : 0;
@@ -139,29 +182,18 @@
         "%</b></span></button>"
       : '<div class="ui-failure">No se pudieron cargar las compras.<button data-refresh>Reintentar</button></div>';
     return (
-      '<section class="overview"><div class="overview-summary">' +
+      '<section class="overview">' +
+      shortcuts("Fijados", prefs.pinned,"pin-angle") + shortcuts("Recientes", prefs.recent,"clock-history") +
+      '<div class="overview-summary">' +
       primary +
       purchase +
       '</div><div class="overview-stages">' +
       stats.join("") +
       '</div><div class="overview-panels">' +
-      panel(
-        "Próximas entregas",
-        "calendar",
-        "Calendario",
-        projects,
-        "Aún no hay proyectos activos.",
-      ) +
-      (materialsOK
-        ? panel(
-            "Materiales por resolver",
-            "materials",
-            "Ver listas",
-            pending,
-            "No hay compras pendientes.",
-          )
-        : "") +
+      focusPanels(projects, pending, role, signalsOK, materialsOK) +
       "</div>" +
+      (!signalsOK || !filesOK ? '<p role="status">No se pudieron consultar ' +
+        [!signalsOK && "las señales", !filesOK && "los archivos"].filter(Boolean).join(" ni ") + '.</p>' : "") +
       '<footer class="overview-storage">' +
       icon("hdd-stack") +
       '<div><strong>Archivos del Hub</strong><small>Estimación de adjuntos del taller sobre 1 GB de referencia.</small></div><div id="storage">Calculando…</div><button data-refresh class="secondary" title="Actualizar resumen">' +
@@ -169,7 +201,7 @@
       " Actualizar</button></footer></section>"
     );
   }
-  function render(host, client) {
+  function render(host, client, options = {}) {
     host.innerHTML = loading("Cargando el resumen del taller…");
     async function load() {
       try {
@@ -177,30 +209,25 @@
           () =>
             client
               .from("hub_projects")
-              .select("id,name,client_name,status,delivery_date,color")
+              .select("id,name,client_name,status,start_date,sale_date,stage_timelines,ready_for_next_stage,delivery_date,color")
               .is("archived_at", null)
               .order("delivery_date", { ascending: true, nullsFirst: false })
               .order("id"),
           host,
         ));
-        const byId = new Map(
-          projects.map((p) => [p.id, Object.assign(p, { bought: 0, total: 0, pending: true })]),
-        );
+        const byId = new Map(projects.map(p => [p.id, Object.assign(p, { bought: 0, total: 0 })]));
+        for (const p of projects) p.priority = HubUI.purchasePriority(p);
+        const ids = [...byId.keys()];
+        const signals = HubUI.fetchRows(batch => client.from("hub_project_signals")
+          .select("project_id,signal_type").in("project_id",batch).is("resolved_at",null).order("id"), ids);
+        const files = window.HubAccessPreview.readOnly() ? HubUI.fetchRows(batch => client.from("hub_project_files")
+          .select("project_id,category,category_label,original_name,storage_path").in("project_id",batch)
+          .in("category",["plano","otro"]).order("id"),ids) : null;
         let materialsOK = true;
         try {
           for (let i = 0; i < projects.length; i += 100) {
             const ids = projects.slice(i, i + 100).map((p) => p.id);
-            const [cards, items] = await Promise.all([
-              pages(
-                () =>
-                  client
-                    .from("hub_project_materials")
-                    .select("project_id,status")
-                    .in("project_id", ids)
-                    .order("project_id"),
-                host,
-              ),
-              pages(
+            const items = await pages(
                 () =>
                   client
                     .from("hub_project_material_items")
@@ -208,9 +235,7 @@
                     .in("project_id", ids)
                     .order("id"),
                 host,
-              ),
-            ]);
-            for (const c of cards) byId.get(c.project_id).pending = c.status !== "listo";
+              );
             for (const item of items) {
               const p = byId.get(item.project_id);
               p.total++;
@@ -220,8 +245,20 @@
         } catch {
           materialsOK = false;
         }
+        const [alerts, docs] = await Promise.all([signals,files]);
         if (!host.isConnected) return;
-        host.innerHTML = overview(projects, materialsOK);
+        for (const s of alerts.data || []) {
+          const p = byId.get(s.project_id);
+          if (!p) continue;
+          if (s.signal_type === "ready") p.ready = true;
+          if (s.signal_type === "alert") p.alert = true;
+          if (s.signal_type === "pending") p.waiting = true;
+        }
+        for (const f of docs?.data || []) {
+          const p = byId.get(f.project_id);
+          if (p && !/cotiz/i.test([f.original_name,f.category_label,f.storage_path].join(" "))) p.files = (p.files || 0) + 1;
+        }
+        host.innerHTML = overview(projects, materialsOK, options, !alerts.error, !docs?.error);
         if (!window.HubAccessPreview.readOnly()) storage(host, client);
       } catch (error) {
         host.innerHTML =
@@ -232,10 +269,10 @@
       const button = e.target.closest("button");
       if (!button) return;
       if (button.hasAttribute("data-refresh")) return HubUI.busy(button, load);
-      const { go, stage, id, filter } = button.dataset;
-      if (go) HubUI.navigate(go, { stage, projectId: id, filter });
+      const { go, stage, id, filter, section } = button.dataset;
+      if (go) HubUI.navigate(go, { stage, projectId: id, filter, section, reset: !id });
     };
-    load();
+    return load();
   }
   window.HubHome = { render };
 })();
