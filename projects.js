@@ -40,6 +40,7 @@
       fileUploadMessageError = false,
       fileUploadBusy = false,
       descriptionEditing = false,
+      descriptionCollapsed = false,
       materialDefinitionsEditing = false,
       materialDefinitionDraft = [],
       materialDefinitionSchemaReady = false,
@@ -1376,6 +1377,7 @@
       detailProjectId = String(id);
       inlineProjectEditing = !!edit;
       descriptionEditing = false;
+      descriptionCollapsed = false;
       materialDefinitionsEditing = false;
       materialDefinitionDraft = [];
       detailFiles = [];
@@ -1729,6 +1731,24 @@
         "</ol>"
       );
     }
+    function descriptionSection(p) {
+      const text = p.description || "";
+      const editing = descriptionEditing && !readOnly;
+      const collapsed = !editing && descriptionCollapsed && !!text;
+      const edit = readOnly || editing ? "" :
+        `<button type="button" data-action="edit-description" aria-label="Editar descripción">${HubUI.icon("pencil")} ${text ? "Editar" : "Agregar"}</button>`;
+      const toggle = !text || editing ? "" :
+        `<button type="button" data-action="toggle-description" aria-expanded="${!collapsed}" aria-controls="projectDescriptionText" aria-label="${collapsed ? "Mostrar descripción" : "Contraer descripción"}" title="${collapsed ? "Mostrar descripción" : "Contraer descripción"}">${HubUI.icon("chevron-down")}</button>`;
+      return `<section class="project-detail-section project-detail-description-card" aria-labelledby="projectDescriptionTitle">
+        <div class="project-detail-description-head">
+          <h3 id="projectDescriptionTitle">Descripción del proyecto</h3>${edit}${toggle}
+        </div>
+        ${editing ? `<form class="project-description-form" id="projectDescriptionForm">
+          <textarea name="description" rows="6" aria-labelledby="projectDescriptionTitle" placeholder="Agrega detalles, acuerdos o indicaciones para el equipo.">${esc(text)}</textarea>
+          <div class="project-description-actions"><button class="project-detail-cancel" type="button" data-action="cancel-description">Cancelar</button><button class="project-detail-primary" type="submit">Guardar</button></div>
+        </form>` : `<p id="projectDescriptionText" ${collapsed ? "hidden" : ""}>${text ? esc(text) : '<span class="project-detail-muted">Sin descripción.</span>'}</p>`}
+      </section>`;
+    }
     function detailMarkup(p) {
       var id = String(p.id),
         items = projectItemsFor(id),
@@ -1825,15 +1845,6 @@
           "</strong></span><span>Entrega: <strong>" +
           esc(p.delivery_date ? labelDate(p.delivery_date) : "Por definir") +
           "</strong></span></div>";
-      var desc = descriptionEditing
-        ? '<form class="project-header-description-form" id="projectDescriptionForm"><textarea name="description" maxlength="1000" aria-label="Descripción del proyecto" placeholder="escribir detalles del proyecto">' +
-          esc(p.description || "") +
-          '</textarea><div class="project-description-actions"><button class="project-detail-primary" type="submit">Guardar</button><button class="project-detail-cancel" type="button" data-action="cancel-description">Cancelar</button></div></form>'
-        : (readOnly ? '<p class="project-header-description">' : '<p class="project-header-description" data-action="edit-description" title="Editar descripción">') +
-          (p.description
-            ? esc(p.description)
-            : readOnly ? "Sin descripción" : '<span class="project-detail-muted">escribir detalles del proyecto</span>') +
-          "</p>";
       return (
         '<div class="project-detail-backdrop"><section class="project-detail-dialog" role="dialog" aria-modal="true" aria-label="Detalle: ' +
         esc(p.name) +
@@ -1844,13 +1855,8 @@
         signalMarkers(p) +
         "</div>" +
         meta +
-        '</div><section class="project-detail-description-card"><div class="project-detail-description-head"><strong>Descripción del proyecto</strong>' +
-        (descriptionEditing
-          ? ""
-          : '<button class="project-inline-pencil" type="button" data-action="edit-description" aria-label="Editar descripción" title="Editar descripción"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.4-.9L19 8.5a2.8 2.8 0 0 0-4-4L4.4 15.1 4 20Z"/></svg></button>') +
-        "</div>" +
-        desc +
-        '</section><button class="project-detail-close" type="button" data-action="close-detail" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="project-detail-layout"><main class="project-detail-main">' +
+        '</div><button class="project-detail-close" type="button" data-action="close-detail" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="project-detail-layout"><main class="project-detail-main">' +
+        descriptionSection(p) +
         materialDefinitionsSection(p) +
         (detailLoading ? HubUI.loading("Cargando archivos…") : projectFilesMarkup()) +
         '<section class="project-detail-section"><div class="project-detail-section-head"><h3>Materiales</h3><div class="project-material-state">' +
@@ -3087,7 +3093,7 @@
             esc(p && p.delivery_date) +
             '"></label>' +
             projectColorPickerMarkup(p && p.color) +
-            '<label class="project-description-field">Detalles del proyecto<textarea rows="2" name="description" maxlength="1000" placeholder="escribir detalles del proyecto">' +
+            '<label class="project-description-field">Descripción del proyecto<textarea rows="5" name="description" placeholder="Agrega detalles, acuerdos o indicaciones para el equipo.">' +
             esc(p && p.description) +
             '</textarea></label></div><div class="project-form-actions"><button type="button" class="project-cancel" data-action="cancel">Cancelar</button><button type="submit" class="project-save">' +
             (p ? "Guardar cambios" : "Crear proyecto") +
@@ -3502,6 +3508,11 @@
     }
     function click(e) {
       const actionNode = e.target.closest("[data-action],[data-part]");
+      if (actionNode?.dataset.action === "toggle-description") {
+        descriptionCollapsed = !descriptionCollapsed;
+        draw();
+        return;
+      }
       if (actionNode?.dataset.action === "print-materials") {
         const project = projects.find(p => String(p.id) === String(detailProjectId));
         return MaterialPrint.download(actionNode, project, projectItemsFor(detailProjectId));
@@ -3698,6 +3709,7 @@
         inlineProjectEditing = false;
         draw();
       } else if (b.dataset.action === "edit-description") {
+        descriptionCollapsed = false;
         descriptionEditing = true;
         draw();
         var descriptionField = detailPortal.querySelector(
