@@ -438,7 +438,10 @@
       (a.delivery_date || "9999").localeCompare(b.delivery_date || "9999") ||
       a.name.localeCompare(b.name, "es");
   }
+  const baseFile = f => ["rectificacion","foto_video"].includes(f.category) ||
+    /cotiz/i.test([f.original_name, f.category_label, f.storage_path].join(" "));
   window.HubUI = {
+    baseFile,
     dirty, allowClose, materialUndo,
     purchasePriority, byPriority,
     calendarWeek,

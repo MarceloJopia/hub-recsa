@@ -78,7 +78,7 @@ html :is(input, select, textarea):focus-visible {
   outline-offset: 1px;
 }
 html body :is(input, textarea)::placeholder {
-  color: #718195;
+  color: var(--secondary-text, #718195);
   font-weight: 400;
   font-style: italic;
   opacity: 1;
@@ -161,22 +161,22 @@ button[aria-busy="true"]:after,
   text-align: center;
   color: var(--muted);
   padding: 32px 16px;
-  background: #fff;
+  background: var(--surface, #fff);
   border: 1px solid var(--border);
   border-radius: 14px;
   grid-column: 1/-1;
   font-size: 14px;
 }
 .ui-failure {
-  color: #a03422;
-  background: #fff6f2;
-  border-color: #f3d8ca;
+  color: var(--warm-text, #a03422);
+  background: var(--raised, #fff6f2);
+  border-color: var(--tint-border, #f3d8ca);
 }
 .ui-failure button,
 .ui-empty button {
   border: 1px solid var(--border-strong);
   color: var(--navy);
-  background: #fff;
+  background: var(--surface, #fff);
   padding: 8px 12px;
   border-radius: 8px;
   font-weight: 650;
@@ -190,7 +190,7 @@ button[aria-busy="true"]:after,
   min-width: 0;
 }
 .ui-search {
-  background: white;
+  background: var(--surface, white);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   padding: 0 12px;
@@ -222,7 +222,7 @@ button[aria-busy="true"]:after,
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   padding: 8px 12px;
-  background: white;
+  background: var(--surface, white);
   font-weight: 550;
 }
 :where(.ui-filter) button {

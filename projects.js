@@ -2,8 +2,7 @@
   "use strict";
   function createController() {
     const readOnly = window.HubAccessPreview?.readOnly() === true;
-    const isBase = f => ["rectificacion","foto_video"].includes(f.category) ||
-      /cotiz/i.test([f.original_name, f.category_label, f.storage_path].join(" "));
+    const isBase = HubUI.baseFile;
 
     let boardQuery = "",
       boardStage = "all",
@@ -110,9 +109,8 @@
       return "Alerta";
     }
     function signalIcon(s) {
-      if (s.signal_type === "ready") return "⏳";
-      if (s.signal_type === "pending") return "📌";
-      return "🚨";
+      return HubUI.icon(s.signal_type === "ready" ? "check2-circle" :
+        s.signal_type === "pending" ? "clock-history" : "exclamation-triangle");
     }
     function signalClass(s) {
       return s.signal_type === "ready"
@@ -1066,7 +1064,9 @@
           : "") +
         '"><small>Entrega</small><b>' +
         esc(p.delivery_date ? labelDate(p.delivery_date) : "Por definir") +
-        '</b></div></div><div class="project-card-summary"><span class="project-card-files" title="Archivos adjuntos">' +
+        '</b></div></div>' +
+        (readOnly || showArchived ? "" : '<button class="quick-dates" type="button" data-action="edit-table-date" data-field="delivery_date">' + HubUI.icon("calendar-event") + ' Editar fechas</button>') +
+        '<div class="project-card-summary"><span class="project-card-files" title="Archivos adjuntos">' +
         HubUI.icon("paperclip") +
         " <span>Archivos</span><b>" +
         Number(projectFilesCount[id] || 0) +
@@ -1149,7 +1149,7 @@
     }
 
     function editTableDate(button) {
-      const id = button.closest("tr").dataset.projectId;
+      const id = button.closest("[data-project-id]").dataset.projectId;
       const p = projects.find(row => String(row.id) === id);
       if (readOnly || showArchived || !p || p.archived_at) return;
       const dialog = document.createElement("dialog");
@@ -1163,6 +1163,7 @@
         <button type="submit" class="project-add-button">Guardar</button></footer></form>`;
       const form = dialog.querySelector("form");
       dialog.onkeydown = e => e.stopPropagation();
+      dialog.oncancel = event => { if (!HubUI.allowClose(dialog)) event.preventDefault(); };
       dialog.onclose = () => dialog.remove();
       form.querySelector("button").onclick = () => dialog.close();
       form.onsubmit = async e => {
@@ -1184,7 +1185,6 @@
         try {
           if (await saveProject({ id: p.id, ...data }, false)) {
             dialog.close();
-            HubUI.notify("Fechas actualizadas.");
             return;
           }
         } catch (error) {
@@ -1390,7 +1390,7 @@
         return false;
       }
     }
-    async function openProjectDetail(id, edit, section) {
+    async function openProjectDetail(id, edit, section, target) {
       if (!projects.some((p) => String(p.id) === String(id))) {
         HubUI.notify("El proyecto ya no está disponible.", true);
         return;
@@ -1419,7 +1419,12 @@
         if (nameField) nameField.focus();
       }
       await loadProjectDetail();
-      if (section && detailProjectId === String(id)) jumpToSection(section);
+      if (section && detailProjectId === String(id)) {
+        const attr = section === "files" ? "data-preview-id" : "data-item-id";
+        const item = target && detailPortal.querySelector("[" + attr + '="' + CSS.escape(target) + '"]');
+        if (item) highlight(item.closest("li,article") || item);
+        else jumpToSection(section);
+      }
     }
 
     async function loadProjectDetail() {
@@ -1771,10 +1776,18 @@
       const links = Object.entries(sections).map(([key,[,label]]) =>
         `<button type="button" data-jump="${key}" ${key === "files" && detailLoading ? "disabled" : ""}>${label}${counts[key] != null ? " (" + counts[key] + ")" : ""}</button>`).join("");
       return `<nav class="project-jumps" aria-label="Secciones del proyecto">
-        <div>${links}</div>
+        <div>${links}${p.archived_at ? "" : `<button type="button" data-route="calendar">${HubUI.icon("calendar3")} Ver Gantt</button>
+          <button type="button" data-route="materials">${HubUI.icon("cart3")} Lista de compra</button>`}</div>
         <button type="button" data-pin aria-pressed="${pinned}" title="${pinned ? "Desfijar de Inicio" : "Fijar en Inicio"}" aria-label="${pinned ? "Desfijar de Inicio" : "Fijar en Inicio"}">${HubUI.icon("pin-angle")}</button>
         <button type="button" data-copy-link aria-label="Copiar enlace del proyecto" title="Copiar enlace del proyecto">${HubUI.icon("link-45deg")}</button>
       </nav>`;
+    }
+    function highlight(el) {
+      el.tabIndex = -1;
+      el.focus({preventScroll:true});
+      el.scrollIntoView({block:"center",inline:"nearest"});
+      el.classList.add("hub-target");
+      setTimeout(() => el.classList.remove("hub-target"),4000);
     }
     function jumpToSection(key) {
       if (!Object.hasOwn(sections,key)) return;
@@ -1905,7 +1918,7 @@
           esc(p.delivery_date ? labelDate(p.delivery_date) : "Por definir") +
           "</strong></span></div>";
       return (
-        '<div class="project-detail-backdrop"><section class="project-detail-dialog" role="dialog" aria-modal="true" aria-label="Detalle: ' +
+        '<div class="project-detail-backdrop"><section class="project-detail-dialog" data-active-project="' + esc(p.id) + '" role="dialog" aria-modal="true" aria-label="Detalle: ' +
         esc(p.name) +
         '"><header class="project-detail-top"><div class="project-detail-top-copy"><span class="project-detail-eyebrow">Detalle del proyecto</span><div class="project-detail-titleline"><span class="project-color-dot" style="background-color:' +
         safeColor(p.color) +
@@ -2197,7 +2210,9 @@
           );
         }).join("") +
         '<span class="gantt-legend-stage"><span class="gantt-stage-number is-late" aria-hidden="true">!</span>Etapa atrasada</span>' +
-        '<span class="gantt-legend-signal">⏳ Listo para avanzar</span><span class="gantt-legend-signal">🚨 Alerta</span><span class="gantt-legend-signal">📌 Pendiente</span></div>'
+        `<span class="gantt-legend-signal signal-ready">${signalIcon({signal_type:"ready"})} Listo para avanzar</span>
+         <span class="gantt-legend-signal signal-alert-alert">${signalIcon({signal_type:"alert"})} Alerta</span>
+         <span class="gantt-legend-signal signal-pending">${signalIcon({signal_type:"pending"})} Pendiente</span></div>`
       );
     }
     const stageTimelineFor = HubUI.stageTimelineFor;
@@ -2581,6 +2596,7 @@
       <footer>${!adding && parts.length > 1 ? '<button type="button" class="remove-part">Eliminar tanda</button>' : ""}
       <button type="button" class="cancel-part">Cancelar</button><button type="submit" class="project-add-button">${adding ? "Agregar tanda" : "Guardar"}</button></footer></form>`;
       host.append(dialog);
+      dialog.oncancel = event => { if (!HubUI.allowClose(dialog)) event.preventDefault(); };
       dialog.onclose = () => dialog.remove();
       dialog.querySelector(".cancel-part").onclick = () => dialog.close();
       const form = dialog.querySelector("form"),
@@ -2858,6 +2874,7 @@
             '">' +
             esc(x.p.name) +
             "</button>" +
+            (readOnly ? "" : `<button class="gantt-quick-date" type="button" data-action="edit-table-date" data-project-id="${esc(id)}" data-field="start_date" aria-label="Editar fechas de ${esc(x.p.name)}">${HubUI.icon("pencil")}</button>`) +
             ganttStageNumberBadge(x.p, todayISO) +
             ganttSignalMarkup(x.p) +
             '</div><div class="gantt-chart" data-today="' +
@@ -2995,7 +3012,7 @@
           ? '<div class="gantt-unscheduled"><h3>Fechas de inicio o entrega por definir</h3>' +
             unscheduled
               .map(function (p) {
-                return '<div class="gantt-unscheduled-item">' + esc(p.name) + "</div>";
+                return `<button class="gantt-unscheduled-item" data-action="open-project" data-project-id="${esc(p.id)}">${esc(p.name)}</button>`;
               })
               .join("") +
             "</div>"
@@ -3006,6 +3023,7 @@
 
     function renderDetailHost(wrap, active) {
       if (!active) {
+        if (history.state?.projectId) history.replaceState({}, "", location.href);
         if (wrap.firstElementChild && location.hash.startsWith("#projects/"))
           history.replaceState({}, "", "#projects");
         viewer?.close();
@@ -3483,9 +3501,10 @@
     async function saveProject(data, remove, afterSave) {
       if (readOnly) return false;
       const previous = projects.find(p => p.id === data.id);
-      const reversible = previous && !remove && !afterSave &&
-        ("archived_at" in data || "status" in data) &&
-        Object.keys(data).every(k => ["id","status","archived_at","ready_for_next_stage"].includes(k));
+      const dates = ["start_date","sale_date","delivery_date","stage_timelines"];
+      const reversible = previous && !remove &&
+        Object.keys(data).some(k => k !== "id") &&
+        Object.keys(data).every(k => ["id","status","archived_at","ready_for_next_stage","name","client_name","address","color","description","material_definitions",...dates].includes(k));
       const statusNode = document.createElement("span");
       statusNode.className = "saving-status";
       statusNode.setAttribute("role","status");
@@ -3544,7 +3563,10 @@
         if (reversible && host) {
           const undo = {};
           for (const key of Object.keys(data)) if (key !== "id") undo[key] = previous[key];
-          const label = "status" in data ? "Etapa actualizada." : data.archived_at ? "Proyecto completado." : "Proyecto reabierto.";
+          const label = "name" in data ? "Proyecto actualizado." : dates.some(k => k in data) ? "Fechas actualizadas." :
+            "description" in data ? "Descripción actualizada." :
+            "material_definitions" in data ? "Definición de materiales actualizada." :
+            "status" in data ? "Etapa actualizada." : data.archived_at ? "Proyecto completado." : "Proyecto reabierto.";
           HubUI.notify(label, false, async () => {
             if (!host || window.HubAccessPreview.readOnly()) throw Error();
             const result = await client.from("hub_projects").update(undo)
@@ -3616,6 +3638,10 @@
         draw();
         return;
       }
+      if (["cancel-inline-edit","cancel-description","cancel-material-definitions","cancel-project-material","cancel-project-signal"].includes(actionNode?.dataset.action) &&
+          !HubUI.allowClose(actionNode.closest("form")?.parentElement)) return;
+      const route = e.target.closest("[data-route]");
+      if (route && detailProjectId) return HubUI.navigate(route.dataset.route, {projectId:detailProjectId, locate:true});
       const jump = e.target.closest("[data-jump]");
       if (jump) return jumpToSection(jump.dataset.jump);
       if (e.target.closest("[data-pin]")) {
@@ -3965,7 +3991,8 @@
         const note = dialog.querySelector("p");
         note.textContent = ext ? "Se conserva la extensión " + ext : "";
         dialog.onkeydown = e => e.stopPropagation();
-        dialog.onclose = () => dialog.remove();
+        dialog.oncancel = event => { if (!HubUI.allowClose(dialog)) event.preventDefault(); };
+      dialog.onclose = () => dialog.remove();
         dialog.querySelector("button").onclick = () => dialog.close();
         dialog.querySelector("form").onsubmit = async e => {
           e.preventDefault();
@@ -4108,7 +4135,17 @@
       load().then(() => {
         if (!host) return;
         host.restorePosition?.();
-        if (options.projectId) openProjectDetail(options.projectId, false, options.section);
+        if (options.locate && mode === "gantt") {
+          const p = projects.find(p => p.id === options.projectId && !p.archived_at);
+          if (!p) return HubUI.notify("Proyecto no disponible.",true);
+          prefs.gantt = "gantt";
+          ganttStageFilter = "all";
+          shiftPeriods = periodsTo(parseDate(p.start_date) || parseDate(p.delivery_date) || new Date(), ganttScale);
+          expandedGanttProjects[p.id] = true;
+          draw();
+          const name = host.querySelector('[data-action="open-project"][data-project-id="' + CSS.escape(p.id) + '"]');
+          if (name) highlight(name.closest(".gantt-row") || name);
+        } else if (options.projectId) openProjectDetail(options.projectId, false, options.section, options.target);
       });
       if (client && client.channel) {
         realtimeChannel = client

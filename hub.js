@@ -36,6 +36,18 @@
   const viewToggle = document.getElementById("hubViewToggle");
   let workshop = false;
   let signedInUser;
+  const dock = document.createElement("nav");
+  dock.className = "mobile-dock";
+  dock.setAttribute("aria-label","Accesos rápidos");
+  for (const [key,name,icon] of [["home","Inicio","house-door"],["projects","Proyectos","columns-gap"],
+    ["calendar","Fechas","calendar3"],["materials","Compras","cart3"]]) {
+    dock.insertAdjacentHTML("beforeend",`<button type="button" data-shortcut="${key}">${HubUI.icon(icon)}${name}</button>`);
+  }
+  dock.onclick = e => {
+    const key = e.target.closest("[data-shortcut]")?.dataset.shortcut;
+    if (key) navigate(key);
+  };
+  screens.hub.querySelector(".hub-shell").append(dock);
   const sessions = new Map();
   let activePage = null;
   function roleKey() {
@@ -44,31 +56,68 @@
   function workspace() {
     const key = signedInUser?.id + "." + roleKey();
     if (!sessions.has(key)) {
-      const settings = { pinned: [], recent: [], compact: false, contrast: false };
+      const settings = { pinned: [], recent: [], compact: false, contrast: false, dark:false, large:false, dense:false, changed:0 };
+      let pages = new Map();
       try {
-        const saved = JSON.parse(localStorage.getItem("recsa.workspace." + key) || "{}");
+        const local = JSON.parse(localStorage.getItem("recsa.workspace." + key) || "{}");
+        const cloud = signedInUser?.user_metadata?.["recsa_view_" + roleKey()];
+        const saved = cloud?.changed > (local.changed || 0) ? cloud : local;
+        settings.changed = Number(saved.changed) || 0;
+        for (const field of ["dark","large","dense"]) settings[field] = saved[field] === true;
+        pages = new Map(JSON.parse(localStorage.getItem("recsa.pages." + key) || "[]"));
         for (const list of ["pinned","recent"])
           if (Array.isArray(saved[list])) settings[list] = saved[list].filter(id => typeof id === "string");
         settings.compact = saved.compact === true;
         settings.contrast = saved.contrast === true;
       } catch {}
-      sessions.set(key, { pages: new Map(), settings });
+      sessions.set(key, { key, pages, settings, role: roleKey() });
     }
     return sessions.get(key);
   }
   HubUI.preferences = () => workspace().settings;
+  function paintSettings(settings) {
+    for (const [key,css] of Object.entries({contrast:"high-contrast",dark:"night",large:"large-type",dense:"dense"}))
+      document.body.classList.toggle(css, !!settings[key]);
+  }
+  function syncPreferences(space) {
+    const user = signedInUser;
+    const auth = window.recsaSupabase.auth;
+    if (!auth.updateUser || !user) return;
+    clearTimeout(space.timer);
+    space.timer = setTimeout(async () => {
+      if (signedInUser !== user) return;
+      if (space.saving) return;
+      space.saving = true;
+      const snapshot = {...space.settings};
+      const field = "recsa_view_" + space.role;
+      try {
+        const {error} = await auth.updateUser({data:{[field]:snapshot}});
+        if (error) throw error;
+        if (signedInUser === user && user.user_metadata) user.user_metadata[field] = snapshot;
+      } catch {
+        if (signedInUser === user) HubUI.notify("Preferencias guardadas solo en este equipo. Revisa la conexión.",true);
+      } finally {
+        space.saving = false;
+        if (signedInUser === user && snapshot.changed !== space.settings.changed) syncPreferences(space);
+      }
+    },600);
+  }
   HubUI.setPreferences = changes => {
-    const settings = Object.assign(workspace().settings, changes);
-    document.body.classList.toggle("high-contrast", settings.contrast);
+    const space = workspace();
+    if (Object.keys(changes).every(k => JSON.stringify(space.settings[k]) === JSON.stringify(changes[k]))) return;
+    const settings = Object.assign(space.settings, changes, {changed:Date.now()});
+    paintSettings(settings);
+    syncPreferences(space);
     try {
-      localStorage.setItem("recsa.workspace." + signedInUser.id + "." + roleKey(), JSON.stringify(settings));
-    } catch { HubUI.notify("La preferencia durará solo esta sesión.", true); }
+      localStorage.setItem("recsa.workspace." + space.key, JSON.stringify(settings));
+    } catch { HubUI.notify("No se pudieron guardar las preferencias en este navegador.", true); }
   };
   HubUI.trackProject = id => {
     const recent = HubUI.preferences().recent.filter(item => item !== id);
     HubUI.setPreferences({ recent: [id, ...recent].slice(0, 8) });
   };
-  function capturePage() {
+  window.addEventListener("pagehide", () => capturePage(false));
+  function capturePage(leaving = true) {
     if (!activePage) return;
     const { content, state } = activePage;
     state.top = main.scrollTop;
@@ -76,7 +125,9 @@
     const inner = content.querySelector(".gantt-scroll,.kanban-board,.project-grid-scroll,.month-scroll");
     state.scroll = inner && [inner.scrollLeft, inner.scrollTop];
     state.filters = content.snapshot?.() || {};
-    activePage = null;
+    const { space } = activePage;
+    try { localStorage.setItem("recsa.pages." + space.key, JSON.stringify([...space.pages])); } catch {}
+    if (leaving) activePage = null;
   }
   HubUI.visibleProjects = list => workshop
     ? list.filter(p => p.status && p.status !== "backlog")
@@ -141,7 +192,10 @@
   if (viewToggle)
     viewToggle.addEventListener("change", function () {
       if (!previewEligible) return;
-
+      if (!canLeave()) {
+        viewToggle.value = activePage?.space.role || "admin";
+        return;
+      }
       try {
         sessionStorage.setItem(PREVIEW_KEY, viewToggle.value);
       } catch (e) {}
@@ -228,9 +282,10 @@
     openHub();
   }
   async function logout() {
-    activePage = null;
+    if (!canLeave()) return;
+    capturePage();
     sessions.clear();
-    document.body.classList.remove("high-contrast");
+    paintSettings({});
     signedInUser = null;
     HubNotices.stop();
     dispose();
@@ -282,29 +337,51 @@
     finderList = document.querySelector("#finderList");
   let found = [],
     lookup = 0;
+  let incomplete = false;
   function renderMatches() {
-    const results = found.filter((p) =>
-      HubUI.matches(finderInput.value, p.name, p.client_name, p.address),
-    );
-    finderList.innerHTML =
-      results
-        .map(
-          (p) =>
-            '<button type="button" data-id="' +
-            HubUI.escape(p.id) +
-            '">' +
-            HubUI.icon("folder2-open") +
-            "<span><strong>" +
-            HubUI.escape(p.name) +
-            "</strong><small>" +
-            HubUI.escape(
-              [p.client_name, p.address].filter(Boolean).join(" · ") || "Cliente por definir",
-            ) +
-            "</small></span>" +
-            HubUI.icon("chevron-right") +
-            "</button>",
-        )
-        .join("") || "<p>No hay proyectos activos que coincidan.</p>";
+    const query = finderInput.value.trim();
+    const results = found.filter(p => query ? HubUI.matches(query,p.name,p.hint) : !p.kind);
+    if (query) {
+      const normalized = HubUI.normalize(query);
+      const rank = p => HubUI.normalize(p.name).includes(normalized) ? 0 : 1;
+      results.sort((a,b) => rank(a)-rank(b));
+    }
+    const esc = HubUI.escape;
+    finderList.innerHTML = results.slice(0,80).map(p =>
+      `<button type="button" data-id="${esc(p.id)}" data-hit="${p.index}">
+        ${HubUI.icon(p.icon || "folder2-open")}
+        <span><strong>${esc(p.name)}</strong><small>${esc([p.kind || "Proyecto",p.hint].filter(Boolean).join(" · "))}</small></span>
+        ${HubUI.icon("chevron-right")}</button>`).join("") ||
+      "<p>No hay coincidencias. Prueba con otra palabra.</p>";
+    if (results.length > 80) finderList.insertAdjacentHTML("beforeend","<p>Mostrando 80 resultados. Escribe más para acotar.</p>");
+    if (incomplete) finderList.insertAdjacentHTML("beforeend","<p>Algunas categorías no están disponibles.</p>");
+  }
+  async function relatedResults(projects) {
+    const client = window.recsaSupabase;
+    const byId = new Map(projects.map(p => [p.id,p.name]));
+    const ids = [...byId.keys()];
+    const tasks = [
+      HubUI.fetchRows(batch => client.from("hub_project_material_items").select("id,project_id,name")
+        .in("project_id",batch).order("id"),ids),
+      HubUI.fetchRows(batch => {
+        const q = client.from("hub_project_files").select("id,project_id,original_name,category,category_label,storage_path")
+          .in("project_id",batch);
+        return (workshop ? q.in("category",["plano","otro"]) : q).order("id");
+      },ids),
+    ];
+    if (!workshop) tasks.push(HubUI.fetchRows(() => client.from("hub_contacts")
+      .select("id,name,company_name,email,phone").order("name").order("id")));
+    const batches = await Promise.all(tasks.map(task => task.catch(() => ({error:true}))));
+    const extras = [];
+    for (const m of batches[0].data || []) if (byId.has(m.project_id))
+      extras.push({kind:"Material", icon:"boxes", name:m.name, id:m.project_id, hint:byId.get(m.project_id), section:"shopping", target:m.id});
+    for (const f of batches[1].data || []) {
+      if (!byId.has(f.project_id) || (workshop && HubUI.baseFile(f))) continue;
+      extras.push({kind:"Archivo", icon:"paperclip", name:f.original_name, id:f.project_id, hint:byId.get(f.project_id), section:"files", target:f.id});
+    }
+    if (!workshop) for (const c of batches[2]?.data || [])
+      extras.push({kind:"Contacto",icon:"person",name:c.name,id:c.id,hint:[c.company_name,c.email,c.phone].filter(Boolean).join(" · ")});
+    return {extras, partial:batches.some(b => b.error)};
   }
   async function searchProjects() {
     if (
@@ -314,6 +391,7 @@
     )
       return;
     showMenu(false);
+    finderInput.placeholder = workshop ? "Proyecto, cliente, material o archivo…" : "Proyecto, cliente, contacto, material o archivo…";
     finderInput.value = "";
     found = [];
     finder.showModal();
@@ -331,7 +409,15 @@
       );
       if (result.error) throw result.error;
       if (id !== lookup || !finder.open) return;
-      found = HubUI.visibleProjects(result.data || []);
+      const visible = HubUI.visibleProjects(result.data || []);
+      found = visible.map((p,index) => ({id:p.id,name:p.name,index,hint:[p.client_name,p.address].filter(Boolean).join(" · ")}));
+      incomplete = false;
+      renderMatches();
+      finderList.insertAdjacentHTML("beforeend",HubUI.loading("Buscando en otras categorías…"));
+      const {extras,partial} = await relatedResults(visible);
+      if (id !== lookup || !finder.open) return;
+      incomplete = partial;
+      for (const hit of extras) found.push({...hit,index:found.length});
       renderMatches();
     } catch (error) {
       if (id === lookup)
@@ -340,6 +426,7 @@
     }
   }
   finder.addEventListener("close", () => {
+    if (finder.open) return;
     found = [];
     finderList.replaceChildren();
   });
@@ -347,11 +434,20 @@
   finderList.addEventListener("click", (e) => {
     const row = e.target.closest("[data-id]");
     if (row) {
+      const hit = found[Number(row.dataset.hit)];
+      if (!hit) return;
       finder.close();
-      navigate("projects", { projectId: row.dataset.id });
+      if (hit.kind === "Contacto") navigate("contacts", {contact: hit, reset:true});
+      else navigate("projects", { projectId: hit.id, section: hit.section, target:hit.target });
     }
   });
   finder.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      finder.close();
+      return;
+    }
     const hits = [...finderList.querySelectorAll("button")];
     if (e.key === "Enter" && e.target === finderInput) {
       e.preventDefault();
@@ -404,23 +500,37 @@
     const id = location.hash.match(/^#projects\/([a-f0-9-]{36})$/i)?.[1];
     return id ? { projectId: id } : {};
   }
+  function pendingChanges() {
+    return HubUI.dirty(document.querySelector(".project-detail-dialog,.materials-modal,.project-modal,.contacts-modal,dialog.part-editor[open]")) ||
+      !!document.querySelector("#hubPageContent form[data-draft]:not([hidden]),#photoSave:not([hidden])");
+  }
+  function canLeave() {
+    return !pendingChanges() || confirm("Hay cambios sin guardar. ¿Quieres descartarlos y salir?");
+  }
+  document.addEventListener("input", e => {
+    const form = e.target.closest("#profileForm,#passwordForm,.team-form,.team-role-create,.team-role-editor");
+    if (form) form.dataset.draft = "true";
+  });
+  document.addEventListener("reset",e => { delete e.target.dataset.draft; });
   function navigate(view, options = {}) {
     if (!Object.hasOwn(details, view) || screens.hub.classList.contains("hidden")) return;
-    if (!HubUI.allowClose(document.querySelector(".project-detail-dialog,.materials-modal,.project-modal"))) return;
-    if (location.hash !== "#" + view)
-      history.pushState({}, "", location.pathname + location.search + "#" + view);
+    if (!canLeave()) return;
+    const previous = document.querySelector("[data-active-project],.materials-modal[data-project-id]");
+    if (previous) history.replaceState({ projectId:previous.dataset.activeProject || previous.dataset.projectId }, "", location.href);
+    if (location.hash !== "#" + view || previous)
+      history.pushState({projectId:options.projectId,locate:options.locate,section:options.section,target:options.target}, "", location.pathname + location.search + "#" + view);
     renderHubPage(view, options);
   }
   window.addEventListener("popstate", () => {
     if (screens.hub.classList.contains("hidden")) return;
-    if (!HubUI.allowClose(document.querySelector(".project-detail-dialog,.materials-modal,.project-modal"))) {
+    if (!canLeave()) {
       history.pushState({}, "", "#" + currentHubView);
       return;
     }
-    renderHubPage(route(), linkOptions());
+    renderHubPage(route(), {...history.state, ...linkOptions()});
   });
   window.addEventListener("beforeunload", e => {
-    if (!HubUI.dirty(document.querySelector(".project-detail-dialog,.materials-modal,.project-modal"))) return;
+    if (!pendingChanges()) return;
     e.preventDefault();
     e.returnValue = true;
   });
@@ -428,7 +538,7 @@
   function renderHubPage(view, options = {}) {
     capturePage();
     const { pages, settings } = workspace();
-    document.body.classList.toggle("high-contrast", settings.contrast);
+    paintSettings(settings);
     if (workshop && view === "contacts") {
       view = "home";
       history.replaceState({}, "", "#home");
@@ -440,6 +550,12 @@
     old.replaceWith(content);
     const sync = document.getElementById("workspaceSync");
     sync.hidden = true;
+    content.lastUpdated = () => {
+      if (!content.isConnected) return;
+      sync.hidden = false;
+      sync.classList.remove("paused");
+      sync.textContent = "Actualizado · " + new Date().toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit"});
+    };
     const channels = new Map();
     content.watchSync = key => status => {
       if (!content.isConnected) return;
@@ -449,9 +565,10 @@
       sync.classList.toggle("paused", !ready);
       sync.textContent = ready ? "En tiempo real" : "Actualización en pausa · Recarga la página";
     };
-    if (!pages.has(view) || options.reset || options.stage || options.filter) pages.set(view, {});
+    if (options.contact && !workshop) pages.set(view, {filters:{searchText:options.contact.name}});
+    else if (!pages.has(view) || options.reset || options.stage || options.filter) pages.set(view, {});
     const state = pages.get(view);
-    activePage = { content, state };
+    activePage = { content, state, space:workspace() };
     options = { ...options, role: roleKey(), roleName: roleLabel(roleKey()), saved: state.filters || {} };
     content.restorePosition = () => {
       if (!content.isConnected) return;
@@ -483,6 +600,10 @@
       if (active) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     });
+    for (const button of dock.children) {
+      if (button.dataset.shortcut === view) button.setAttribute("aria-current","page");
+      else button.removeAttribute("aria-current");
+    }
     const modules = {
       home: window.HubHome,
       contacts: window.HubContacts,
@@ -666,6 +787,7 @@
         document.getElementById("profileCargoBadge").textContent = cargo || "Cargo por definir";
         document.querySelector(".portal-user .user-role").textContent =
           cargo || roleLabel(profileAuthUser.app_metadata?.hub_role);
+        if (document.getElementById("profileEmail").value === profileAuthUser.email) delete profileForm.dataset.draft;
         profileNotice("profileNotice", "Perfil y cargo actualizados.", false);
       } catch (error) {
         profileNotice(
@@ -697,6 +819,7 @@
       try {
         const { data, error } = await window.recsaSupabase.auth.updateUser({ email });
         if (error) throw error;
+        if (document.getElementById("profileName").value === userName && document.getElementById("profilePhone").value === document.getElementById("profilePhone").defaultValue && document.getElementById("profileCargo").value === profileCurrentCargo) delete profileForm.dataset.draft;
         if (data?.user?.email && data.user.email.toLowerCase() === email.toLowerCase()) {
           profileAuthUser = data.user;
           profileNotice("profileNotice", "Correo actualizado.", false);
@@ -862,6 +985,8 @@
       fetchPhoto(profileAuthUser.id, host.querySelector(".photo-editor"));
       document.getElementById("profileEmail").value = profileAuthUser.email || "";
       document.getElementById("profilePhone").value = profile.phone || "";
+      document.getElementById("profilePhone").defaultValue = profile.phone || "";
+      host.lastUpdated?.();
       updateProfilePreviewControls();
       document.getElementById("profileCargoBadge").textContent =
         profile.cargo || "Cargo por definir";

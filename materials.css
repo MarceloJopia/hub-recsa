@@ -17,8 +17,8 @@
 .materials-project-count {
   padding: 6px 10px;
   border-radius: 20px;
-  background: #eaf7f2;
-  color: #176b51;
+  background: var(--success-bg, #eaf7f2);
+  color: var(--success-text, #176b51);
   font-size: 13px;
   font-weight: 750;
 }
@@ -26,14 +26,14 @@
   padding: 11px 13px;
   border: 1px solid #d8eadf;
   border-radius: 9px;
-  background: #f2faf5;
-  color: #176b51;
+  background: var(--raised, #f2faf5);
+  color: var(--success-text, #176b51);
   font-size: 14px;
 }
 .materials-notice.error {
-  border-color: #f1d5d0;
-  background: #fff6f3;
-  color: #a33e43;
+  border-color: var(--tint-border, #f1d5d0);
+  background: var(--raised, #fff6f3);
+  color: var(--warm-text, #a33e43);
 }
 .materials-grid {
   display: grid;
@@ -47,7 +47,7 @@
   padding: 30px 18px;
   border: 1px dashed var(--border-strong);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--muted);
   font-size: 14px;
   text-align: center;
@@ -59,7 +59,7 @@
   border: 1px solid var(--border);
   border-top: 3px solid var(--project-color);
   border-radius: 11px;
-  background: #fff;
+  background: var(--surface, #fff);
   box-shadow: var(--shadow);
 }
 .materials-card-top {
@@ -88,16 +88,16 @@
   white-space: nowrap;
 }
 .materials-status.pending {
-  background: #fff1ec;
-  color: #a8503b;
+  background: var(--warm-bg, #fff1ec);
+  color: var(--warm-text, #a8503b);
 }
 .materials-status.buying {
-  background: #fff4d6;
-  color: #855b08;
+  background: var(--warm-bg, #fff4d6);
+  color: var(--warm-text, #855b08);
 }
 .materials-status.ready {
-  background: #eaf7f2;
-  color: #176b51;
+  background: var(--success-bg, #eaf7f2);
+  color: var(--success-text, #176b51);
 }
 .materials-card h2 {
   margin: 0 0 7px;
@@ -129,7 +129,7 @@
   height: 7px;
   overflow: hidden;
   border-radius: 10px;
-  background: #edf2f5;
+  background: var(--raised, #edf2f5);
 }
 .materials-progress-track span {
   display: block;
@@ -152,7 +152,7 @@
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font: inherit;
   font-size: 13px;
@@ -181,7 +181,7 @@
   padding: 26px;
   border: 1px solid var(--border);
   border-radius: 15px;
-  background: #fff;
+  background: var(--surface, #fff);
   box-shadow: var(--shadow-lg);
 }
 .materials-modal-close {
@@ -194,7 +194,7 @@
   place-items: center;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--muted);
   font-size: 21px;
   cursor: pointer;
@@ -229,7 +229,7 @@
   padding: 0 9px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font: inherit;
   font-weight: 500;
@@ -251,7 +251,7 @@
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface, #fff);
 }
 .materials-checklist-heading,
 .project-material-state,
@@ -259,7 +259,7 @@
   flex-wrap: wrap;
 }
 button.print-materials {
-  background: white;
+  background: var(--surface, white);
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--navy);
@@ -269,7 +269,7 @@ button.print-materials {
   cursor: pointer;
 }
 button.print-materials:enabled:hover {
-  background: #eef4f8;
+  background: var(--raised, #eef4f8);
   border-color: #8096aa;
 }
 button.print-materials:disabled { opacity: .55; cursor: default; }
@@ -316,7 +316,7 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   margin: 12px 0 8px;
   overflow: hidden;
   border-radius: 10px;
-  background: #edf2f5;
+  background: var(--raised, #edf2f5);
 }
 .materials-checklist-progress span {
   display: block;
@@ -329,13 +329,13 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   margin: 9px 0;
   padding: 8px 10px;
   border-radius: 7px;
-  background: #f2faf5;
-  color: #176b51;
+  background: var(--raised, #f2faf5);
+  color: var(--success-text, #176b51);
   font-size: 13px;
 }
 .materials-modal-notice.error {
-  background: #fff6f3;
-  color: #a33e43;
+  background: var(--raised, #fff6f3);
+  color: var(--warm-text, #a33e43);
 }
 .materials-modal-notice[hidden] {
   display: none;
@@ -406,7 +406,7 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
 }
 .material-name-edit:hover,
 .material-name-form button:hover {
-  background: #edf6f8;
+  background: var(--raised, #edf6f8);
   color: var(--blue);
 }
 .material-name-form {
@@ -427,7 +427,7 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   padding: 6px 9px;
   border-radius: 7px;
   border: 1px solid var(--border-strong);
-  background: white;
+  background: var(--surface, white);
   color: var(--navy);
   font-size: 14px;
 }
@@ -441,7 +441,7 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
 }
 .material-name-form small {
   grid-column: 1 / -1;
-  color: #a33120;
+  color: var(--warm-text, #a33120);
   font-size: 13px;
 }
 .materials-item-link,
@@ -462,7 +462,7 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
 .materials-item-link:hover,
 .materials-item-open-link:hover {
   border-color: var(--border-strong);
-  background: #f5f8fa;
+  background: var(--raised, #f5f8fa);
   color: var(--blue);
 }
 .materials-item-link.has-link {
@@ -485,9 +485,9 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   font-size: 19px;
 }
 .materials-item-delete:hover {
-  border-color: #f2d2cb;
-  background: #fff6f3;
-  color: #a33e43;
+  border-color: var(--tint-border, #f2d2cb);
+  background: var(--raised, #fff6f3);
+  color: var(--warm-text, #a33e43);
 }
 .materials-checklist-empty {
   padding: 18px 10px;
@@ -503,14 +503,14 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   padding: 7px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #f5f8fa;
+  background: var(--raised, #f5f8fa);
   color: var(--navy);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 .materials-add-toggle:hover {
-  background: #edf2f5;
+  background: var(--raised, #edf2f5);
 }
 .materials-add-form {
   display: grid;
@@ -549,7 +549,7 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   place-items: center;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--muted);
   cursor: pointer;
 }
@@ -580,7 +580,7 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   padding: 6px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font-size: 13px;
   font-weight: 750;
@@ -675,10 +675,10 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   gap: 8px;
   margin: 14px 0 0;
   padding: 10px;
-  background: #f5f8fb;
+  background: var(--raised, #f5f8fb);
   border-radius: 9px;
   font-size: 13px;
-  color: #526b85;
+  color: var(--secondary-text, #526b85);
 }
 .purchase-dates dd {
   margin: 3px 0 0;
@@ -699,7 +699,7 @@ button.print-materials:disabled { opacity: .55; cursor: default; }
   border-radius: 9px;
 }
 .materials-card:hover .materials-open-card {
-  background: #eef6f6;
+  background: var(--raised, #eef6f6);
   color: var(--blue);
 }
 .materials-status {

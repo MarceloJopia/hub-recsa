@@ -17,6 +17,36 @@ vm.runInNewContext(read("ui.js"), {
 });
 const ui = window.HubUI;
 
+test("Buscador global excluye documentos base y contactos en taller", async () => {
+  const readHub = read("hub.js");
+  const tables = {
+    hub_project_material_items: [{project_id:"p",name:"Tablero",id:"m"}],
+    hub_project_files: [
+      {project_id:"p",category:"otro",original_name:"Cotización.pdf"},
+      {project_id:"p",category:"plano",original_name:"Corte.pdf",id:"f"},
+      {project_id:"x",category:"plano",original_name:"Otro.pdf"}
+    ]
+  };
+  const context = {workshop:true,HubUI:ui,window:{recsaSupabase:{from(table) {
+    assert.notEqual(table,"hub_contacts");
+    return {select(){return this},in(){return this},order(){return this},range(){return {data:tables[table]}}};
+  }}}};
+  const get = vm.runInNewContext(readHub.slice(readHub.indexOf("async function relatedResults"),readHub.indexOf("async function searchProjects"))+"relatedResults",context);
+  const result = await get([{id:"p",name:"Cocina"}]);
+  assert.equal(result.partial,false);
+  assert.deepEqual(Array.from(result.extras,x=>x.target),["m","f"]);
+});
+
+test("Agenda distingue compras urgentes y entregas al cambiar de año", () => {
+  const src = read("home.js");
+  const context = {HubUI:ui,localDate:()=>"2026-12-31",icon:()=>"",row:p=>p.name,stages:ui.stages,due:ui.due};
+  const agenda = vm.runInNewContext(src.slice(src.indexOf("function agenda("),src.indexOf("function focusPanels("))+"agenda",context);
+  const projects = ["2026-12-31","2027-01-01","2027-01-02"].map((date,i)=>({name:"P"+i,priority:{date},delivery_date:date}));
+  const html = agenda(projects,projects,true,true);
+  assert.match(html,/id="tasks-0"[^>]*>P0P1<\/section>/);
+  assert.match(html,/id="tasks-2"[^>]*>P0P1<\/section>/);
+});
+
 test("Compras prioriza fabricación hasta que comienza instalación", () => {
   const project = {
     stage_timelines: {
@@ -503,7 +533,7 @@ test("Gantt: entrega vencida fuera del periodo, barra histórica y exclusión de
   const context = {
     Date: class extends Date { constructor(...args) { super(...(args.length ? args : [2026, 11, 16])); } },
     projects: [project, { ...project, name: "Archivado", archived_at: "2026-12-08" }],
-    HubUI: ui, ganttScale: "week", prefs: { week: 12, day: 14 },
+    HubUI: ui, readOnly: false, ganttScale: "week", prefs: { week: 12, day: 14 },
     periodOptions: { week: [12], day: [14] }, shiftPeriods: 0, ganttMotion: "",
     ganttStageFilter: "all", expandedGanttProjects: {}, stageTimelineFor: ui.stageTimelineFor,
     esc: String, dateISO: ui.localDate, parseDate: s => new Date(s + "T00:00:00"),
@@ -564,8 +594,7 @@ test("Solo administración puede simular vistas. Taller queda en lectura incluso
   }
 });
 test("Taller solo recibe planos y documentos finales, sin cotizaciones", () => {
-  const code = read("projects.js");
-  const base = vm.runInNewContext(code.slice(code.indexOf("const isBase ="), code.indexOf(";", code.indexOf("const isBase =")) + 1) + " isBase");
+  const base = ui.baseFile;
   for(const category of ["rectificacion","foto_video"]) assert.equal(base({category}), true);
   assert.equal(base({category:"otro",original_name:"Cotización.pdf"}), true);
   assert.equal(base({category:"plano",original_name:"Plano.pdf"}), false);

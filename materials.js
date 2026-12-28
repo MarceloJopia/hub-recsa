@@ -96,10 +96,19 @@
           cancel.disabled = input.readOnly = true;
           message.hidden = true;
           try {
+            const previous = item.name;
             const changed = await renameItem(db, item, input.value);
             if (!form.isConnected || editing !== item) return;
             close();
-            if (changed) await refresh();
+            if (changed) {
+              const saved = {...item};
+              await refresh();
+              HubUI.notify("Nombre actualizado.", false, async () => {
+                if (window.HubAccessPreview.readOnly()) throw Error();
+                await renameItem(db, saved, previous);
+                await refresh();
+              });
+            }
           } catch (error) {
             message.textContent = error.message || "No se pudo guardar. Inténtalo de nuevo.";
             message.hidden = false;
@@ -197,7 +206,7 @@
         '<select aria-label="Estado de compra" id="materialState"><option value="all">Todos los estados</option><option value="pending">Por comprar</option><option value="listo">Listos</option></select>' +
         '<select aria-label="Ordenar materiales" id="purchaseOrder"><option value="priority">Por urgencia</option><option value="name">Por nombre</option></select></div><span class="materials-project-count" id="materialsProjectCount">Cargando…</span></div>' +
         '<div class="materials-notice" id="materialsPageNotice" role="status" hidden></div>' +
-        '<div class="materials-grid" id="materialsGrid"><div class="materials-loading">Cargando proyectos…</div></div>' +
+        '<div class="materials-grid" id="materialsGrid"><div class="materials-loading" role="status"><span class="ui-spinner"></span> Cargando listas…</div></div>' +
         '<div class="materials-modal-host" id="materialsModalHost"></div>' +
         "</section>";
       host.querySelector("#materialState").value = filter;
@@ -407,7 +416,7 @@
         '<button class="materials-modal-close" type="button" data-action="close-modal" aria-label="Cerrar">×</button>' +
         '<div class="materials-modal-heading"><div><span class="materials-modal-eyebrow">MATERIALES DEL PROYECTO</span><h2 id="materialsModalTitle">' +
         esc(project.name) +
-        "</h2></div>" +
+        '</h2><button class="quick-dates" data-route="projects" type="button">Abrir proyecto</button></div>' +
         statusControl +
         "</div>" +
         '<section class="materials-checklist-panel">' +
@@ -479,7 +488,7 @@
         const markup =
           ordered.map(cardMarkup).join("") ||
           (query || filter !== "all"
-            ? '<div class="ui-empty">No hay listas con estos filtros.<button data-action="clear-materials">Ver todas</button></div>'
+            ? '<div class="ui-empty">No hay listas que coincidan con tu búsqueda o estado.<button data-action="clear-materials">Ver todas</button></div>'
             : '<div class="materials-empty">Aún no hay listas de compra. Agrega materiales desde Proyectos para verlos aquí.</div>');
         if (grid.rendered !== markup) {
           grid.innerHTML = markup;
@@ -495,6 +504,7 @@
       if (!modalHost) return;
       if (!active) {
         nameEditor.reset();
+        if (modalHost.firstChild && history.state?.projectId) history.replaceState({}, "", location.href);
         if (modalHost.firstChild) modalHost.innerHTML = "";
         return;
       }
@@ -741,6 +751,7 @@
     }
 
     async function handleClick(event) {
+      if (event.target.closest("[data-route=projects]")) return HubUI.navigate("projects",{ projectId:activeProjectId, section:"shopping" });
       if ((event.target.matches(".materials-modal-backdrop") || event.target.closest('[data-action="close-modal"]')) &&
           !HubUI.allowClose(host.querySelector("#materialsModalHost"))) return;
       if (event.target.closest('[data-action="retry-materials"]'))

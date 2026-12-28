@@ -62,7 +62,7 @@
       '<span class="team-count" id="teamCount">Cargando…</span><button class="team-action-button" id="teamArchiveToggle" type="button" hidden>Ver archivados</button></div></div>',
       HubUI.search("teamSearch", "Buscar integrante, correo o cargo"),
       '<p class="team-empty" id="teamNoMatch" hidden>Sin coincidencias.</p>',
-      '<div class="team-notice" id="teamRosterNotice" role="status"></div><div id="teamRoster" class="team-loading">Cargando integrantes…</div>',
+      '<div class="team-notice" id="teamRosterNotice" role="status"></div><div id="teamRoster" class="team-loading" role="status"><span class="ui-spinner"></span> Cargando integrantes…</div>',
       '<div class="team-hint">Quitar una persona la oculta de la lista, pero no elimina ni bloquea su cuenta de acceso. Puedes restaurarla desde “Ver archivados”.</div></section>',
       '<details class="team-panel team-roles-panel hidden" id="teamRolesPanel"><summary class="team-roles-toggle"><span><strong>Cargos del equipo</strong><small>Administra los cargos disponibles para perfiles e invitaciones.</small></span><span class="team-roles-chevron" aria-hidden="true">⌄</span></summary>',
       '<div class="team-roles-content"><form class="team-role-create" id="teamRoleCreateForm"><label>Nuevo cargo<input name="name" maxlength="60" required placeholder="Ej. Encargado de taller"></label>',
@@ -401,6 +401,7 @@
         "</tbody></table></div>";
       sortRoster();
       searchRoster();
+      host.lastUpdated?.();
     }
 
     createRoleForm.addEventListener("submit", async function (event) {
@@ -525,6 +526,8 @@
         return;
       }
       if (button.hasAttribute("data-role-cancel")) {
+        if (editor.dataset.draft && !confirm("¿Descartar los cambios del cargo?")) return;
+        editor.reset();
         editor.hidden = true;
         summary.hidden = false;
         return;

@@ -16,7 +16,7 @@
 }
 .notice-bell {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface, #fff);
 }
 .notice-bell .ui-icon {
   width: 20px;
@@ -40,7 +40,7 @@
 #inbox header button:hover,
 #inbox .inbox-tools button:hover,
 #inbox .notice-row:hover {
-  background: #f0f4f8;
+  background: var(--raised, #f0f4f8);
 }
 #inbox {
   width: min(455px, calc(100% - 20px));
@@ -49,7 +49,7 @@
   margin: 0;
   position: fixed;
   inset: 66px 18px auto auto;
-  background: white;
+  background: var(--surface, white);
   color: var(--navy);
   box-shadow: 0 14px 65px #152e4a29;
   border: 1px solid var(--border);
@@ -94,11 +94,11 @@
   padding: 6px 10px;
 }
 #inbox .inbox-tools button[aria-pressed="true"] {
-  background: #eaf0f5;
+  background: var(--raised, #eaf0f5);
 }
 #inbox [data-inbox="read"] {
   margin-left: auto;
-  color: #006f75;
+  color: var(--cool-text, #006f75);
 }
 #inboxList {
   overflow: auto;
@@ -130,10 +130,10 @@
   --tone: #00766a;
 }
 #inbox .notice-row.fresh {
-  background: #f6fafc;
+  background: var(--raised, #f6fafc);
 }
 #inbox .notice-row.fresh:hover {
-  background: #eaf4f7;
+  background: var(--raised, #eaf4f7);
 }
 .notice-row .ui-icon:first-child,
 .notice-pref .ui-icon,
@@ -191,7 +191,7 @@
   color: var(--muted);
 }
 #inbox .notice-retry {
-  color: #993626;
+  color: var(--warm-text, #993626);
   width: 100%;
   padding: 14px;
   font-weight: 600;
@@ -228,7 +228,7 @@
   left: 3px;
   width: 19px;
   height: 19px;
-  background: white;
+  background: var(--surface, white);
   border-radius: 50%;
   transition: translate 0.18s ease;
 }
@@ -255,7 +255,7 @@
   font-weight: 650;
   padding: 9px 0;
   cursor: pointer;
-  color: #006f75;
+  color: var(--cool-text, #006f75);
 }
 .mention-picker summary:after {
   content: "+";

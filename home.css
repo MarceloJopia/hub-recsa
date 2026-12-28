@@ -24,7 +24,7 @@
 .overview-storage {
   border-radius: 16px;
   padding: 22px;
-  background: white;
+  background: var(--surface, white);
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
   min-width: 0;
@@ -97,7 +97,7 @@
   border-radius: 50%;
   width: 100%;
   height: 100%;
-  background: white;
+  background: var(--surface, white);
   font-size: 22px;
   letter-spacing: -0.035em;
 }
@@ -166,7 +166,7 @@
   border: none;
   border-top: 1px solid var(--border);
   padding: 13px 0;
-  background: white;
+  background: var(--surface, white);
 }
 .overview-row:hover {
   background: var(--bg);
@@ -209,12 +209,12 @@
   font-weight: 600;
   font-size: 13px;
   border-radius: 6px;
-  background: #f0f4f7;
+  background: var(--raised, #f0f4f7);
   padding: 5px 9px;
 }
 .overview-row time.late {
-  background: #fff0e9;
-  color: #ae351d;
+  background: var(--warm-bg, #fff0e9);
+  color: var(--warm-text, #ae351d);
 }
 .overview-storage {
   padding: 15px 20px;

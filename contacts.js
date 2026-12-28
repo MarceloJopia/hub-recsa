@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  function render(container, sb, { saved = {} } = {}) {
+  function render(container, sb, { saved = {}, contact } = {}) {
     var host = null,
       client = null,
       records = [],
@@ -42,7 +42,7 @@
         '<option value="otro">Otros</option></select></label></div>' +
         '<div class="contacts-notice" id="contactsNotice" role="status" hidden></div>' +
         '<div class="contacts-list" id="contactsList">' +
-        '<div class="contacts-empty">Cargando…</div></div>' +
+        '<div class="contacts-empty" role="status"><span class="ui-spinner"></span> Cargando contactos…</div></div>' +
         '<div class="contacts-modal-host" id="contactsModalHost"></div></section>';
       host.onclick = handleClick;
       host.oninput = handleInput;
@@ -205,9 +205,15 @@
             "No se pudieron cargar los contactos. Revisa la conexión o vuelve a intentarlo.",
           );
         records = r.data || [];
+        host.lastUpdated?.();
         notice = "";
         noticeError = false;
         draw();
+        if (contact) {
+          const row = host.querySelector('[data-id="' + CSS.escape(contact.id) + '"]')?.closest("tr");
+          if (row) row.classList.add("hub-target");
+          contact = null;
+        }
       } catch (e) {
         records = [];
         notice = e.message || "No se pudieron cargar los contactos.";

@@ -64,7 +64,7 @@
         "</time>";
     return (
       '<button class="overview-row" data-go="' +
-      (materials ? "materials" : "projects") +
+      (materials || p.purchase ? "materials" : "projects") +
       '" data-id="' +
       esc(p.id) +
       '" data-section="' + (p.section || "") + '"><i style="background:' +
@@ -94,8 +94,30 @@
         .slice(0, 6)
         .map((p) => row(p, view === "materials"))
         .join("") || "<p>" + empty + "</p>") +
+      (rows.length > 6 ? `<details class="more-tasks"><summary>Ver ${rows.length - 6} más</summary>${rows.slice(6).map(p => row(p,view === "materials")).join("")}</details>` : "") +
       "</section>"
     );
+  }
+  function agenda(projects, pending, signalsOK, materialsOK) {
+    const today = localDate();
+    const tomorrow = new Date(Date.parse(today) + 86400000).toISOString().slice(0,10);
+    const items = [
+      ["calendar3","Entregas",projects.filter(p => [today,tomorrow].includes(p.delivery_date))],
+      ["clock-history","Etapas atrasadas",signalsOK && projects.flatMap(p => {
+        const end = HubUI.stageTimelineFor(p)[p.status]?.end_date;
+        if (!end || end >= today || p.ready || p.ready_for_next_stage) return [];
+        const days = (Date.parse(today)-Date.parse(end))/86400000;
+        return [{...p,context:(stages.find(s => s.id === p.status)?.label || "Etapa") + " · " + days + (days===1?" día":" días") + " de atraso"}];
+      })],
+      ["cart3","Compras urgentes",materialsOK && pending.filter(p => p.priority.date && p.priority.date <= tomorrow)
+        .map(p => ({...p,purchase:true,context:p.priority.label + " · " + due(p.priority.date)}))],
+      ["exclamation-triangle","Alertas",signalsOK && projects.filter(p => p.alert).map(p => ({...p,section:"signals"}))],
+      ["check2-circle","Para avanzar",signalsOK && projects.filter(p => p.ready || p.ready_for_next_stage).map(p => ({...p,section:"signals"}))],
+    ];
+    return `<section class="agenda"><header><h2>Hoy y mañana</h2><button data-refresh>${icon("arrow-clockwise")} Actualizar</button></header>
+      <div>${items.map(([symbol,title,rows],i) => `<button class="task-filter" data-task="${i}" aria-expanded="false" aria-controls="tasks-${i}" ${rows ? "" : "disabled"}>
+      ${icon(symbol)}${title}<b>${rows ? rows.length : "—"}</b></button>`).join("")}</div>
+      ${items.map(([,title,rows],i) => `<section id="tasks-${i}" hidden aria-label="${title}">${rows && rows.map(p=>row(p,p.purchase)).join("") || "<p>No hay proyectos en esta categoría.</p>"}</section>`).join("")}</section>`;
   }
   function focusPanels(projects, pending, role, signalsOK, materialsOK) {
     const today = localDate();
@@ -183,6 +205,7 @@
       : '<div class="ui-failure">No se pudieron cargar las compras.<button data-refresh>Reintentar</button></div>';
     return (
       '<section class="overview">' +
+      agenda(projects,pending,signalsOK,materialsOK) +
       shortcuts("Fijados", prefs.pinned,"pin-angle") + shortcuts("Recientes", prefs.recent,"clock-history") +
       '<div class="overview-summary">' +
       primary +
@@ -202,6 +225,8 @@
     );
   }
   function render(host, client, options = {}) {
+    let selectedTask = options.saved?.task;
+    host.snapshot = () => ({task:selectedTask});
     host.innerHTML = loading("Cargando el resumen del taller…");
     async function load() {
       try {
@@ -256,9 +281,11 @@
         }
         for (const f of docs?.data || []) {
           const p = byId.get(f.project_id);
-          if (p && !/cotiz/i.test([f.original_name,f.category_label,f.storage_path].join(" "))) p.files = (p.files || 0) + 1;
+          if (p && !HubUI.baseFile(f)) p.files = (p.files || 0) + 1;
         }
+        host.lastUpdated?.();
         host.innerHTML = overview(projects, materialsOK, options, !alerts.error, !docs?.error);
+        if (selectedTask != null) host.querySelector('[data-task="' + Number(selectedTask) + '"]')?.click();
         if (!window.HubAccessPreview.readOnly()) storage(host, client);
       } catch (error) {
         host.innerHTML =
@@ -268,6 +295,16 @@
     host.onclick = (e) => {
       const button = e.target.closest("button");
       if (!button) return;
+      if (button.hasAttribute("data-task")) {
+        const open = button.getAttribute("aria-expanded") === "false";
+        selectedTask = open ? button.dataset.task : null;
+        for (const tab of host.querySelectorAll("[data-task]")) {
+          const selected = tab === button && open;
+          tab.setAttribute("aria-expanded",String(selected));
+          host.querySelector("#tasks-" + tab.dataset.task).hidden = !selected;
+        }
+        return;
+      }
       if (button.hasAttribute("data-refresh")) return HubUI.busy(button, load);
       const { go, stage, id, filter, section } = button.dataset;
       if (go) HubUI.navigate(go, { stage, projectId: id, filter, section, reset: !id });

@@ -31,7 +31,7 @@
   background: var(--orange-dark);
 }
 .projects-toolbar .project-archive-toggle:hover {
-  background: #e6eef4;
+  background: var(--raised, #e6eef4);
 }
 .project-toolbar-actions {
   flex-wrap: wrap;
@@ -88,14 +88,14 @@
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--muted);
   font-size: 13px;
 }
 .project-storage-note.error {
-  border-color: #f5ddd5;
-  background: #fff8f5;
-  color: #9b513f;
+  border-color: var(--tint-border, #f5ddd5);
+  background: var(--raised, #fff8f5);
+  color: var(--warm-text, #9b513f);
 }
 .project-form {
   display: grid;
@@ -103,7 +103,7 @@
   padding: 18px;
   border: 1px solid var(--border-strong);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface, #fff);
   box-shadow: var(--shadow);
 }
 .project-form[hidden] {
@@ -131,7 +131,7 @@
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font: inherit;
   font-weight: 400;
@@ -158,7 +158,7 @@
 }
 .project-cancel {
   border: 1px solid var(--border-strong);
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
 }
 .kanban-board {
@@ -173,11 +173,11 @@
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 11px;
-  background: #edf2f5;
+  background: var(--raised, #edf2f5);
 }
 .kanban-column.drag-over {
   border-color: var(--teal);
-  background: #e6f7f3;
+  background: var(--success-bg, #e6f7f3);
 }
 .kanban-column-head {
   display: flex;
@@ -196,7 +196,7 @@
   height: 23px;
   place-items: center;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--muted);
   font-size: 13px;
   font-weight: 750;
@@ -218,7 +218,7 @@
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 9px;
-  background: #fff;
+  background: var(--surface, #fff);
   box-shadow: 0 2px 5px rgba(51, 71, 91, 0.05);
 }
 .project-card[draggable="true"] {
@@ -250,7 +250,7 @@
   padding: 4px 7px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font-size: 13px;
 }
@@ -259,7 +259,7 @@
   padding: 38px 20px;
   border: 1px dashed var(--border-strong);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--muted);
   text-align: center;
 }
@@ -272,7 +272,7 @@
   padding: 13px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface, #fff);
 }
 .gantt-controls-main {
   display: flex;
@@ -289,7 +289,7 @@
   padding: 3px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface, #fff);
 }
 .gantt-scale-toggle button {
   min-height: 28px;
@@ -314,7 +314,7 @@
   padding: 6px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font-size: 13px;
   font-weight: 700;
@@ -323,7 +323,7 @@
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface, #fff);
 }
 .gantt-table {
   --names: clamp(220px, 19vw, 315px);
@@ -341,7 +341,7 @@
   top: 0;
   z-index: 1;
   border-bottom: 1px solid var(--border-strong);
-  background: #f8fafb;
+  background: var(--raised, #f8fafb);
 }
 .gantt-head-name {
   padding: 12px;
@@ -366,7 +366,7 @@
 }
 .gantt-row.gantt-overdue,
 .gantt-overdue .gantt-name {
-  background: #fff5f2;
+  background: var(--raised, #fff5f2);
 }
 .gantt-overdue .gantt-name {
   box-shadow: inset 4px 0 #ce432b;
@@ -378,11 +378,11 @@
   gap: 6px 16px;
   padding: 8px 14px;
   font-size: 13px;
-  color: #803429;
+  color: var(--warm-text, #803429);
 }
 .gantt-delay strong {
-  background: #ffe1da;
-  color: #9c2818;
+  background: var(--warm-bg, #ffe1da);
+  color: var(--warm-text, #9c2818);
   border-radius: 16px;
   padding: 4px 10px;
 }
@@ -470,7 +470,7 @@
   gap: 7px;
   padding: 12px;
   border-top: 1px solid var(--border);
-  background: #fbfcfd;
+  background: var(--raised, #fbfcfd);
 }
 .gantt-unscheduled h3 {
   margin: 0;
@@ -527,7 +527,7 @@
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface, #fff);
   box-shadow: 0 24px 80px rgba(22, 38, 54, 0.28);
   animation: projectModalRise 0.18s ease-out;
 }
@@ -560,14 +560,14 @@
   height: 34px;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--muted);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 .project-modal-close:hover {
-  background: #fff1ec;
+  background: var(--warm-bg, #fff1ec);
   color: var(--orange);
 }
 @keyframes projectModalFade {
@@ -653,20 +653,20 @@
   padding: 9px 14px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font-size: 14px;
   font-weight: 700;
 }
 .project-archive-toggle:hover {
-  background: #f5f8fa;
+  background: var(--raised, #f5f8fa);
 }
 .project-archive-badge {
   display: inline-flex;
   margin-bottom: 6px;
   padding: 3px 7px;
   border-radius: 12px;
-  background: #eef4f7;
+  background: var(--raised, #eef4f7);
   color: var(--muted);
   font-size: 13px;
   font-weight: 750;
@@ -681,8 +681,8 @@
 }
 .project-card-actions button.danger {
   max-width: 145px;
-  border-color: #f2d2cb;
-  color: #a33e43;
+  border-color: var(--tint-border, #f2d2cb);
+  color: var(--warm-text, #a33e43);
   white-space: normal;
 }
 .gantt-date-tooltip {
@@ -728,8 +728,8 @@
   padding: 4px 8px;
   border: 1px solid #b8e8d0;
   border-radius: 999px;
-  background: #e9f8f0;
-  color: #14764d;
+  background: var(--success-bg, #e9f8f0);
+  color: var(--success-text, #14764d);
   font-size: 13px;
   font-weight: 850;
   letter-spacing: 0.025em;
@@ -744,10 +744,10 @@
   padding: 10px 12px;
   border: 1px solid #cdeedc;
   border-radius: 9px;
-  background: #f2fbf6;
+  background: var(--raised, #f2fbf6);
 }
 .project-ready-control small {
-  color: #557365;
+  color: var(--secondary-text, #557365);
   font-size: 13px;
 }
 .project-ready-toggle {
@@ -755,8 +755,8 @@
   padding: 7px 11px;
   border: 1px solid #83d5ac;
   border-radius: 8px;
-  background: #e8f8ef;
-  color: #176b49;
+  background: var(--success-bg, #e8f8ef);
+  color: var(--success-text, #176b49);
   font-size: 13px;
   font-weight: 750;
   transition:
@@ -767,7 +767,7 @@
 .project-ready-toggle:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: #4dbb83;
-  background: #d8f4e5;
+  background: var(--success-bg, #d8f4e5);
 }
 .project-ready-toggle.is-ready {
   border-color: #219a62;
@@ -782,8 +782,8 @@
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 9px;
-  background: #f2fbf6;
-  color: #557365;
+  background: var(--raised, #f2fbf6);
+  color: var(--secondary-text, #557365);
   font-size: 13px;
 }
 .gantt-project-toggle {
@@ -795,12 +795,12 @@
   margin-right: 5px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font-size: 14px;
 }
 .gantt-project-toggle:hover {
-  background: #f5f8fa;
+  background: var(--raised, #f5f8fa);
 }
 .gantt-project-row .gantt-name {
   gap: 3px;
@@ -820,7 +820,7 @@
 
   min-height: 39px;
   border-bottom: 1px solid #f0f3f6;
-  background: #fbfcfd;
+  background: var(--raised, #fbfcfd);
 }
 .gantt-stage-name {
   display: flex;
@@ -833,7 +833,7 @@
 }
 .gantt-stage-name small {
   margin-left: auto;
-  color: #8b9aa7;
+  color: var(--secondary-text, #8b9aa7);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -915,8 +915,8 @@
   font-size: 13px;
 }
 .gantt-stage-hint.warning {
-  background: #fff8f5;
-  color: #a55340;
+  background: var(--raised, #fff8f5);
+  color: var(--warm-text, #a55340);
 }
 @media (max-width: 760px) {
 }
@@ -990,7 +990,7 @@
     0 0 0 1px rgba(50, 65, 80, 0.15);
 }
 .project-color-swatch[data-project-color="#FFFFFF"] span {
-  border-color: #e8eaed;
+  border-color: var(--tint-border, #e8eaed);
   box-shadow:
     0 2px 8px rgba(25, 37, 48, 0.22),
     0 0 0 1px #c8cdd2;
@@ -1018,7 +1018,7 @@
 }
 .project-color-custom {
   border: 2px solid #17212b;
-  background: #fff;
+  background: var(--surface, #fff);
   color: #111;
   font-size: 23px;
   font-weight: 400;
@@ -1092,7 +1092,7 @@
   left: 5px;
   width: 4px;
   border-radius: 3px;
-  background: #fff;
+  background: var(--surface, #fff);
   content: "";
   opacity: 0.42;
   transition:
@@ -1125,7 +1125,7 @@
   padding: 5px 26px 5px 9px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface, #fff);
   color: var(--navy);
   font: inherit;
   font-size: 13px;
@@ -1170,7 +1170,7 @@
   margin-left: auto;
   border: 1px solid #d7e3e9;
   border-radius: 50%;
-  background: #f3f7f9;
+  background: var(--raised, #f3f7f9);
   color: var(--navy);
   font-size: 13px;
   font-weight: 800;
@@ -1202,13 +1202,13 @@
 }
 .gantt-signal-ready {
   border: 1px solid #b8e8d0;
-  background: #e9f8f0;
-  color: #14764d;
+  background: var(--success-bg, #e9f8f0);
+  color: var(--success-text, #14764d);
 }
 .gantt-signal-alert {
   border: 1px solid #f2c4bd;
-  background: #fff0ed;
-  color: #b42318;
+  background: var(--warm-bg, #fff0ed);
+  color: var(--warm-text, #b42318);
 }
 .gantt-project-row .gantt-name > .gantt-stage-number,
 .gantt-filtered-row .gantt-name > .gantt-stage-number,
@@ -1263,23 +1263,23 @@
   vertical-align: middle;
 }
 .gantt-signal-icon.gantt-signal-ready {
-  background: #effaf4;
-  border-color: #bfe7d2;
+  background: var(--success-bg, #effaf4);
+  border-color: var(--tint-border, #bfe7d2);
 }
 .gantt-signal-icon.gantt-signal-pending {
-  background: #f1f8fb;
-  border-color: #d6e4ed;
+  background: var(--raised, #f1f8fb);
+  border-color: var(--tint-border, #d6e4ed);
 }
 .gantt-signal-icon.gantt-signal-alert-warning {
-  background: #fffaed;
+  background: var(--warm-bg, #fffaed);
   border-color: #f2dda8;
 }
 .gantt-signal-icon.gantt-signal-alert-alert {
-  background: #fff5f4;
-  border-color: #efc5c2;
+  background: var(--raised, #fff5f4);
+  border-color: var(--tint-border, #efc5c2);
 }
 .gantt-signal-icon.gantt-signal-alert-emergency {
-  background: #fff0ef;
+  background: var(--warm-bg, #fff0ef);
   border-color: #e4b1af;
 }
 
@@ -1289,8 +1289,8 @@
   align-items: stretch;
 }
 .kanban-column {
-  background: #ebeff4;
-  border-color: #e2e8ef;
+  background: var(--raised, #ebeff4);
+  border-color: var(--tint-border, #e2e8ef);
   min-width: 0;
   padding: 10px;
   border-radius: 15px;
@@ -1347,7 +1347,7 @@
 }
 .kanban-column.drag-over {
   border-color: var(--teal);
-  background: #dff4ee;
+  background: var(--success-bg, #dff4ee);
 }
 @media (min-width: 961px) and (max-width: 1350px) {
   .hub-main:has(.kanban-board) {
@@ -1379,14 +1379,14 @@
   position: sticky;
   left: 0;
   z-index: 8;
-  background: #fff;
+  background: var(--surface, #fff);
 }
 .gantt-head {
   z-index: 10;
 }
 .gantt-head-name,
 .gantt-stage-name {
-  background: #f8fafc;
+  background: var(--raised, #f8fafc);
 }
 
 .gantt-week {
@@ -1442,7 +1442,7 @@
   box-shadow: 0 0 0 3px #b82d2124;
 }
 .gantt-name .is-late { cursor: help; }
-.gantt-stage-name small.stage-late-text { color: #a2261c; font-weight: 700; }
+.gantt-stage-name small.stage-late-text { color: var(--warm-text, #a2261c); font-weight: 700; }
 .stage-delay-tip {
   display: none;
   position: absolute;
@@ -1544,7 +1544,7 @@
   max-height: max(360px, calc(100dvh - 280px));
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: white;
+  background: var(--surface, white);
   box-shadow: var(--shadow);
 }
 .project-grid {
@@ -1566,7 +1566,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #f5f8fb;
+  background: var(--raised, #f5f8fb);
   font-size: 13px;
   color: var(--muted);
 }
@@ -1597,7 +1597,7 @@
   z-index: 3;
 }
 .project-grid td:first-child {
-  background: white;
+  background: var(--surface, white);
 }
 .table-name {
   border-left: 4px solid var(--tone);
@@ -1634,7 +1634,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: #526b85;
+  color: var(--secondary-text, #526b85);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -1643,25 +1643,25 @@
   height: 14px;
 }
 .project-grid .table-date-edit:is(:hover, :focus-visible) {
-  background: #fff0ea;
-  color: #bc3615;
+  background: var(--warm-bg, #fff0ea);
+  color: var(--warm-text, #bc3615);
 }
 .project-grid tbody tr {
   cursor: pointer;
 }
 .project-grid tbody tr:is(:hover, :focus-within) td {
-  background: #f3f8fc;
+  background: var(--raised, #f3f8fc);
 }
 .project-grid select {
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: white;
+  background: var(--surface, white);
   padding: 8px;
   font: inherit;
   color: inherit;
 }
 .project-grid .late {
-  color: #b83115;
+  color: var(--warm-text, #b83115);
   font-weight: 700;
 }
 .month-title::first-letter {
@@ -1781,7 +1781,7 @@
   place-items: center;
   min-width: 28px;
   height: 28px;
-  background: white;
+  background: var(--surface, white);
   color: var(--navy);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -1850,7 +1850,7 @@
   margin-top: 20px;
 }
 .part-editor button:not(.project-add-button) {
-  background: white;
+  background: var(--surface, white);
   border: 1px solid var(--border);
   padding: 9px;
   color: inherit;
@@ -1859,7 +1859,7 @@
 }
 .part-editor footer .remove-part:not(.project-add-button) {
   margin-right: auto;
-  color: #b42318;
+  color: var(--warm-text, #b42318);
 }
 @media (max-width: 760px) {
   .gantt-stage-row .gantt-stage-name {

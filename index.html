@@ -13,15 +13,15 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="./ui.css?v=0.2.8" />
-    <link rel="stylesheet" href="./shell.css?v=0.3.2" />
-    <link rel="stylesheet" href="./hub-pages.css?v=0.3.11" />
-    <link rel="stylesheet" href="./projects.css?v=0.3.6" />
-    <link rel="stylesheet" href="./project-detail.css?v=0.3.20" />
-    <link rel="stylesheet" href="./materials.css?v=0.3.17" />
-    <link rel="stylesheet" href="./home.css?v=0.2.8" />
-    <link rel="stylesheet" href="./notices.css?v=0.2.8" />
-    <link rel="stylesheet" href="./workspace.css?v=0.4.0" />
+    <link rel="stylesheet" href="./ui.css?v=0.5.0" />
+    <link rel="stylesheet" href="./shell.css?v=0.5.0" />
+    <link rel="stylesheet" href="./hub-pages.css?v=0.5.0" />
+    <link rel="stylesheet" href="./projects.css?v=0.5.0" />
+    <link rel="stylesheet" href="./project-detail.css?v=0.5.0" />
+    <link rel="stylesheet" href="./materials.css?v=0.5.0" />
+    <link rel="stylesheet" href="./home.css?v=0.5.0" />
+    <link rel="stylesheet" href="./notices.css?v=0.5.0" />
+    <link rel="stylesheet" href="./workspace.css?v=0.5.0" />
   </head>
   <body>
     <section id="loginScreen" class="screen login-screen">
@@ -171,13 +171,13 @@
             class="global-search"
             id="projectSearchOpen"
             type="button"
-            aria-label="Buscar proyecto"
+            aria-label="Buscar en el Hub"
             aria-keyshortcuts="Control+k Meta+k"
           >
             <svg class="ui-icon" aria-hidden="true">
               <use href="./assets/icons.svg?v=0.2.8#search"></use>
             </svg>
-            <span>Buscar proyecto</span>
+            <span>Buscar en el Hub</span>
             <kbd>Ctrl K</kbd>
           </button>
           <div class="top-buttons">
@@ -326,9 +326,9 @@
               class="side-version"
               id="hubAppVersion"
               title="Versión de Hub Recsa"
-              aria-label="Versión de Hub Recsa: 0.4.0"
+              aria-label="Versión de Hub Recsa: 0.5.0"
             >
-              v0.4.0
+              v0.5.0
             </div>
           </div>
         </nav>
@@ -349,7 +349,10 @@
       <div class="settings-stack"><section class="settings-panel" id="noticePrefs" tabindex="-1"></section>
         <section class="settings-panel display-settings">
           <h2>Apariencia</h2>
-          <p>Estas preferencias se guardan en este navegador para tu vista actual.</p>
+          <p>La apariencia, los fijados y los recientes se sincronizan con tu cuenta por vista de cargo. Los filtros y la posición se recuerdan en este navegador.</p>
+          <label><input type="checkbox" data-display="dark"> Modo oscuro</label>
+          <label><input type="checkbox" data-display="large"> Texto más grande</label>
+          <label><input type="checkbox" data-display="dense"> Reducir el espacio entre filas y secciones</label>
           <label><input type="checkbox" data-display="compact"> Tarjetas compactas en Proyectos</label>
           <label><input type="checkbox" data-display="contrast"> Aumentar el contraste de textos y bordes</label>
         </section>
@@ -462,10 +465,10 @@
         <svg class="ui-icon" aria-hidden="true">
           <use href="./assets/icons.svg?v=0.2.8#search"></use>
         </svg>
-        <label id="finderTitle" class="sr-only" for="findProject">Buscar proyecto</label>
+        <label id="finderTitle" class="sr-only" for="findProject">Buscar en el Hub</label>
         <input
           type="search"
-          placeholder="Buscar por proyecto, cliente o dirección"
+          placeholder="Proyecto, cliente, material o archivo…"
           id="findProject"
           autocomplete="off"
           autofocus
@@ -480,7 +483,7 @@
     </dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./supabase-client.js?v=0.2.8"></script>
-    <script src="./ui.js?v=0.4.0"></script>
+    <script src="./ui.js?v=0.5.0"></script>
     <dialog id="inbox" aria-labelledby="inboxTitle">
 <header><h2 id="inboxTitle">Notificaciones</h2><button type="button" title="Configurar notificaciones" aria-label="Configurar notificaciones" data-inbox="settings"></button><button type="button" aria-label="Cerrar notificaciones" data-inbox="close"></button></header>
 <div class="inbox-tools"><button type="button" data-inbox="all" aria-pressed="true">Todas</button><button type="button" data-inbox="unread" aria-pressed="false">Sin leer</button><button type="button" data-inbox="read">Marcar todas como leídas</button></div>
@@ -488,11 +491,11 @@
 </dialog>
 <script src="./notices.js?v=0.3.1"></script>
 <script src="./material-print.js?v=0.3.17"></script>
-<script src="./projects.js?v=0.4.0"></script>
-    <script src="./team.js?v=0.4.0"></script>
-    <script src="./materials.js?v=0.4.0"></script>
-    <script src="./home.js?v=0.4.0"></script>
-    <script src="./contacts.js?v=0.4.0"></script>
-    <script src="./hub.js?v=0.4.0"></script>
+<script src="./projects.js?v=0.5.0"></script>
+    <script src="./team.js?v=0.5.0"></script>
+    <script src="./materials.js?v=0.5.0"></script>
+    <script src="./home.js?v=0.5.0"></script>
+    <script src="./contacts.js?v=0.5.0"></script>
+    <script src="./hub.js?v=0.5.0"></script>
   </body>
 </html>
