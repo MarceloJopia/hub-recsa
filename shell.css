@@ -761,11 +761,36 @@ body {
   padding: 0 12px;
 }
 .nav-list {
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
   flex: 1;
   scrollbar-width: thin;
   padding: 8px 0;
+}
+.nav-list > * {
+  flex-shrink: 0;
+}
+.nav-trials {
+  margin-top: auto;
+}
+.nav-trials .trial-external {
+  margin-left: auto;
+  width: 15px;
+  height: 15px;
+}
+.nav-trials button:disabled {
+  cursor: default;
+  opacity: 1;
+  background: transparent;
+  color: var(--muted);
+}
+.trial-soon {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
 }
 .nav-section {
   font-size: 13px;
