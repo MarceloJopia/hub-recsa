@@ -41,7 +41,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.3</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.4</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -1125,7 +1125,7 @@ function list(){
   const edge=edgeFor(row.m,row.id,j)
   return '<td class="edgeCell"><div><input aria-label="'+edgeLabels[j]+' fila '+(i+1)+'" data-i="'+i+'" data-j="'+j+'" maxlength="1" value="'+e(edge.letter)+'"><button type="button" aria-label="Configurar '+edgeLabels[j]+' fila '+(i+1)+'" data-row="'+i+'" data-edge="'+j+'">▾</button></div></td>'
  }
- $('list').innerHTML='<section class="panel"><div class="spread"><div><h2>Despiece · '+rows.reduce((a,r)=>a+r.values[5],0)+' piezas</h2><small>Medidas de corte · Holgura de ancho de 3 mm por puerta o frente · −1 mm por canto G<br>D delgado 0,45 mm · G grueso 1,5 mm · Vacío sin canto<br>Costados, piso y techo · L1 frontal, L2 posterior. Interior del cajón · L1 arriba, L2 abajo.<br>Largo en costados de cajón · Profundidad. Largo en frente interior y trasera de cajón · Ancho.</small></div><div class="row">'+btn('setProjectScope(false)','Módulo '+e(current().code),'',all?'':'primary')+btn('setProjectScope(true)','Todo el proyecto','',all?'primary':'')+'</div></div>'+
+ $('list').innerHTML='<section class="panel"><div class="spread"><div><h2>Despiece · '+rows.reduce((a,r)=>a+r.values[5],0)+' piezas</h2><small>Medidas de corte · Holgura de ancho de 3 mm por puerta o frente · −1 mm por canto G<br>D delgado 0,45 mm · G grueso 1,5 mm · Vacío sin canto<br>Costados, piso y techo · L1 frontal, L2 posterior. Interior del cajón · L1 arriba, L2 abajo.<br>Largo en costados de cajón · Profundidad. Largo en frente interior y trasera de cajón · Ancho.</small></div><div class="row">'+btn('setProjectScope(false)','Módulo '+e(current().code),'',all?'':'primary')+btn('setProjectScope(true)','Todo el proyecto','',all?'primary':'')+btn('downloadVisible()','Descargar plantilla Excel','file-earmark-excel')+'</div></div>'+
  (rows.length?'<div id="edgeKey" class="row"></div><div class="tbl"><table><thead><tr>'+['Grupo','Módulo','Nombre de pieza','Material','Espesor','Cant.','Largo','Ancho',...edgeLabels,'Nota'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.values.map(v=>'<td>'+e(v)+'</td>').join('')+edgeLabels.map((_,j)=>edgeCell(row,i,j)).join('')+'<td>'+(row.instruction?'<div style="width:235px;white-space:normal;font-weight:600;color:#006d70;margin-bottom:4px">'+e(row.instruction)+'</div>':'')+'<input aria-label="Nota fila '+(i+1)+'" class="note" maxlength="150" data-i="'+i+'" data-j="4" value="'+e(row.m.notes[row.id]?.[4])+'"></td></tr>').join('')+'</tbody></table></div>':'<p>Selecciona un tipo de mueble para ver las piezas.</p>')+'</section>'
  function paint(){
   const legend=new Map()
@@ -1301,16 +1301,20 @@ $('load').onchange=async ev=>{
  const file=ev.target.files[0];if(!file)return
  try{const next=validate(JSON.parse(await file.text()));if(confirm('¿Reemplazar el proyecto actual por '+next.name+'?')){data=next;index=0;all=false;render()}}catch{flash('No se pudo abrir. Selecciona una copia JSON de Despieces.')}ev.target.value=''
 }
+function downloadVisible(){
+ try{downloadTemplate(all)}catch(err){flash(err.message)}
+}
 function exportFile(){
  const choices=[current(),...data.modules.filter(m=>m!==current())]
  popup('Exportar Excel',field('scope','Contenido',all?1:0,['Solo módulo '+current().code,'Proyecto completo · '+choices.length+' módulos'])+
- '<p class="notice warn">Archivo de prueba. Revisa las medidas con el taller antes de fabricar. Los módulos sin asignar o con errores impiden la exportación completa.</p>',v=>{
- const mods=+v.scope?data.modules:[current()]
+ '<p class="notice warn">Archivo de prueba. Revisa las medidas con el taller antes de fabricar. Los módulos sin asignar o con errores impiden la exportación completa.</p>',v=>downloadTemplate(+v.scope),'Descargar Excel')
+}
+function downloadTemplate(complete){
+ const mods=complete?data.modules:[current()]
  const bad=mods.map(m=>[m.code,calc(m).errors]).filter(x=>x[1].length)
  if(bad.length)throw Error(bad.map(([k,err])=>k+' · '+err[0]).join('\n'))
  const rows=mods.flatMap(rowsFor)
- download(data.name+' - '+(+v.scope?'Despiece':'Módulo '+current().code)+' - PRUEBA.xlsx',xlsx(rows))
- },'Descargar Excel')
+ download(data.name+' - '+(complete?'Despiece':'Módulo '+current().code)+' - PRUEBA.xlsx',xlsx(rows))
 }
 function xlsx(rows){
  const files={...template},path='xl/worksheets/sheet1.xml'
@@ -1324,7 +1328,7 @@ function xlsx(rows){
  const tag='<c r="'+String.fromCharCode(65+j)+(i+2)+'"'+(fill==null?'':' s="'+fill+'"')
  return typeof v==='number'?tag+'><v>'+v+'</v></c>':tag+' t="inlineStr"><is><t>'+e(v).replace(/[\x00-\x08\x0b-\x1f]/g,'')+'</t></is></c>'
  }).join('')+(legend[i]?'<c r="Q'+(i+2)+'" s="'+style(legend[i][1])+'" t="inlineStr"><is><t>'+e(legend[i][0])+'</t></is></c>':'')+'</row>').join('')
- files[path]=files[path].replace('A1:P52','A1:Q'+(count+1)).replace('</cols>','<col min="17" max="17" width="42" customWidth="1"/></cols>').replace('</row>ROWS','<c r="Q1" s="1" t="inlineStr"><is><t>TAPACANTOS</t></is></c></row>ROWS').replace('ROWS',()=>xml).replace('<cols>','<cols><col min="1" max="1" width="22" customWidth="1"/>')
+ files[path]=files[path].replace('A1:P52','A1:Q'+(count+1)).replace('spans="1:16"','spans="1:17"').replace('max="3" width="27"','max="3" width="36"').replace('</cols>','<col min="17" max="17" width="42" customWidth="1"/></cols>').replace('</row>ROWS','<c r="Q1" s="1" t="inlineStr"><is><t>TAPACANTOS</t></is></c></row>ROWS').replace('ROWS',()=>xml).replace('<cols>','<cols><col min="1" max="1" width="22" customWidth="1"/>')
  return zip(files)
 }
 function zip(files){
