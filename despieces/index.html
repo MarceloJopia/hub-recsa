@@ -41,7 +41,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.0</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.1</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -468,6 +468,13 @@ function baseFormula(m,c){
  const g=data.g
  return 'Alto del cuerpo · '+g.total+' − '+c.thickness+' − '+g.plinth+' = '+c.height+' mm'+(m.h!=null?' · Se usa el alto personalizado de '+m.h+' mm.':'')
 }
+const railLengths=[300,350,400,450,500]
+function railFields(m){
+ const custom=m.customRail===true||!railLengths.includes(m.rail)
+ const options=[...railLengths.map(mm=>mm+' mm'),'Personalizado']
+ return field('railChoice','Largo de corredera',custom?railLengths.length:railLengths.indexOf(m.rail),options)+
+  (custom?field('rail','Largo personalizado (mm)',m.rail):'')
+}
 function editor(){
  let m=current(),c=config(m),f=family(m)
  const local=(key,title,defaultVal,kind='number')=>field(key,title+' <span class="hint">'+(m[key]!=null?'Personalizado':'Del proyecto')+'</span>',m[key]??defaultVal,kind).replace('</span></label>',(m[key]!=null?btn("resetOne('"+key+"')",'','arrow-repeat','link').replace('<button','<button title="Volver al valor general"'):'')+'</span></label>')
@@ -485,7 +492,7 @@ function editor(){
    (m.high===0?nums(m,[['upperShelves','Cantidad de repisas',1,30]]):m.high===1?nums(m,[['rods','Cantidad de colgadores',1,5]]):'')+
    field('loft','Espacio maletero',m.loft,['No','Sí'])+(m.loft?nums(m,[['loftH','Alto libre maletero']]):''))
  }
- if(drawers(m))html+='<h3>Cajones</h3>'+grid(nums(m,[['count','Cantidad',1,15]])+field('pattern','Distribución',m.pattern,['Todos iguales','Inferior más grande'])+(m.pattern&&m.count>1?nums(m,[['upper','Altura frentes superiores']]):'')+field('slide','Correderas',m.slide,['Ocultas','Telescópicas'])+nums(m,[['rail','Largo corredera']]))
+ if(drawers(m))html+='<h3>Cajones</h3>'+grid(nums(m,[['count','Cantidad',1,15]])+field('pattern','Distribución',m.pattern,['Todos iguales','Inferior más grande'])+(m.pattern&&m.count>1?nums(m,[['upper','Altura frentes superiores']]):'')+field('slide','Correderas',m.slide,['Ocultas','Telescópicas'])+railFields(m))
  else if(m.type!==14){
   let fields=doorType(m)?nums(m,[['doors','Cantidad de puertas',1,8]]):''
   if(shelfType(m))fields+=nums(m,[['shelves','Cantidad de repisas',0,30]])
@@ -536,6 +543,16 @@ function render(){
  if(k==='thickness'&&+t.value>=data.g.total-data.g.plinth){flash('El espesor debe dejar una altura de cuerpo positiva.');render();return}
  if(/^sideH[0-2]$/.test(k)&&!t.value&&!t.validity.badInput){resetOne(k);return}
  if(!t.checkValidity()||(!t.value.trim()&&!k.startsWith('color_'))){flash('Ingresa un valor válido. Se mantiene la medida anterior.');render();return}
+ if(k==='railChoice'){
+  const length=railLengths[+t.value]
+  m.customRail=length===undefined
+  if(!m.customRail)m.rail=length
+  render()
+  const input=$('fields').querySelector(m.customRail?'[name=rail]':'[name=railChoice]')
+  input.focus()
+  if(m.customRail)input.select()
+  return
+ }
  if(k==='type'&&m.type!==+t.value){
   if(+t.value===5)m.shelves=m.shelves||2
   if(+t.value===14&&m.type===0){m.d=600;m.pattern=0}
