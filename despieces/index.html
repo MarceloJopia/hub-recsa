@@ -41,7 +41,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.2</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.3</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -469,9 +469,39 @@ function changeCode(copy){
  current().code=a[0]
  })
 }
+function nextModuleCode(){
+ const used=new Set(data.modules.map(m=>m.code))
+ for(let n=1;;n++){
+  let code=''
+  for(let i=n;i>0;i=Math.floor((i-1)/26))code=String.fromCharCode(65+(i-1)%26)+code
+  if(!used.has(code))return code
+ }
+}
+function addModule(){
+ if(data.modules.length>=200){flash('El proyecto admite hasta 200 módulos.');return}
+ $('modal').oninput=null
+ popup('Añadir módulo',
+  grid(field('code','Letra o código',nextModuleCode(),'text')+
+       field('group','Grupo',current().group,'text'))+
+  field('type','Tipo de mueble',0,['Selecciona un tipo',...types.slice(1)]),
+  v=>{
+   const ids=codes(v.code),type=Number(v.type)
+   if(ids.length!==1)throw Error('Ingresa un solo código de módulo.')
+   if(data.modules.some(m=>m.code===ids[0]))throw Error('Ya existe el módulo '+ids[0]+'. Elige otro código.')
+   if(!v.group.trim())throw Error('Indica el grupo del módulo.')
+   if(!type||!types[type])throw Error('Selecciona un tipo de mueble.')
+   const m=part(ids[0],type,v.group.trim())
+   if(type===14){m.d=600;m.pattern=0}
+   data.modules.push(m)
+   index=data.modules.length-1
+   all=false
+   $('place').closest('main')?.scrollTo(0,0)
+  },'Añadir módulo')
+ $('modal').querySelector('[name=code]').select()
+}
 function select(i){index=i;render()}
 function sidebar(){
- $('side').innerHTML='<div class="tag">Proyecto</div><h2>'+e(data.name)+'</h2>'+btn('setup()','Datos generales','sliders2','sidebtn')+(examples?'<a class="example-link" href="?">Volver a mi proyecto</a>':(data.modules.every((m,i)=>m.type===i+1)&&data.modules.length===types.length-1?'':'<a class="example-link" href="?ejemplos">Ver módulos de prueba</a>'))+'<div class="spread"><strong>Módulos · '+data.modules.length+'</strong>'+btn("setup()","Añadir","plus","link")+'</div><div class="modules">'+data.modules.map((m,i)=>'<button class="mod '+(i===index?'current':'')+'" onclick="select('+i+')"><b>'+e(m.code)+'</b><span>'+types[m.type]+'<small>'+e(m.group)+'</small>'+(needsReference(m)?'<small class="pending-ref">Falta referencia</small>':'')+'</span><i class="'+(!m.type?'empty':calc(m).errors.length?'bad':'')+'"></i></button>').join('')+'</div>'
+ $('side').innerHTML='<div class="tag">Proyecto</div><h2>'+e(data.name)+'</h2>'+btn('setup()','Datos generales','sliders2','sidebtn')+(examples?'<a class="example-link" href="?">Volver a mi proyecto</a>':(data.modules.every((m,i)=>m.type===i+1)&&data.modules.length===types.length-1?'':'<a class="example-link" href="?ejemplos">Ver módulos de prueba</a>'))+'<div class="spread"><strong>Módulos · '+data.modules.length+'</strong>'+btn("addModule()","Añadir","plus","link")+'</div><div class="modules">'+data.modules.map((m,i)=>'<button class="mod '+(i===index?'current':'')+'" onclick="select('+i+')"><b>'+e(m.code)+'</b><span>'+types[m.type]+'<small>'+e(m.group)+'</small>'+(needsReference(m)?'<small class="pending-ref">Falta referencia</small>':'')+'</span><i class="'+(!m.type?'empty':calc(m).errors.length?'bad':'')+'"></i></button>').join('')+'</div>'
  const sel=document.querySelector('.mod.current'),box=sel.parentNode
  box.scrollTop=sel.offsetTop-box.offsetTop-box.clientHeight/2
  box.scrollLeft=sel.offsetLeft-box.offsetLeft-box.clientWidth/2
