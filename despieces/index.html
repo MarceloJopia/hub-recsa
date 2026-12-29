@@ -20,6 +20,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
 .samples img{height:65px;margin-bottom:7px}
 .samples button[aria-pressed=true]{box-shadow:0 0 0 2px #006e70}
 .logo .app-version{display:inline-block;vertical-align:middle;margin-left:5px;padding:3px 7px;border-radius:6px;background:#edf3f7;color:#455e73;font-size:13px;font-weight:600;letter-spacing:0}
+.mod .pending-ref{color:#925409;font-weight:550}.example-link{display:block;color:#006971;font-size:13px;margin:0 0 14px}
 </style>
 <body><div hidden><svg><symbol viewBox="0 0 16 16" id="plus">
   <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4"/>
@@ -40,7 +41,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.1.0</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.0</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -152,8 +153,30 @@ const keys=['left','right','floor','roof','shelf','front','drawer','end','bottom
 const names=['Costado izquierdo','Costado derecho','Piso','Techo / barras','Repisas','Frentes / puertas','Costados de cajón','Frente y trasera de cajón','Fondo de cajón','Trasera']
 const defaults={total:900,top:20,plinth:100,wall:700,tall:2100,closet:2300,visible3:"Mel. Blanca",inside3:"Mel. Blanca",visible0:'Mel. Arcilla',inside0:'Mel. Blanca',visible1:'Mel. Arcilla',inside1:'Mel. Blanca',visible2:'Mel. Arcilla',inside2:'Mel. Blanca',bars:2,bar:80,limit:12,full:15,gap:2}
 const part=(code,type=0,group='Cocina')=>({...extras,code,type,group,w:940,d:410,count:3,pattern:1,upper:200,slide:0,rail:450,body:18,box:15,face:20,rear:0,doors:2,shelves:1,colors:{},notes:{}})
-let data={version:4,name:'VICHUQUÉN',g:{...defaults},modules:"A B C C' D E F G H I J K L M M' N".split(' ').map((id,i)=>part(id,i?0:1))},index=0,all=false,timer,callback
-const storageKey='recsa.despiece.v1',current=()=>data.modules[index],family=m=>m.type===14?3:m.type===4?2:[3,12,13].includes(m.type)?1:0
+function trialModules(){
+ return types.slice(1).map((_,i)=>{
+  const m=part(String.fromCharCode(65+i),i+1)
+  if(m.type===1){m.d=430;m.rail=350}
+  if(m.type===14){m.d=600;m.pattern=0;m.group='Clóset'}
+  return m
+ })
+}
+function sameDefaults(value,base){
+ if(value===base)return true
+ if(!value||!base||typeof value!=='object'||typeof base!=='object')return false
+ return Object.keys(value).length===Object.keys(base).length&&Object.keys(base).every(k=>sameDefaults(value[k],base[k]))
+}
+function upgradeTrial(project){
+ const old="A B C C' D E F G H I J K L M M' N".split(' ')
+ if(project.name!=='VICHUQUÉN'||project.modules.length!==old.length||
+    project.modules.some((m,i)=>!sameDefaults(m,part(old[i],i?0:1)))||
+    !sameDefaults(project.g,defaults))return project
+ return {...project,modules:trialModules()}
+}
+const needsReference=m=>m.type>1
+const examples=new URLSearchParams(location.search).has('ejemplos')
+let data={version:4,name:'VICHUQUÉN',g:{...defaults},modules:trialModules()},index=0,all=false,timer,callback
+const storageKey=examples?'recsa.ejemplos.v1':'recsa.despiece.v1',current=()=>data.modules[index],family=m=>m.type===14?3:m.type===4?2:[3,12,13].includes(m.type)?1:0
 const backs=[
  {label:'Durolac Ranurado',mm:3,overlap:7},
  {label:'Durolac de Parche',mm:3,overlap:10},
@@ -436,7 +459,7 @@ function changeCode(copy){
 }
 function select(i){index=i;render()}
 function sidebar(){
- $('side').innerHTML='<div class="tag">Proyecto</div><h2>'+e(data.name)+'</h2>'+btn('setup()','Datos generales','sliders2','sidebtn')+'<div class="spread"><strong>Módulos · '+data.modules.length+'</strong>'+btn("setup()","Añadir","plus","link")+'</div><div class="modules">'+data.modules.map((m,i)=>'<button class="mod '+(i===index?'current':'')+'" onclick="select('+i+')"><b>'+e(m.code)+'</b><span>'+types[m.type]+'<small>'+e(m.group)+'</small></span><i class="'+(!m.type?'empty':calc(m).errors.length?'bad':'')+'"></i></button>').join('')+'</div>'
+ $('side').innerHTML='<div class="tag">Proyecto</div><h2>'+e(data.name)+'</h2>'+btn('setup()','Datos generales','sliders2','sidebtn')+(examples?'<a class="example-link" href="?">Volver a mi proyecto</a>':(data.modules.every((m,i)=>m.type===i+1)&&data.modules.length===types.length-1?'':'<a class="example-link" href="?ejemplos">Ver módulos de prueba</a>'))+'<div class="spread"><strong>Módulos · '+data.modules.length+'</strong>'+btn("setup()","Añadir","plus","link")+'</div><div class="modules">'+data.modules.map((m,i)=>'<button class="mod '+(i===index?'current':'')+'" onclick="select('+i+')"><b>'+e(m.code)+'</b><span>'+types[m.type]+'<small>'+e(m.group)+'</small>'+(needsReference(m)?'<small class="pending-ref">Falta referencia</small>':'')+'</span><i class="'+(!m.type?'empty':calc(m).errors.length?'bad':'')+'"></i></button>').join('')+'</div>'
  const sel=document.querySelector('.mod.current'),box=sel.parentNode
  box.scrollTop=sel.offsetTop-box.offsetTop-box.clientHeight/2
  box.scrollLeft=sel.offsetLeft-box.offsetLeft-box.clientWidth/2
@@ -529,6 +552,7 @@ function refresh(){
  let m=current(),r=calc(m),c=config(m)
  $('title').innerHTML='<div class="spread"><div><div class="tag">'+e(data.name)+' / '+e(m.group)+'</div><h1>'+e(m.code)+' · '+types[m.type]+'</h1></div><div class="row">'+btn('changeCode(false)','Código','pencil')+btn('changeCode(true)','Duplicar','layers')+'</div></div>'
  $('preview').innerHTML='<div class="spread"><h2>Vista previa</h2><span class="badge '+(r.errors.length?'warn':'')+'">'+(r.errors.length?'Por revisar':'Medidas calculadas')+'</span></div>'+
+ (needsReference(m)?'<div class="notice warn"><strong>Falta enviar el plano de referencia de este mueble.</strong> El despiece de prueba está pendiente de validación en el taller.</div>':'')+
  (m.type?drawing(m,c,r)+'<div class="sub">Cuerpo sin cubierta ni zócalo · '+(c.roof===3?'Techo completo de '+(family(m)===0?data.g.full:m.body)+' mm':c.roof+(c.roof===1?' barra de ':' barras de ')+data.g.bar+' mm')+' · '+r.usable+' mm útiles</div>'+(r.fronts.length?'<p>Altos terminados de arriba hacia abajo · <b>'+r.fronts.join(' / ')+' mm</b></p>':''):'')+
  (m.type===14?'<p><b>Zona alta · '+r.highH+' mm libres</b></p>':'')+
  (shelfType(m)?'<p>Repisas · <b>'+m.shelves+'</b></p>':'')+
@@ -1257,7 +1281,7 @@ function zip(files){
  const count=u16(parts.length/2)
  return new Blob([...parts,Uint8Array.from(directory),Uint8Array.from([80,75,5,6,0,0,0,0,...count,...count,...u32(directory.length),...u32(offset),0,0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
 }
-try{const local=localStorage.getItem(storageKey);if(local)data=validate(JSON.parse(local))}catch{flash('No se pudo recuperar la sesión anterior.')}
+try{const local=localStorage.getItem(storageKey);if(local)data=validate(upgradeTrial(JSON.parse(local)))}catch{flash('No se pudo recuperar la sesión anterior.')}
 render()
 
 
