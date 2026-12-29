@@ -41,7 +41,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.4</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.5</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -1180,7 +1180,7 @@ function edgeStyles(files,rows){
   return count
  }
  const fill=append('fills',([color])=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+color.slice(1)+'"/><bgColor indexed="64"/></patternFill></fill>')
- const base=append('cellXfs',([color,i])=>'<xf numFmtId="0" fontId="0" fillId="'+(color==='#FFFFFF'?0:fill+i)+'" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>')
+ const base=append('cellXfs',([color,i])=>'<xf numFmtId="0" fontId="0" fillId="'+(color==='#FFFFFF'?0:fill+i)+'" borderId="1" xfId="0" applyBorder="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>')
  files['xl/styles.xml']=styles
  return {legend:[...legend],style:color=>base+used.get(color),palette}
 }
@@ -1320,15 +1320,38 @@ function xlsx(rows){
  const files={...template},path='xl/worksheets/sheet1.xml'
  const {legend,style,palette}=edgeStyles(files,rows)
  const count=Math.max(rows.length,legend.length)
- const noteStyle=Number(files['xl/styles.xml'].match(/<cellXfs count="(\d+)"/)[1])
- files['xl/styles.xml']=files['xl/styles.xml'].replace('<cellXfs count="'+noteStyle+'"','<cellXfs count="'+(noteStyle+1)+'"').replace('</cellXfs>','<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf></cellXfs>')
- const xml=Array.from({length:count},(_,i)=>rows[i]||[]).map((values,i)=>'<row r="'+(i+2)+'" ht="'+Math.min(405,Math.max(21,18*Math.ceil((values[15]||'').length/30)))+'" customHeight="1">' +values.map((v,j)=>{
- const edge=values.edges?.[j-8]
- const fill=j===15?noteStyle:edge?.letter?style(palette.get(edge.name.toLowerCase())?.color||'#FFFFFF'):null
- const tag='<c r="'+String.fromCharCode(65+j)+(i+2)+'"'+(fill==null?'':' s="'+fill+'"')
- return typeof v==='number'?tag+'><v>'+v+'</v></c>':tag+' t="inlineStr"><is><t>'+e(v).replace(/[\x00-\x08\x0b-\x1f]/g,'')+'</t></is></c>'
- }).join('')+(legend[i]?'<c r="Q'+(i+2)+'" s="'+style(legend[i][1])+'" t="inlineStr"><is><t>'+e(legend[i][0])+'</t></is></c>':'')+'</row>').join('')
- files[path]=files[path].replace('A1:P52','A1:Q'+(count+1)).replace('spans="1:16"','spans="1:17"').replace('max="3" width="27"','max="3" width="36"').replace('</cols>','<col min="17" max="17" width="42" customWidth="1"/></cols>').replace('</row>ROWS','<c r="Q1" s="1" t="inlineStr"><is><t>TAPACANTOS</t></is></c></row>ROWS').replace('ROWS',()=>xml).replace('<cols>','<cols><col min="1" max="1" width="22" customWidth="1"/>')
+ // Workshop sheet: A–P is the printed list. Q remains the on-screen edge key.
+ const widths=[13,27,27,15,8.57,8.57,11,11,5,5,5,5,15,15,16,34,27]
+ const cols=widths.map((width,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+width+'" customWidth="1"'+(i>=12&&i<=14?' hidden="1"':'')+'/>').join('')
+ const styles='xl/styles.xml'
+ const base=Number(files[styles].match(/<cellXfs count="(\d+)"/)[1])
+ const makeStyle=center=>'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center" horizontal="'+(center?'center':'left')+'"/></xf>'
+ files[styles]=files[styles]
+  .replace('<borders count="1">','<borders count="2">')
+  .replace('</borders>','<border><left/><right/><top/><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders>')
+  .replace('<cellXfs count="'+base+'"','<cellXfs count="'+(base+2)+'"')
+  .replace('</cellXfs>',makeStyle(false)+makeStyle(true)+'</cellXfs>')
+ files['xl/sharedStrings.xml']=files['xl/sharedStrings.xml'].replace('ESPEZOR','ESPES').replace('CANTIDAD','CANT')
+ const xml=Array.from({length:count},(_,i)=>{
+  const values=rows[i]||[]
+  const lines=Math.max(1,...[0,1,2,3,15].map(j=>Math.ceil((values[j]||'').length/(widths[j]-2))))
+  const cells=values.map((v,j)=>{
+   const edge=values.edges?.[j-8]
+   const fill=edge?.letter?style(palette.get(edge.name.toLowerCase())?.color||'#FFFFFF'):base+Number(j>=4&&j<=14)
+   const tag='<c r="'+String.fromCharCode(65+j)+(i+2)+'" s="'+fill+'"'
+   return typeof v==='number'?tag+'><v>'+v+'</v></c>':tag+' t="inlineStr"><is><t>'+e(v).replace(/[\x00-\x08\x0b-\x1f]/g,'')+'</t></is></c>'
+  }).join('')
+  const key=legend[i]?'<c r="Q'+(i+2)+'" s="'+style(legend[i][1])+'" t="inlineStr"><is><t>'+e(legend[i][0])+'</t></is></c>':''
+  return '<row r="'+(i+2)+'" ht="'+Math.min(405,Math.max(21,18*lines))+'" customHeight="1">'+cells+key+'</row>'
+ }).join('')
+ files[path]=files[path]
+  .replace('<dimension ','<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ')
+  .replace('A1:P52','A1:Q'+(count+1)).replace('spans="1:16"','spans="1:17"')
+  .replace(/<cols>.*?<\/cols>/,'<cols>'+cols+'</cols>')
+  .replace('</row>ROWS','<c r="Q1" s="1" t="inlineStr"><is><t>TAPACANTOS</t></is></c></row>ROWS')
+  .replace('ROWS',()=>xml)
+  .replace('</worksheet>','<pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>')
+ files['xl/workbook.xml']=files['xl/workbook.xml'].replace('</workbook>',()=>'<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">Despieces!$A$1:$P$'+(rows.length+1)+'</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">Despieces!$1:$1</definedName></definedNames></workbook>')
  return zip(files)
 }
 function zip(files){
