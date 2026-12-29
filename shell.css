@@ -775,11 +775,6 @@ body {
 .nav-trials {
   margin-top: auto;
 }
-.nav-trials .trial-external {
-  margin-left: auto;
-  width: 15px;
-  height: 15px;
-}
 .nav-trials button:disabled {
   cursor: default;
   opacity: 1;
