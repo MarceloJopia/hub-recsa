@@ -151,7 +151,7 @@ const keys=['left','right','floor','roof','shelf','front','drawer','end','bottom
 const names=['Costado izquierdo','Costado derecho','Piso','Techo / barras','Repisas','Frentes / puertas','Costados de cajón','Frente y trasera de cajón','Fondo de cajón','Trasera']
 const defaults={total:900,top:20,plinth:100,wall:700,tall:2100,closet:2300,visible3:"Mel. Blanca",inside3:"Mel. Blanca",visible0:'Mel. Arcilla',inside0:'Mel. Blanca',visible1:'Mel. Arcilla',inside1:'Mel. Blanca',visible2:'Mel. Arcilla',inside2:'Mel. Blanca',bars:2,bar:80,limit:12,full:15,gap:2}
 const part=(code,type=0,group='Cocina')=>({...extras,code,type,group,w:940,d:410,count:3,pattern:1,upper:200,slide:0,rail:450,body:18,box:15,face:20,rear:0,doors:2,shelves:1,colors:{},notes:{}})
-let data={version:2,name:'VICHUQUÉN',g:{...defaults},modules:"A B C C' D E F G H I J K L M M' N".split(' ').map((id,i)=>part(id,i?0:1))},index=0,all=false,timer,callback
+let data={version:3,name:'VICHUQUÉN',g:{...defaults},modules:"A B C C' D E F G H I J K L M M' N".split(' ').map((id,i)=>part(id,i?0:1))},index=0,all=false,timer,callback
 const storageKey='recsa.despiece.v1',current=()=>data.modules[index],family=m=>m.type===14?3:m.type===4?2:[3,12,13].includes(m.type)?1:0
 const backs=[
  {label:'Durolac Ranurado',mm:3,overlap:7},
@@ -195,17 +195,17 @@ function cutSize(m,row,continuous){
  const id=grouped?'grain':row.id
  const thick=j=>Number(edgeFor(m,id,j).letter.toUpperCase()==='G')
  // L edges run along the length, so their thickness reduces the width.
- // The continuous blank is rotated relative to its individual fronts.
+ // Vertical fronts keep the same axes when grouped.
  const along=thick(0)+thick(1),across=thick(2)+thick(3)
- values[6]-=grouped?along:across
- values[7]-=grouped?across:along
+ values[6]-=across
+ values[7]-=along
  return {...row,values}
 }
 function grainBlank(m,rows){
  const fronts=rows.filter(row=>/^front\d+$/.test(row.id))
  const groups=[]
  for(const {values:v} of fronts){
-  const dims=v[7]+'x'+v[6]
+  const dims=v[6]+'x'+v[7]
   const prev=groups.at(-1)
   if(prev?.dims===dims)prev.count++
   else groups.push({dims,count:1})
@@ -214,8 +214,8 @@ function grainBlank(m,rows){
  const instruction='Cortar '+cuts.slice(0,-1).join(', ')+(cuts.length>1?' y ':'')+cuts.at(-1)
  const values=fronts[0].values.slice()
  values[2]='Frentes de cajón · Veta continua'
- values[6]=fronts.reduce((sum,f)=>sum+f.values[7],0)+(m.grainExtra??30)
- values[7]=fronts[0].values[6]
+ values[6]=fronts.reduce((sum,f)=>sum+f.values[6],0)+(m.grainExtra??30)
+ values[7]=fronts[0].values[7]
  const notes=fronts.map((f,i)=>m.notes[f.id]?.[4]?'Frente '+(i+1)+' · '+m.notes[f.id][4]:'').filter(Boolean)
  return {id:'grain',values,instruction:[instruction,...notes].join(' · ')}
 }
@@ -348,10 +348,10 @@ function calc(m){
    offset+=front
    if(end<=0)errors.push('Cajón '+(j+1)+' sin altura suficiente para las holguras.')
    const piece=(i,q,l,a,desc)=>add(i,q,l,a,i===5?m.face:m.box,desc+' '+(j+1),keys[i]+j)
-   piece(5,1,(closet?x:w)-frontAllowance,front,'Frente cajón')
-   piece(6,2,length,side,'Costado cajón')
-   piece(7,2,inside,end,'Frente / trasera interior')
-   piece(8,1,inside,length,'Fondo cajón')
+   piece(5,1,front,(closet?x:w)-frontAllowance,'Frente cajón')
+   piece(6,2,side,length,'Costado cajón')
+   piece(7,2,end,inside,'Frente / trasera interior')
+   piece(8,1,inside,length-2*m.box,'Fondo cajón')
   }
   fittings.push('Altos de costado · '+boxes.map(q=>q.side).join(' / ')+' mm')
   fittings.push('Frente interior y trasera · '+boxes.map(q=>q.end).join(' / ')+' mm')
@@ -412,7 +412,7 @@ function setup(fresh=false){
  '<h3>Materiales por familia</h3>'+grid(groups.map((name,i)=>['visible','inside'].map((k,j)=>field(k+i,name+' · '+(j?'interior':'vistos'),g[k+i],'text')).join('')).join(''))+
  '<h3>Alturas y cubierta · mm</h3>'+grid(nums(g,[['total','Altura total base'],['top','Espesor cubierta'],['plinth','Zócalo',0],['wall','Altura mural'],['tall','Altura alacena'],['closet','Altura clóset']]))+
  '<div id="formula" class="notice info"></div><details><summary>Reglas provisionales de cálculo</summary>'+grid(nums(g,[['limit','Techo completo hasta (mm)'],['full','Espesor techo completo'],['bars','Barras de techo',1,2],['bar','Ancho de barra'],['gap','Separación vertical de frentes',0]]))+
- '<p class="sub">El piso y el techo van entre costados. La profundidad incluye el frente. El fondo del cajón va entre los costados. Las correderas determinan las holguras. Se redondea el alto del costado hacia abajo cada 5 mm. Las repisas descuentan 2 mm al ancho y 10 mm al fondo útil. Confirma las medidas con el taller.</p></details>',v=>{
+ '<p class="sub">El piso y el techo van entre costados. La profundidad incluye el frente. El fondo del cajón va entre los costados, el frente interior y la trasera. Las correderas determinan las holguras. Se redondea el alto del costado hacia abajo cada 5 mm. Las repisas descuentan 2 mm al ancho y 10 mm al fondo útil. Confirma las medidas con el taller.</p></details>',v=>{
  const ids=codes(v.codes),next={}
  if(!v.name.trim()||!v.group.trim())throw Error('Falta el nombre o grupo.')
  for(const k in defaults){if(!v[k].trim())throw Error('Completa los materiales.');next[k]=typeof g[k]==='number'?+v[k]:v[k].trim()}
@@ -420,7 +420,7 @@ function setup(fresh=false){
  const removed=data.modules.filter(m=>!ids.includes(m.code))
  if((fresh||removed.length)&&!confirm(fresh?'¿Reemplazar el proyecto actual? Guarda una copia antes de continuar.':'¿Quitar estos módulos y sus ajustes? '+removed.map(m=>m.code).join(', ')))throw Error('No se modificó el proyecto.')
  const id=current().code
- data={version:2,name:v.name.trim(),g:next,modules:ids.map(code=>(!fresh&&data.modules.find(m=>m.code===code))||part(code,0,v.group.trim()))}
+ data={version:3,name:v.name.trim(),g:next,modules:ids.map(code=>(!fresh&&data.modules.find(m=>m.code===code))||part(code,0,v.group.trim()))}
  index=fresh?0:Math.max(0,ids.indexOf(id));all=false
  })
  const formula=()=>{const v=Object.fromEntries(new FormData($('form')));$('formula').textContent='Cuerpo base · '+v.total+' − '+v.top+' − '+v.plinth+' = '+(v.total-v.top-v.plinth)+' mm · '+(+v.top<=+v.limit?'Techo completo de '+v.full+' mm':v.bars+' barra(s) de '+v.bar+' mm')}
@@ -535,7 +535,7 @@ function refresh(){
  (r.warnings?.length?'<div class="notice warn" role="status">'+r.warnings.map(e).join('<br>')+'</div>':'')+
  (hardware[m.type]?'<div class="notice warn">'+hardware[m.type]+'</div>':'')+
  (r.errors.length?'<div class="notice err" role="alert">'+r.errors.map(e).join('<br>')+'</div>':'')+
- '<div class="notice info">Prototipo · Confirma holguras, ranuras y descuentos de herrajes antes de cortar. '+(drawers(m)?'Fondo entre los costados. Comprueba las holguras del herraje.':'')+'</div>'
+ '<div class="notice info">Prototipo · Confirma holguras, ranuras y descuentos de herrajes antes de cortar. '+(drawers(m)?'Fondo interior por los cuatro lados. Comprueba las holguras del herraje.':'')+'</div>'
  r.boxes?.forEach((q,i)=>{const input=$('fields').querySelector('[name=sideH'+i+']');if(input)input.placeholder='Auto · '+q.auto})
  const profileField=$('fields').querySelector('[name=color_profile]')
  if(profileField)profileField.placeholder=c.colors[5]
@@ -576,7 +576,7 @@ function explodedView(r,m){
  }
  function board(id,n,x,y,z,dir,anchor){
   const v=pieces[id],[t,,l,a]=v.slice(4)
-  const [width,depth,height]=({flat:[l,a,t],vertical:[t,a,l],back:[a,t,l],front:[l,t,a],side:[t,l,a]})[dir]
+  const [width,depth,height]=({flat:[l,a,t],vertical:[t,a,l],back:[a,t,l]})[dir]
   const color=id==='back'&&v[3]==='Durolac'?'#e2f2fc':shade(v[3])
   solid(x,y,z,width,depth,height,color,id,n)
   const pos=point(x+anchor[0]*width,y+anchor[1]*depth,z+anchor[2]*height)
@@ -614,12 +614,12 @@ function explodedView(r,m){
   X=709-scale*(w+dx*depths[i])/2
   Y=cursor+rises[i]*scale
   const x=(w-width)/2
-  board(bottom,N[5],x+th,f,z+q.side,'flat',[.45,.87,0])
-  board(end,N[4],x+th,f+depth-th,z,'front',[.42,0,.36])
-  board(side,N[2],x,f,z,'side',[1,.7,.28])
-  board(side,N[3],x+width-th,f,z,'side',[1,.5,.48])
-  board(end,N[1],x+th,f,z,'front',[.82,1,0])
-  board(front,N[0],(w-pieces[front][6])/2,0,0,'front',[.37,0,.54])
+  board(bottom,N[5],x+th,f+th,z+q.end-pieces[bottom][4],'flat',[.45,.87,0])
+  board(end,N[4],x+th,f+depth-th,z,'back',[.42,0,.36])
+  board(side,N[2],x,f,z,'vertical',[1,.7,.28])
+  board(side,N[3],x+width-th,f,z,'vertical',[1,.5,.48])
+  board(end,N[1],x+th,f,z,'back',[.82,1,0])
+  board(front,N[0],(w-pieces[front][7])/2,0,0,'back',[.37,0,.54])
   const [ax,ay]=origins[i],by=Y+r.fronts[i]*dz*scale/2
   guides+='<path d="M'+(ax+4)+' '+ay+' H'+(ax+15)+' L'+(X-15)+' '+by+' H'+(X-4)+'" fill="none" stroke="#5489ac" stroke-width="1.4" stroke-dasharray="6 4"/>'
   cursor=Y+r.fronts[i]*dz*scale+gap
@@ -975,7 +975,7 @@ function edgeFor(m,id,j){
  const kind=id.replace(/\d+$/,'')
  const face=['door','front','grain','stile','rail','blind'].includes(kind)
  const drawer=kind==='drawer'||kind==='end'
- const standard=face?'G':side||((horizontal||drawer)&&j<2)?'D':''
+ const standard=face?'G':side||(horizontal&&j<2)||(drawer&&j>=2)?'D':''
  const letter=m.notes[id]?.[j]??standard
  const own=finishName(c.colors[face?5:keys.indexOf(kind)]||'Blanco')
  const frontEdge=j===0&&((horizontal&&id!=='roofRear')||(side&&own==='Blanco'&&family(m)===0))
@@ -1037,7 +1037,7 @@ function list(){
   const edge=edgeFor(row.m,row.id,j)
   return '<td class="edgeCell"><div><input aria-label="'+edgeLabels[j]+' fila '+(i+1)+'" data-i="'+i+'" data-j="'+j+'" maxlength="1" value="'+e(edge.letter)+'"><button type="button" aria-label="Configurar '+edgeLabels[j]+' fila '+(i+1)+'" data-row="'+i+'" data-edge="'+j+'">▾</button></div></td>'
  }
- $('list').innerHTML='<section class="panel"><div class="spread"><div><h2>Despiece · '+rows.reduce((a,r)=>a+r.values[5],0)+' piezas</h2><small>Medidas de corte · Holgura de ancho de 3 mm por puerta o frente · −1 mm por canto G<br>D delgado 0,45 mm · G grueso 1,5 mm · Vacío sin canto<br>Costados, piso y techo · L1 frontal, L2 posterior. Interior de cajón · L1 arriba, L2 abajo.</small></div><div class="row">'+btn('setProjectScope(false)','Módulo '+e(current().code),'',all?'':'primary')+btn('setProjectScope(true)','Todo el proyecto','',all?'primary':'')+'</div></div>'+
+ $('list').innerHTML='<section class="panel"><div class="spread"><div><h2>Despiece · '+rows.reduce((a,r)=>a+r.values[5],0)+' piezas</h2><small>Medidas de corte · Holgura de ancho de 3 mm por puerta o frente · −1 mm por canto G<br>D delgado 0,45 mm · G grueso 1,5 mm · Vacío sin canto<br>Costados, piso y techo · L1 frontal, L2 posterior. Costados y frentes del cajón y traseras · A1 arriba, A2 abajo.<br>Largo según orientación de veta · Alto en piezas verticales y ancho en horizontales.</small></div><div class="row">'+btn('setProjectScope(false)','Módulo '+e(current().code),'',all?'':'primary')+btn('setProjectScope(true)','Todo el proyecto','',all?'primary':'')+'</div></div>'+
  (rows.length?'<div id="edgeKey" class="row"></div><div class="tbl"><table><thead><tr>'+['Grupo','Módulo','Nombre de pieza','Material','Espesor','Cant.','Largo','Ancho',...edgeLabels,'Nota'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.values.map(v=>'<td>'+e(v)+'</td>').join('')+edgeLabels.map((_,j)=>edgeCell(row,i,j)).join('')+'<td>'+(row.instruction?'<div style="width:235px;white-space:normal;font-weight:600;color:#006d70;margin-bottom:4px">'+e(row.instruction)+'</div>':'')+'<input aria-label="Nota fila '+(i+1)+'" class="note" maxlength="150" data-i="'+i+'" data-j="4" value="'+e(row.m.notes[row.id]?.[4])+'"></td></tr>').join('')+'</tbody></table></div>':'<p>Selecciona un tipo de mueble para ver las piezas.</p>')+'</section>'
  function paint(){
   const legend=new Map()
@@ -1167,7 +1167,7 @@ function download(name,blob){
 }
 function backup(){download(data.name+' - proyecto.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))}
 function validate(p){
- if(![1,2].includes(p.version)||typeof p.name!=='string'||!p.name.trim()||!Array.isArray(p.modules)||!p.modules.length)throw Error()
+ if(![1,2,3].includes(p.version)||typeof p.name!=='string'||!p.name.trim()||!Array.isArray(p.modules)||!p.modules.length)throw Error()
  function check(o,original){
  for(const k in original){
  if(typeof original[k]==='number'&&(!Number.isInteger(o[k])||o[k]<0||o[k]>6000))throw Error()
@@ -1196,9 +1196,16 @@ function validate(p){
  if(ids[i]!==m.code||!m.colors||!m.notes||!types[m.type]||m.count<1||m.count>15||m.doors<1||m.doors>8||!m.d||!m.w||m.rear>=backs.length||m.pattern>1||m.slide>1)throw Error()
  for(const k of ['h','clearance','roof'])if(m[k]!=null&&!Number.isInteger(m[k]))throw Error()
  for(const k of ['inside','visible',...Object.keys(m.colors)])if(typeof (m.colors[k]??m[k]??'')!=='string')throw Error()
+ // Keep saved edge overrides on the same physical edges after rotating drawer rows.
+ if(p.version<3)for(const table of [m.notes,m.edgeColors||{}]){
+  for(const [id,row] of Object.entries(table)){
+   if(/^(front|drawer|end)\d+$/.test(id)&&Array.isArray(row))
+    table[id]=[row[2],row[3],row[0],row[1],...row.slice(4)]
+  }
+ }
  for(const row of Object.values(m.notes))if(!Array.isArray(row)||row.some(a=>a!=null&&typeof a!=='string'))throw Error()
  })
- p.version=2
+ p.version=3
  return p
 }
 $('load').onchange=async ev=>{
