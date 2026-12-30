@@ -30,6 +30,7 @@
       detailBodyStyles = null,
       projectMaterials = {},
       materialItems = {},
+      summaryReady = false,
       projectFilesCount = {},
       detailFiles = [],
       detailHistory = [],
@@ -1778,6 +1779,8 @@
       return `<nav class="project-jumps" aria-label="Secciones del proyecto">
         <div>${links}${p.archived_at ? "" : `<button type="button" data-route="calendar">${HubUI.icon("calendar3")} Ver Gantt</button>
           <button type="button" data-route="materials">${HubUI.icon("cart3")} Lista de compra</button>`}</div>
+        <button type="button" data-action="project-summary" aria-label="Descargar resumen del proyecto en PDF"
+          title="Descargar resumen del proyecto en PDF">${HubUI.icon("download")} Resumen PDF</button>
         <button type="button" data-pin aria-pressed="${pinned}" title="${pinned ? "Desfijar de Inicio" : "Fijar en Inicio"}" aria-label="${pinned ? "Desfijar de Inicio" : "Fijar en Inicio"}">${HubUI.icon("pin-angle")}</button>
         <button type="button" data-copy-link aria-label="Copiar enlace del proyecto" title="Copiar enlace del proyecto">${HubUI.icon("link-45deg")}</button>
       </nav>`;
@@ -3373,6 +3376,7 @@
         draw();
         return;
       }
+      summaryReady = false;
       var extraTimer = setTimeout(function () {
         if (token !== loadToken || !host || !host.querySelector(".projects-page")) return;
         errorText =
@@ -3486,6 +3490,7 @@
             });
           setupSignalRealtime();
           errorText = extraErrors.join(" ");
+          summaryReady = !results[1].error && !results[0].error;
           draw();
         })
         .catch(function (error) {
@@ -3662,6 +3667,20 @@
         descriptionCollapsed = !descriptionCollapsed;
         draw();
         return;
+      }
+      if (actionNode?.dataset.action === "project-summary") {
+        const project = projects.find(p => String(p.id) === String(detailProjectId));
+        if (!project || (authUser && !summaryReady))
+          return HubUI.notify("La lista de compras aún no está disponible. Espera o recarga el proyecto.", true);
+        if (detailPortal.querySelector('form[data-changed="true"]'))
+          return HubUI.notify("Guarda los cambios del proyecto antes de descargar el resumen.", true);
+        return MaterialPrint.download(actionNode, project, projectItemsFor(detailProjectId), {
+          client: project.client_name,
+          address: project.address,
+          description: project.description,
+          dates: [project.start_date, project.sale_date, installationStart(project), project.delivery_date],
+          definitions: projectMaterialDefinitions(project),
+        });
       }
       if (actionNode?.dataset.action === "print-materials") {
         const project = projects.find(p => String(p.id) === String(detailProjectId));
