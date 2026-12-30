@@ -21,6 +21,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
 .samples button[aria-pressed=true]{box-shadow:0 0 0 2px #006e70}
 .logo .app-version{display:inline-block;vertical-align:middle;margin-left:5px;padding:3px 7px;border-radius:6px;background:#edf3f7;color:#455e73;font-size:13px;font-weight:600;letter-spacing:0}
 .mod .pending-ref{color:#925409;font-weight:550}.example-link{display:block;color:#006971;font-size:13px;margin:0 0 14px}
+.tape-summary{margin:16px 0;padding:14px;background:#f4f8fa;border-radius:10px}.tape-line{display:grid;grid-template-columns:1fr auto auto;grid-template-columns:minmax(0,1fr) minmax(72px,18%) minmax(85px,18%);font-size:13px;font-variant-numeric:tabular-nums;border-bottom:1px solid #dde6ed;padding:8px 0;overflow-wrap:anywhere}.tape-line>:not(:first-child){text-align:right}.tape-line strong{color:#006964}.tape-line i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;border:1px solid #0002}.tape-summary small{display:block;margin-top:8px}
 </style>
 <body><div hidden><svg><symbol viewBox="0 0 16 16" id="plus">
   <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4"/>
@@ -41,7 +42,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.4.0</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.5.0</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -253,7 +254,7 @@ function grainBlank(m,rows){
  values[6]=fronts.reduce((sum,f)=>sum+f.values[6],0)+(m.grainExtra??30)
  values[7]=fronts[0].values[7]
  const notes=fronts.map((f,i)=>m.notes[f.id]?.[4]?'Frente '+(i+1)+' · '+m.notes[f.id][4]:'').filter(Boolean)
- return {id:'grain',values,instruction:[instruction,...notes].join(' · ')}
+ return {id:'grain',values,grain:{count:fronts.length,margin:m.grainExtra??30},instruction:[instruction,...notes].join(' · ')}
 }
 function groupBottoms(m,rows){
  const bottoms=rows.filter(row=>/^bottom\d+$/.test(row.id))
@@ -1073,6 +1074,64 @@ function enlargeGeneral(){
 
 
 
+function tapeTotals(rows){
+ const groups=new Map()
+ for(const row of rows){
+  const {margin,count}=row.grain||{margin:0,count:1}
+  row.edges.forEach((edge,j)=>{
+   const label=tapeLabel(edge)
+   if(!label)return
+   const key=label.toLowerCase()
+   if(!groups.has(key))groups.set(key,{label,name:edge.name,mm:0})
+   // F already includes the number of modules. Only band the finished fronts.
+   groups.get(key).mm+=row[5]*(j<2?row[6]-margin:row[7]*count)
+  })
+ }
+ return [...groups.values()].sort((a,b)=>a.label.localeCompare(b.label,'es'))
+}
+function tapeLabel({name,letter}){
+ if(!letter||name==='Blanco')return ''
+ return name+' · '+(letter.toUpperCase()==='D'?'D 0,45 mm':'G 1,5 mm')
+}
+function tapePanel(mods,palette){
+ const totals=tapeTotals(mods.filter(m=>m.type).flatMap(rowsFor))
+ const fmt=n=>n.toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:4})+' m'
+ return '<details class="tape-summary" open><summary>Tapacantos de color · '+(all?'Todo el proyecto':'Módulo '+e(current().code))+'</summary>'+
+ (totals.length?'<div class="tape-line"><b>Color y espesor</b><b>Neto</b><b>Con 20 %</b></div>'+totals.map(({label,name,mm})=>
+ '<div class="tape-line"><span><i style="background:'+palette.get(name.toLowerCase()).color+'"></i>'+e(label)+'</span><span>'+fmt(mm/1000)+'</span><strong>'+fmt(mm*12/10000)+'</strong></div>').join(''):'<p>Sin tapacantos de color.</p>')+
+ '<small>Incluye todas las unidades. Se excluyen los cantos blancos y el margen de corte de la veta continua.</small></details>'
+}
+function formulaCell(ref,style,formula,value){
+ return '<c r="'+ref+'" s="'+style+'"><f>'+e(formula)+'</f><v>'+value+'</v></c>'
+}
+function tapeHelpers(values,n){
+ const {count,margin}=values.grain||{count:1,margin:0}
+ const labels=values.edges.map(tapeLabel)
+ const longs=labels.slice(0,2).filter(Boolean).length,shorts=labels.slice(2).filter(Boolean).length
+ const length=margin?'(G'+n+'-'+margin+')':'G'+n
+ const width=count>1?'H'+n+'*'+count:'H'+n
+ const mm=(longs*(values[6]-margin)+shorts*values[7]*count)*values[5]
+ const total=formulaCell('O'+n,3,'(M'+n+'*'+length+'+N'+n+'*'+width+')*F'+n,mm)
+ // Keep the four finishes separate for mixed boards. T:W are hidden band labels.
+ const unique=[...new Set(labels.filter(Boolean))]
+ if(unique.length===1){
+  const key='<c r="T'+n+'" t="inlineStr"><is><t>'+e(unique[0])+'</t></is></c>'
+  return {longs,shorts,total,extra:key+formulaCell('X'+n,3,'O'+n,mm)}
+ }
+ const keys=labels.map((label,j)=>label?'<c r="'+'TUVW'[j]+n+'" t="inlineStr"><is><t>'+e(label)+'</t></is></c>':'').join('')
+ const lengths=labels.map((label,j)=>label?formulaCell(['X','Y','Z','AA'][j]+n,3,
+  (j<2?length:width)+'*F'+n,(j<2?values[6]-margin:values[7]*count)*values[5]):'').join('')
+ return {longs,shorts,total,extra:keys+lengths}
+}
+function tapeSummaryCell(item,n,last,style){
+ if(!item)return ''
+ const {label,mm}=item
+ const ref='Q'+n
+ const sum='SUMIF(T2:W'+last+',Q'+n+',X2:AA'+last+')/1000'
+ return '<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t>'+e(label)+'</t></is></c>'+
+  formulaCell('R'+n,3,sum,mm/1000)+formulaCell('S'+n,3,'R'+n+'*1.2',mm*12/10000)
+}
+
 const edgeLabels=['L1','L2','A1','A2']
 const sidePart=id=>id==='left'||id==='right'
 function finishName(value){
@@ -1133,6 +1192,7 @@ function rowsFor(m){
  return calc(m).cutRows.map(row=>{
   const edges=edgeLabels.map((_,j)=>edgeFor(m,row.id,j))
   const values=[...row.values,...edges.map(v=>v.letter),'','','',[row.instruction,m.notes[row.id]?.[4]].filter(Boolean).join(' · ')]
+  if(row.grain)Object.defineProperty(values,'grain',{value:row.grain})
   Object.defineProperty(values,'edges',{value:edges})
   return values
  })
@@ -1148,7 +1208,7 @@ function list(){
   return '<td class="edgeCell"><div><input aria-label="'+edgeLabels[j]+' fila '+(i+1)+'" data-i="'+i+'" data-j="'+j+'" maxlength="1" value="'+e(edge.letter)+'"><button type="button" aria-label="Configurar '+edgeLabels[j]+' fila '+(i+1)+'" data-row="'+i+'" data-edge="'+j+'">▾</button></div></td>'
  }
  $('list').innerHTML='<section class="panel"><div class="spread"><div><h2>Despiece · '+rows.reduce((a,r)=>a+r.values[5],0)+' piezas'+(mods.some(m=>m.units>1)?' · '+mods.reduce((n,m)=>n+(m.type?(m.units??1):0),0)+' unidades':'')+'</h2><small>Medidas de corte · Holgura de ancho de 3 mm por puerta o frente · −1 mm por canto G<br>D delgado 0,45 mm · G grueso 1,5 mm · Vacío sin canto<br>Costados, piso y techo · L1 frontal, L2 posterior. Interior del cajón · L1 arriba, L2 abajo.<br>Largo en costados de cajón · Profundidad. Largo en frente interior y trasera de cajón · Ancho.</small></div><div class="row">'+btn('setProjectScope(false)','Módulo '+e(current().code),'',all?'':'primary')+btn('setProjectScope(true)','Todo el proyecto','',all?'primary':'')+btn('downloadVisible()','Descargar plantilla Excel','file-earmark-excel')+'</div></div>'+
- (rows.length?'<div id="edgeKey" class="row"></div><div class="tbl"><table><thead><tr>'+['Grupo','Módulo','Nombre de pieza','Material','Espesor','Cant.','Largo','Ancho',...edgeLabels,'Nota'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.values.map(v=>'<td>'+e(v)+'</td>').join('')+edgeLabels.map((_,j)=>edgeCell(row,i,j)).join('')+'<td>'+(row.instruction?'<div style="width:235px;white-space:normal;font-weight:600;color:#006d70;margin-bottom:4px">'+e(row.instruction)+'</div>':'')+'<input aria-label="Nota fila '+(i+1)+'" class="note" maxlength="150" data-i="'+i+'" data-j="4" value="'+e(row.m.notes[row.id]?.[4])+'"></td></tr>').join('')+'</tbody></table></div>':'<p>Selecciona un tipo de mueble para ver las piezas.</p>')+'</section>'
+ (rows.length?tapePanel(mods,palette)+'<div id="edgeKey" class="row"></div><div class="tbl"><table><thead><tr>'+['Grupo','Módulo','Nombre de pieza','Material','Espesor','Cant.','Largo','Ancho',...edgeLabels,'Nota'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.values.map(v=>'<td>'+e(v)+'</td>').join('')+edgeLabels.map((_,j)=>edgeCell(row,i,j)).join('')+'<td>'+(row.instruction?'<div style="width:235px;white-space:normal;font-weight:600;color:#006d70;margin-bottom:4px">'+e(row.instruction)+'</div>':'')+'<input aria-label="Nota fila '+(i+1)+'" class="note" maxlength="150" data-i="'+i+'" data-j="4" value="'+e(row.m.notes[row.id]?.[4])+'"></td></tr>').join('')+'</tbody></table></div>':'<p>Selecciona un tipo de mueble para ver las piezas.</p>')+'</section>'
  function paint(){
   const legend=new Map()
   for(const input of $('list').querySelectorAll('.edgeCell input')){
@@ -1187,13 +1247,12 @@ function list(){
  }
 }
 function edgeStyles(files,rows){
- const palette=edgePalette(),used=new Map(),legend=new Map()
+ const palette=edgePalette(),used=new Map()
  for(const row of rows)for(const edge of row.edges||[]){
   if(!edge.letter)continue
   const finish=palette.get(edge.name.toLowerCase())||{name:'Blanco',color:'#FFFFFF'}
   if(!used.has(finish.color))used.set(finish.color,used.size)
-  const text=finish.name+' · '+edge.letter+' '+(edge.letter==='D'?'0,45 mm':edge.letter==='G'?'1,5 mm':'')
-  legend.set(text,finish.color)
+
  }
  let styles=files['xl/styles.xml']
  function append(key,build){
@@ -1204,7 +1263,7 @@ function edgeStyles(files,rows){
  const fill=append('fills',([color])=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+color.slice(1)+'"/><bgColor indexed="64"/></patternFill></fill>')
  const base=append('cellXfs',([color,i])=>'<xf numFmtId="0" fontId="0" fillId="'+(color==='#FFFFFF'?0:fill+i)+'" borderId="1" xfId="0" applyBorder="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>')
  files['xl/styles.xml']=styles
- return {legend:[...legend],style:color=>base+used.get(color),palette}
+ return {legend:tapeTotals(rows),style:color=>base+used.get(color),palette}
 }
 
 
@@ -1446,8 +1505,8 @@ function xlsx(rows){
  const {legend,style,palette}=edgeStyles(files,rows)
  const count=Math.max(rows.length,legend.length)
  // Workshop sheet: A–P is the printed list. Q remains the on-screen edge key.
- const widths=[13,27,27,15,8.57,8.57,11,11,5,5,5,5,15,15,16,34,27]
- const cols=widths.map((width,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+width+'" customWidth="1"'+(i>=12&&i<=14?' hidden="1"':'')+'/>').join('')
+ const widths=[13,27,27,15,8.57,8.57,11,11,5,5,5,5,15,15,16,34,32,16,19,22,22,22,22,14,14,14,14]
+ const cols=widths.map((width,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+width+'" customWidth="1"'+((i>=12&&i<=14)||i>=19?' hidden="1"':'')+'/>').join('')
  const styles='xl/styles.xml'
  const base=Number(files[styles].match(/<cellXfs count="(\d+)"/)[1])
  const makeStyle=center=>'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center" horizontal="'+(center?'center':'left')+'"/></xf>'
@@ -1456,24 +1515,29 @@ function xlsx(rows){
   .replace('</borders>','<border><left/><right/><top/><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders>')
   .replace('<cellXfs count="'+base+'"','<cellXfs count="'+(base+2)+'"')
   .replace('</cellXfs>',makeStyle(false)+makeStyle(true)+'</cellXfs>')
- files['xl/sharedStrings.xml']=files['xl/sharedStrings.xml'].replace('ESPEZOR','ESPES').replace('CANTIDAD','CANT')
+ files['xl/sharedStrings.xml']=files['xl/sharedStrings.xml'].replace('ESPEZOR','ESPES').replace('CANTIDAD','CANT').replace('MTS. DE TPC','TPC (mm)')
  const xml=Array.from({length:count},(_,i)=>{
   const values=rows[i]||[]
   const lines=Math.max(1,...[0,1,2,3,15].map(j=>Math.ceil((values[j]||'').length/(widths[j]-2))))
+  const tape=rows[i]?tapeHelpers(values,i+2):null
   const cells=values.map((v,j)=>{
+   if(j===12)v=tape.longs
+   if(j===13)v=tape.shorts
+   if(j===14)return tape.total
    const edge=values.edges?.[j-8]
    const fill=edge?.letter?style(palette.get(edge.name.toLowerCase())?.color||'#FFFFFF'):base+Number(j>=4&&j<=14)
    const tag='<c r="'+String.fromCharCode(65+j)+(i+2)+'" s="'+fill+'"'
    return typeof v==='number'?tag+'><v>'+v+'</v></c>':tag+' t="inlineStr"><is><t>'+e(v).replace(/[\x00-\x08\x0b-\x1f]/g,'')+'</t></is></c>'
   }).join('')
-  const key=legend[i]?'<c r="Q'+(i+2)+'" s="'+style(legend[i][1])+'" t="inlineStr"><is><t>'+e(legend[i][0])+'</t></is></c>':''
-  return '<row r="'+(i+2)+'" ht="'+Math.min(405,Math.max(21,18*lines))+'" customHeight="1">'+cells+key+'</row>'
+  const item=legend[i]
+  const key=item?tapeSummaryCell(item,i+2,rows.length+1,style(palette.get(item.name.toLowerCase()).color)):''
+  return '<row r="'+(i+2)+'" ht="'+Math.min(405,Math.max(21,18*lines))+'" customHeight="1">'+cells+key+(tape?.extra||'')+'</row>'
  }).join('')
  files[path]=files[path]
   .replace('<dimension ','<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ')
-  .replace('A1:P52','A1:Q'+(count+1)).replace('spans="1:16"','spans="1:17"')
+  .replace('A1:P52','A1:AA'+(count+1)).replace('spans="1:16"','spans="1:27"')
   .replace(/<cols>.*?<\/cols>/,'<cols>'+cols+'</cols>')
-  .replace('</row>ROWS','<c r="Q1" s="1" t="inlineStr"><is><t>TAPACANTOS</t></is></c></row>ROWS')
+  .replace('</row>ROWS','<c r="Q1" s="1" t="inlineStr"><is><t>TAPACANTOS DE COLOR</t></is></c><c r="R1" s="2" t="inlineStr"><is><t>NETO (m)</t></is></c><c r="S1" s="2" t="inlineStr"><is><t>CON 20 % (m)</t></is></c></row>ROWS')
   .replace('ROWS',()=>xml)
   .replace('</worksheet>','<pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>')
  files['xl/workbook.xml']=files['xl/workbook.xml'].replace('</workbook>',()=>'<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">Despieces!$A$1:$P$'+(rows.length+1)+'</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">Despieces!$1:$1</definedName></definedNames></workbook>')
