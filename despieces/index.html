@@ -41,7 +41,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.2.5</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.3.0</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -417,7 +417,13 @@ function calc(m){
   if(rows.some(row=>/^front\d+$/.test(row.id)&&[0,1,2,3].some(i=>m.notes[row.id]?.[i]!=null||m.edgeColors?.[row.id]?.[i])))
    warnings.push('Los cantos individuales se conservan en el modo separado. Revisa los cuatro cantos de la pieza de veta continua.')
  }
- return {rows,cutRows:groupBottoms(m,cutRows),errors,fronts,usable,highH,fittings,boxes,warnings,cover,profile,backPanel}
+ // Scale only the cutting list. Drawings and dimensions describe one unit.
+ cutRows=groupBottoms(m,cutRows)
+ if(m.units>1)for(const row of cutRows){
+  row.values[5]*=m.units
+  if(row.id==='grain')row.instruction='Por unidad · '+row.instruction
+ }
+ return {rows,cutRows,errors,fronts,usable,highH,fittings,boxes,warnings,cover,profile,backPanel}
 }
 function flash(s){$('flash').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('flash').textContent='',4500)}
 function save(){
@@ -477,13 +483,16 @@ function nextModuleCode(){
   if(!used.has(code))return code
  }
 }
+function unitsField(units=1){
+ return field('units','Unidades',units,'number',1,6000,'required')
+}
 function addModule(){
  if(data.modules.length>=200){flash('El proyecto admite hasta 200 módulos.');return}
  $('modal').oninput=null
  popup('Añadir módulo',
   grid(field('code','Letra o código',nextModuleCode(),'text')+
        field('group','Grupo',current().group,'text'))+
-  field('type','Tipo de mueble',0,['Selecciona un tipo',...types.slice(1)]),
+  grid(field('type','Tipo de mueble',0,['Selecciona un tipo',...types.slice(1)])+unitsField()),
   v=>{
    const ids=codes(v.code),type=Number(v.type)
    if(ids.length!==1)throw Error('Ingresa un solo código de módulo.')
@@ -491,6 +500,7 @@ function addModule(){
    if(!v.group.trim())throw Error('Indica el grupo del módulo.')
    if(!type||!types[type])throw Error('Selecciona un tipo de mueble.')
    const m=part(ids[0],type,v.group.trim())
+   m.units=Number(v.units)
    if(type===14){m.d=600;m.pattern=0}
    data.modules.push(m)
    index=data.modules.length-1
@@ -501,7 +511,7 @@ function addModule(){
 }
 function select(i){index=i;render()}
 function sidebar(){
- $('side').innerHTML='<div class="tag">Proyecto</div><h2>'+e(data.name)+'</h2>'+btn('setup()','Datos generales','sliders2','sidebtn')+(examples?'<a class="example-link" href="?">Volver a mi proyecto</a>':(data.modules.every((m,i)=>m.type===i+1)&&data.modules.length===types.length-1?'':'<a class="example-link" href="?ejemplos">Ver módulos de prueba</a>'))+'<div class="spread"><strong>Módulos · '+data.modules.length+'</strong>'+btn("addModule()","Añadir","plus","link")+'</div><div class="modules">'+data.modules.map((m,i)=>'<button class="mod '+(i===index?'current':'')+'" onclick="select('+i+')"><b>'+e(m.code)+'</b><span>'+types[m.type]+'<small>'+e(m.group)+'</small>'+(needsReference(m)?'<small class="pending-ref">Falta referencia</small>':'')+'</span><i class="'+(!m.type?'empty':calc(m).errors.length?'bad':'')+'"></i></button>').join('')+'</div>'
+ $('side').innerHTML='<div class="tag">Proyecto</div><h2>'+e(data.name)+'</h2>'+btn('setup()','Datos generales','sliders2','sidebtn')+(examples?'<a class="example-link" href="?">Volver a mi proyecto</a>':(data.modules.every((m,i)=>m.type===i+1)&&data.modules.length===types.length-1?'':'<a class="example-link" href="?ejemplos">Ver módulos de prueba</a>'))+'<div class="spread"><strong>Módulos · '+data.modules.length+'</strong>'+btn("addModule()","Añadir","plus","link")+'</div><div class="modules">'+data.modules.map((m,i)=>'<button class="mod '+(i===index?'current':'')+'" onclick="select('+i+')"><b>'+e(m.code)+'</b><span>'+types[m.type]+'<small>'+e(m.group)+(m.units>1?' · ×'+m.units:'')+'</small>'+(needsReference(m)?'<small class="pending-ref">Falta referencia</small>':'')+'</span><i class="'+(!m.type?'empty':calc(m).errors.length?'bad':'')+'"></i></button>').join('')+'</div>'
  const sel=document.querySelector('.mod.current'),box=sel.parentNode
  box.scrollTop=sel.offsetTop-box.offsetTop-box.clientHeight/2
  box.scrollLeft=sel.offsetLeft-box.offsetLeft-box.clientWidth/2
@@ -520,7 +530,7 @@ function railFields(m){
 function editor(){
  let m=current(),c=config(m),f=family(m)
  const local=(key,title,defaultVal,kind='number')=>field(key,title+' <span class="hint">'+(m[key]!=null?'Personalizado':'Del proyecto')+'</span>',m[key]??defaultVal,kind).replace('</span></label>',(m[key]!=null?btn("resetOne('"+key+"')",'','arrow-repeat','link').replace('<button','<button title="Volver al valor general"'):'')+'</span></label>')
- let html=grid(field('group','Grupo',m.group,'text')+field('type','Tipo de mueble',m.type,types))
+ let html=grid(field('group','Grupo',m.group,'text')+field('type','Tipo de mueble',m.type,types)+unitsField(m.units),'three')
  if(m.type){
  html+='<hr>'+grid(local('h','Alto',c.height).replace('Del proyecto',m.thickness!=null&&f===0?'Calculado':'Del proyecto')+nums(m,[['w','Ancho'],['d','Profundidad']]),'three')
  if(f===0)html+='<small id="baseFormula">'+baseFormula(m,c)+'</small>'
@@ -584,7 +594,7 @@ function render(){
  const t=ev.target,k=t.name
  if(k==='thickness'&&+t.value>=data.g.total-data.g.plinth){flash('El espesor debe dejar una altura de cuerpo positiva.');render();return}
  if(/^sideH[0-2]$/.test(k)&&!t.value&&!t.validity.badInput){resetOne(k);return}
- if(!t.checkValidity()||(!t.value.trim()&&!k.startsWith('color_'))){flash('Ingresa un valor válido. Se mantiene la medida anterior.');render();return}
+ if(!t.checkValidity()||(!t.value.trim()&&!k.startsWith('color_'))){flash(k==='units'?'Ingresa un número entero de 1 a 6000.':'Ingresa un valor válido. Se mantiene la medida anterior.');render();return}
  if(k==='railChoice'){
   const length=railLengths[+t.value]
   m.customRail=length===undefined
@@ -614,7 +624,7 @@ function render(){
 function refresh(){
  let m=current(),r=calc(m),c=config(m)
  $('title').innerHTML='<div class="spread"><div><div class="tag">'+e(data.name)+' / '+e(m.group)+'</div><h1>'+e(m.code)+' · '+types[m.type]+'</h1></div><div class="row">'+btn('changeCode(false)','Código','pencil')+btn('changeCode(true)','Duplicar','layers')+'</div></div>'
- $('preview').innerHTML='<div class="spread"><h2>Vista previa</h2><span class="badge '+(r.errors.length?'warn':'')+'">'+(r.errors.length?'Por revisar':'Medidas calculadas')+'</span></div>'+
+ $('preview').innerHTML='<div class="spread"><h2>Vista previa'+(m.units>1?' · 1 de '+m.units+' unidades':'')+'</h2><span class="badge '+(r.errors.length?'warn':'')+'">'+(r.errors.length?'Por revisar':'Medidas calculadas')+'</span></div>'+
  (needsReference(m)?'<div class="notice warn"><strong>Falta enviar el plano de referencia de este mueble.</strong> El despiece de prueba está pendiente de validación en el taller.</div>':'')+
  (m.type?drawing(m,c,r)+'<div class="sub">Cuerpo sin cubierta ni zócalo · '+(c.roof===3?'Techo completo de '+(family(m)===0?data.g.full:m.body)+' mm':c.roof+(c.roof===1?' barra de ':' barras de ')+data.g.bar+' mm')+' · '+r.usable+' mm útiles</div>'+(r.fronts.length?'<p>Altos terminados de arriba hacia abajo · <b>'+r.fronts.join(' / ')+' mm</b></p>':''):'')+
  (m.type===14?'<p><b>Zona alta · '+r.highH+' mm libres</b></p>':'')+
@@ -1125,7 +1135,7 @@ function list(){
   const edge=edgeFor(row.m,row.id,j)
   return '<td class="edgeCell"><div><input aria-label="'+edgeLabels[j]+' fila '+(i+1)+'" data-i="'+i+'" data-j="'+j+'" maxlength="1" value="'+e(edge.letter)+'"><button type="button" aria-label="Configurar '+edgeLabels[j]+' fila '+(i+1)+'" data-row="'+i+'" data-edge="'+j+'">▾</button></div></td>'
  }
- $('list').innerHTML='<section class="panel"><div class="spread"><div><h2>Despiece · '+rows.reduce((a,r)=>a+r.values[5],0)+' piezas</h2><small>Medidas de corte · Holgura de ancho de 3 mm por puerta o frente · −1 mm por canto G<br>D delgado 0,45 mm · G grueso 1,5 mm · Vacío sin canto<br>Costados, piso y techo · L1 frontal, L2 posterior. Interior del cajón · L1 arriba, L2 abajo.<br>Largo en costados de cajón · Profundidad. Largo en frente interior y trasera de cajón · Ancho.</small></div><div class="row">'+btn('setProjectScope(false)','Módulo '+e(current().code),'',all?'':'primary')+btn('setProjectScope(true)','Todo el proyecto','',all?'primary':'')+btn('downloadVisible()','Descargar plantilla Excel','file-earmark-excel')+'</div></div>'+
+ $('list').innerHTML='<section class="panel"><div class="spread"><div><h2>Despiece · '+rows.reduce((a,r)=>a+r.values[5],0)+' piezas'+(mods.some(m=>m.units>1)?' · '+mods.reduce((n,m)=>n+(m.type?(m.units??1):0),0)+' unidades':'')+'</h2><small>Medidas de corte · Holgura de ancho de 3 mm por puerta o frente · −1 mm por canto G<br>D delgado 0,45 mm · G grueso 1,5 mm · Vacío sin canto<br>Costados, piso y techo · L1 frontal, L2 posterior. Interior del cajón · L1 arriba, L2 abajo.<br>Largo en costados de cajón · Profundidad. Largo en frente interior y trasera de cajón · Ancho.</small></div><div class="row">'+btn('setProjectScope(false)','Módulo '+e(current().code),'',all?'':'primary')+btn('setProjectScope(true)','Todo el proyecto','',all?'primary':'')+btn('downloadVisible()','Descargar plantilla Excel','file-earmark-excel')+'</div></div>'+
  (rows.length?'<div id="edgeKey" class="row"></div><div class="tbl"><table><thead><tr>'+['Grupo','Módulo','Nombre de pieza','Material','Espesor','Cant.','Largo','Ancho',...edgeLabels,'Nota'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.values.map(v=>'<td>'+e(v)+'</td>').join('')+edgeLabels.map((_,j)=>edgeCell(row,i,j)).join('')+'<td>'+(row.instruction?'<div style="width:235px;white-space:normal;font-weight:600;color:#006d70;margin-bottom:4px">'+e(row.instruction)+'</div>':'')+'<input aria-label="Nota fila '+(i+1)+'" class="note" maxlength="150" data-i="'+i+'" data-j="4" value="'+e(row.m.notes[row.id]?.[4])+'"></td></tr>').join('')+'</tbody></table></div>':'<p>Selecciona un tipo de mueble para ver las piezas.</p>')+'</section>'
  function paint(){
   const legend=new Map()
@@ -1273,7 +1283,7 @@ function validate(p){
   if(typeof m.edgeColors!=='object'||Array.isArray(m.edgeColors))throw Error()
   for(const a of Object.values(m.edgeColors))if(!Array.isArray(a)||a.some(v=>v!=null&&typeof v!=='string'))throw Error()
  }
- for(const [k,min,max] of [['grain',0,2],['grainExtra',0,600],['opening',0,2],['lThickness',1,50],['sideH0',5,6000],['sideH1',5,6000],['sideH2',5,6000]]){
+ for(const [k,min,max] of [['units',1,6000],['grain',0,2],['grainExtra',0,600],['opening',0,2],['lThickness',1,50],['sideH0',5,6000],['sideH1',5,6000],['sideH2',5,6000]]){
   if(m[k]!=null&&(!Number.isInteger(m[k])||m[k]<min||m[k]>max))throw Error()
  }
  check(m,part('A'))
