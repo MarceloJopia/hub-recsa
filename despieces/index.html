@@ -41,7 +41,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.3.0</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.4.0</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -406,7 +406,13 @@ function calc(m){
   }
  }
  if(countShelf(m))shelves(m.shelves,free,'Repisas','shelf')
- const continuous=continuousGrain(m,colors)&&fronts.length>1
+ applyPieces(m,rows)
+ const faces=rows.filter(row=>/^front\d+$/.test(row.id))
+ const matching=faces.every(({values:v})=>v[3]===faces[0].values[3]&&v[7]===faces[0].values[7])
+ const continuous=matching&&continuousGrain(m,colors)&&fronts.length>1
+ if(!matching&&continuousGrain(m,colors))warnings.push('Frentes separados por diferencias de material o ancho.')
+ if(rows.some(row=>{const p=pieceSetting(m,row.id);return p?.length||p?.width}))
+  warnings.push('Hay medidas manuales en el despiece. Las cotas del módulo siguen siendo las calculadas. Verifica el encaje antes de cortar.')
  let cutRows=rows.map(row=>cutSize(m,row,continuous))
  for(const row of cutRows)if(row.values[6]<=0||row.values[7]<=0)
   errors.push('Revisa las medidas y cantos de '+row.values[2]+'.')
@@ -637,7 +643,7 @@ function refresh(){
  r.boxes?.forEach((q,i)=>{const input=$('fields').querySelector('[name=sideH'+i+']');if(input)input.placeholder='Auto · '+q.auto})
  const profileField=$('fields').querySelector('[name=color_profile]')
  if(profileField)profileField.placeholder=c.colors[5]
- sidebar();list();save()
+ bindPieces();sidebar();list();save()
 }
 
 function controlsInit(){
@@ -654,7 +660,7 @@ function explodedView(r,m){
   const fill=labels[n-1].section?'#006d70':'#203f54'
   return '<g data-ref="'+n+'"><circle cx="'+x+'" cy="'+y+'" r="10.5" fill="'+fill+'" stroke="white" stroke-width="1.2"/><text x="'+x+'" y="'+(y+4)+'" font-size="11.5" font-weight="bold" stroke="none" fill="white" text-anchor="middle">'+n+'</text></g>'
  }
- const b=pieces.left[4],w=pieces.floor[6]+2*b,d=pieces.floor[7],h=pieces.left[6],roof=pieces.roof||pieces.roofRear
+ const b=pieces.left[4],w=m.w,d=m.d-m.face-(m.rear===1?3:0),h=config(m).h,roof=pieces.roof||pieces.roofRear
  const dx=.39,dy=.79,dz=.76
  const depths=r.boxes.map((q,i)=>q.length+pieces['front'+i][4])
  const rises=r.boxes.map((q,i)=>Math.max(0,dy*depths[i]-dz*(q.y-q.offset)))
@@ -673,7 +679,7 @@ function explodedView(r,m){
   solids+='<g '+(id?'data-ref="'+n+'" data-piece="'+id+'"':'')+'>'+face([A,B,F,E],'#443c32',.025)+face([B,C,G,F],'#354356',.13)+face([A,D,C,B],'#fff',.45)+'</g>'
  }
  function board(id,n,x,y,z,dir,anchor){
-  const v=pieces[id],[t,,l,a]=v.slice(4)
+  const v=pieces[id]||pieces[id.slice(0,-1)],[t,,l,a]=v.slice(4)
   const [width,depth,height]=({flat:[l,a,t],vertical:[t,a,l],back:[a,t,l],end:[l,t,a],side:[t,l,a]})[dir]
   const color=id==='back'&&v[3]==='Durolac'?'#e2f2fc':shade(v[3])
   solid(x,y,z,width,depth,height,color,id,n)
@@ -713,9 +719,9 @@ function explodedView(r,m){
   Y=cursor+rises[i]*scale
   const x=(w-width)/2
   board(bottom,N[5],x+th,f+th,z+q.end-pieces[bottom][4],'flat',[.45,.87,0])
-  board(end,N[4],x+th,f+depth-th,z,'end',[.42,0,.36])
+  board(end+'b',N[4],x+th,f+depth-th,z,'end',[.42,0,.36])
   board(side,N[2],x,f,z,'side',[1,.7,.28])
-  board(side,N[3],x+width-th,f,z,'side',[1,.5,.48])
+  board(side+'b',N[3],x+width-th,f,z,'side',[1,.5,.48])
   board(end,N[1],x+th,f,z,'end',[.82,1,0])
   board(front,N[0],(w-pieces[front][7])/2,0,0,'back',[.37,0,.54])
   const [ax,ay]=origins[i],by=Y+r.fronts[i]*dz*scale/2
@@ -757,7 +763,7 @@ let dimensionMode=0
 function planPanel(general,m,c,r){
  const drawing=dimensionMode===2?explodedView(r,m):dimensionMode?dimensionSheet(m,c,r):general
  const select='<select style="width:auto" aria-label="Vista del plano" onchange="dimensionMode=+this.value;refresh()">'+['Plano general','Cotas del módulo','Vista explosionada'].map((v,i)=>'<option value="'+i+'" '+(dimensionMode===i?'selected':'')+'>'+v+'</option>').join('')+'</select>'
- return '<div class="spread" style="flex-wrap:wrap;gap:8px">'+select+'<div class="row">'+btn('enlargeGeneral()','Ampliar','plus')+btn('saveGeneral()','SVG','download')+'</div></div><div id="generalPlan">'+drawing+'</div>'
+ return '<div class="spread" style="flex-wrap:wrap;gap:8px">'+select+'<div class="row">'+btn('enlargeGeneral()','Ampliar','plus')+btn('saveGeneral()','SVG','download')+'</div></div>'+(dimensionMode===2?'<small>Selecciona una pieza o su número para editarla.</small>':'')+'<div id="generalPlan">'+drawing+'</div>'
 }
 function dimensionSheet(m,c,r){
  const g=data.g
@@ -829,6 +835,7 @@ function dimensionSheet(m,c,r){
   text(185,56,'L · '+p.height+' × '+p.depth+' mm · Espesor '+p.thick,14,teal,700)
  }
  fronts.forEach((a,i)=>{
+  const color=shade(pieceSetting(m,'front'+i)?.color||c.colors[5])
   const u=r.boxes[i].offset
   const v=y+u*s,V=Y+u*s
   rect(F,v,f,a,color)
@@ -883,7 +890,7 @@ function dimensionSheet(m,c,r){
 
 function generalView(m,c,r){
  const g=data.g,w=m.w,d=m.d,h=c.h,top=c.thickness,k=g.plinth,b=m.body,f=m.face,a=frontAllowance/2
- const H=h+top+k, front=shade(c.colors[5]), side=shade(c.colors[1])
+ const H=h+top+k, front=shade(c.colors[5]), side=shade(pieceSetting(m,'right')?.color||c.colors[1])
  if(!(w>2*b&&h>2*b&&r.usable>0&&r.fronts.every(v=>v>0)))return '<p>Revisa las medidas para visualizar el módulo.</p>'
  const bad=r.boxes[0].short,profile=r.profile
  const {depth:slab,lip}=r.cover,span=Math.max(d+lip,slab)
@@ -935,6 +942,7 @@ function generalView(m,c,r){
  }
  cut(f+r.usable,back.top,rear,back.height,'#dfdfdb')
  r.fronts.forEach((height,i)=>{
+  const front=shade(pieceSetting(m,'front'+i)?.color||c.colors[5])
   const u=r.boxes[i].offset
   const grip=Math.min(16,height*.12)
   panel(a,0,u,w-2*a,f,height,front)
@@ -1035,7 +1043,7 @@ function enlargeGeneral(){
  on('pointerdown',ev=>{
   if(ev.button!==0||drag)return
   plan.setPointerCapture(ev.pointerId)
-  drag={id:ev.pointerId,x,y,left:ev.clientX,top:ev.clientY,scale:svg.getScreenCTM().a}
+  drag={ref:ev.target.closest('[data-ref]')?.dataset.ref,id:ev.pointerId,x,y,left:ev.clientX,top:ev.clientY,scale:svg.getScreenCTM().a}
   paint()
  })
  on('pointermove',ev=>{
@@ -1045,7 +1053,10 @@ function enlargeGeneral(){
   paint()
  })
  on('pointerup',ev=>{
-  if(drag?.id===ev.pointerId&&zoom===1&&Math.hypot(ev.clientX-drag.left,ev.clientY-drag.top)<4)change(2,ev)
+  if(drag?.id!==ev.pointerId||Math.hypot(ev.clientX-drag.left,ev.clientY-drag.top)>=4)return
+  const piece=drag.ref&&plan.querySelector('[data-piece][data-ref="'+drag.ref+'"]')
+  if(piece)editPiece(piece.dataset.piece)
+  else if(zoom===1)change(2,ev)
  })
  on('lostpointercapture',ev=>{if(drag?.id===ev.pointerId){drag=null;paint()}})
  paint()
@@ -1070,12 +1081,12 @@ function finishName(value){
 }
 function edgeFor(m,id,j){
  const c=config(m),side=sidePart(id),horizontal=id==='floor'||id==='roof'||id==='roofRear'
- const kind=id.replace(/\d+$/,'')
+ const kind=id.replace(/\d+b?$/,'')
  const face=['door','front','grain','stile','rail','blind'].includes(kind)
  const drawer=kind==='drawer'||kind==='end'
  const standard=face?'G':side||((horizontal||drawer)&&j<2)?'D':''
  const letter=m.notes[id]?.[j]??standard
- const own=finishName(c.colors[face?5:keys.indexOf(kind)]||'Blanco')
+ const own=finishName(pieceSetting(m,id==='grain'?'front0':id)?.color||c.colors[face?5:keys.indexOf(kind)]||'Blanco')
  const frontEdge=j===0&&((horizontal&&id!=='roofRear')||(side&&own==='Blanco'&&family(m)===0))
  const bar=id==='roofRear'||(id==='roof'&&c.roof!==3)
  const automatic=frontEdge?finishName(c.colors[5]):bar?'Blanco':own
@@ -1096,6 +1107,7 @@ function edgePalette(){
   add(c.colors[5])
   add(c.outer)
   for(const v of c.colors)add(v)
+  for(const p of Object.values(m.pieces||{}))if(p.color)add(p.color)
   for(const row of Object.values(m.edgeColors||{}))for(const value of row)if(value)add(value)
  }
  return finishes
@@ -1196,6 +1208,101 @@ function edgeStyles(files,rows){
 }
 
 
+function pieceSetting(m,id){
+ return m.type===1?m.pieces?.[id]:undefined
+}
+function applyPieces(m,rows){
+ if(m.type!==1||!m.pieces)return
+ for(const row of [...rows]){
+  const {id,values}=row
+  if(/^(drawer|end)\d+$/.test(id)&&(m.pieces[id]||m.pieces[id+'b'])){
+   values[5]=1
+   const other=values.slice(),side=id.startsWith('drawer')
+   values[2]=(side?'Costado izquierdo ':'Frente interior ')+(+id.match(/\d+/)[0]+1)
+   other[2]=(side?'Costado derecho ':'Trasera interior ')+(+id.match(/\d+/)[0]+1)
+   rows.splice(rows.indexOf(row)+1,0,{id:id+'b',values:other})
+  }
+ }
+ for(const {id,values} of rows){
+  const patch=pieceSetting(m,id)
+  if(patch?.color)values[3]=patch.color
+  if(patch?.length)values[6]=patch.length
+  if(patch?.width)values[7]=patch.width
+ }
+}
+function editPiece(id){
+ const m=current(),r=calc(m),base=id.replace(/^(drawer|end)(\d+)b$/,'$1$2')
+ const patch=pieceSetting(m,id)||{}
+ const source=r.rows.find(row=>row.id===id)||r.rows.find(row=>row.id===base)
+ if(!source)return
+ const paired=/^(drawer|end)\d+$/.test(base)
+ const name=paired?((base.startsWith('drawer')?(id===base?'Costado izquierdo':'Costado derecho'):(id===base?'Frente interior':'Trasera interior'))+' · Cajón '+(+base.match(/\d+/)[0]+1)):source.values[2]
+ const original=calc({...m,pieces:{}}).rows.find(row=>row.id===base).values
+ const inherited=original[3]
+ const old=m.notes[id]||m.notes[base]||[]
+ const full=$('fullPlan')
+ $('modal').oninput=null
+ popup(name,
+  field('color_piece','Material o color',patch.color||'','text',1,1,'placeholder="'+e(inherited)+'"')+
+  '<small>Vacío para heredar el material del módulo.</small><p><label>Nota para el taller<textarea name="note" rows="2" maxlength="150">'+e(old[4])+'</textarea></label></p>'+
+  '<details '+(patch.length||patch.width?'open':'')+'><summary>Opciones avanzadas · Medidas</summary><p>Medidas terminadas en mm. Los cantos gruesos se descuentan al cortar. Deja vacío para volver al cálculo automático.</p>'+
+  grid(['length','width'].map((key,i)=>field(key,i?'Ancho':'Largo',patch[key]??'','number',1,6000,'placeholder="'+original[6+i]+'"')).join(''))+
+  '<small>Solo cambia esta pieza. Comprueba el encaje con las demás.</small></details>'+
+  (m.units>1?'<p>Se aplica a las '+m.units+' unidades del módulo.</p>':'')+
+  (id.startsWith('front')?'<p>Los frentes de distinto material o ancho se cortan por separado.</p>':''),
+  v=>{
+   const next={}
+   if(v.color_piece.trim())next.color=v.color_piece.trim()
+   for(const k of ['length','width'])if(v[k])next[k]=Number(v[k])
+   const trial=structuredClone(m)
+   trial.pieces??={}
+   if(paired){
+    const second=base+'b'
+    trial.notes[second]??=[...(trial.notes[base]||[])]
+    if(trial.edgeColors?.[base])trial.edgeColors[second]??=[...trial.edgeColors[base]]
+    trial.pieces[base]??={}
+   }
+   trial.pieces[id]=next
+   ;(trial.notes[id]??=[])[4]=v.note.trim()||null
+   if(paired){
+    const other=base+'b'
+    const same=(a,b)=>Array.from({length:5},(_,j)=>(a?.[j]??null)===(b?.[j]??null)).every(Boolean)
+    if(!Object.keys(trial.pieces[base]).length&&!Object.keys(trial.pieces[other]||{}).length&&
+       same(trial.notes[base],trial.notes[other])&&same(trial.edgeColors?.[base],trial.edgeColors?.[other])){
+      delete trial.pieces[base];delete trial.pieces[other];delete trial.notes[other]
+      if(trial.edgeColors)delete trial.edgeColors[other]
+    }
+   }
+   const result=calc(trial)
+   if(result.cutRows.some(row=>row.values[6]<=0||row.values[7]<=0)||result.errors.some(msg=>!r.errors.includes(msg)))throw Error('Revisa las medidas y los cantos antes de guardar.')
+   Object.assign(m,trial)
+   if(full){
+    full.close()
+    full.remove()
+    setTimeout(()=>{if($('generalPlan')&&!$('fullPlan'))enlargeGeneral()},0)
+   }
+  })
+}
+function bindPieces(){
+ const plan=$('generalPlan')
+ if(!plan||dimensionMode!==2)return
+ const targets=new Map([...plan.querySelectorAll('[data-piece]')].map(el=>[el.dataset.ref,el.dataset.piece]))
+ for(const node of plan.querySelectorAll('[data-ref]')){
+  const id=targets.get(node.dataset.ref)
+  if(!id)continue
+  node.style.cursor='pointer'
+  if(node.querySelector('text[fill="#203f54"]')){
+   node.setAttribute('tabindex','0');node.setAttribute('role','button')
+   node.onkeydown=ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();editPiece(id)}}
+  }
+ }
+ plan.onclick=ev=>{
+  if(plan.closest('#fullPlan'))return
+  const id=targets.get(ev.target.closest('[data-ref]')?.dataset.ref)
+  if(id)editPiece(id)
+ }
+}
+
 function drawing(m,c,r){
  if(m.type===1&&[2,3].includes(m.count))return withTextures(generalView(m,c,r))
  const scale=Math.min(280/m.w,197/Math.max(c.h,1),112/m.d)
@@ -1279,6 +1386,14 @@ function validate(p){
  const ids=codes(p.modules.map(m=>m.code).join(','))
  p.modules.forEach((m,i)=>{
  p.modules[i]=m={...extras,...m}
+ if(m.pieces!=null){
+  if(typeof m.pieces!=='object'||Array.isArray(m.pieces))throw Error()
+  for(const [id,p] of Object.entries(m.pieces)){
+   if(!/^(left|right|floor|roof|roofRear|back|front\d+|bottom\d+|(?:drawer|end)\d+b?)$/.test(id)||!p||typeof p!=='object')throw Error()
+   if(p.color!=null&&(typeof p.color!=='string'||p.color.length>90))throw Error()
+   for(const k of ['length','width'])if(p[k]!=null&&(!Number.isInteger(p[k])||p[k]<1||p[k]>6000))throw Error()
+  }
+ }
  if(m.edgeColors!=null){
   if(typeof m.edgeColors!=='object'||Array.isArray(m.edgeColors))throw Error()
   for(const a of Object.values(m.edgeColors))if(!Array.isArray(a)||a.some(v=>v!=null&&typeof v!=='string'))throw Error()
