@@ -42,7 +42,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.6.0</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.7.0</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -133,16 +133,19 @@ document.addEventListener('input',ev=>{
 const $=id=>document.getElementById(id),dlg=$('dialog'),e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const icon=id=>'<svg class="ico" aria-hidden="true"><use href="#'+id+'"/></svg>'
 const btn=(action,label,symbol='',style='')=>'<button type="button" class="'+style+'" onclick="'+action+'">'+(symbol?icon(symbol):'')+label+'</button>'
-const types=['Sin asignar','Base con cajones','Base con puertas','Mural','Alacena','Base con repisas','Base sin puertas / Nicho','Base esquinero','Base horno','Base lavaplatos','Base verdulero','Base tolva / basurero','Mural refrigerador','Mural puerta de vidrio','Módulo clóset'],groups=['Base','Mural','Alacena','Clóset']
+const types=['Sin asignar','Base con cajones','Base con puertas','Mural','Alacena','Base con repisas','Base sin puertas / Nicho','Base esquinero','Base encimera','Base lavaplatos','Base verdulero','Base tolva / basurero','Mural refrigerador','Mural puerta de vidrio','Módulo clóset'],groups=['Base','Mural','Alacena','Clóset']
 const extras={low:0,high:0,loft:0,lowH:650,loftH:400,shoes:2,rods:1,blind:400,hand:0,oven:600,baskets:3,bin:1,frame:60,upperShelves:2}
-const drawers=m=>m.type===1||(m.type===14&&m.low===0)
+const hob=m=>m.type===8&&m.hob!=null
+const withOven=m=>hob(m)&&m.hob===1
+const hobDefaults={hob:0,topRail:400,hobOpening:1,hobDrop:60,model:0,rear:1,w:600,count:3}
+const drawers=m=>hob(m)||m.type===1||(m.type===14&&m.low===0)
 const shelfType=m=>[2,3,4,5,6,7,12,13].includes(m.type)
 const doorType=m=>[2,3,4,5,7,9,12,13].includes(m.type)
-const noFace=m=>[6,8,10].includes(m.type)||(m.type===14&&!drawers(m))
+const noFace=m=>!hob(m)&&[6,8,10].includes(m.type)||(m.type===14&&!drawers(m))
 const countShelf=m=>shelfType(m)?m.shelves:0
 const hardware={
  7:'Esquinero recto con frente ciego. Confirma el cruce con el módulo contiguo.',
- 8:'Se calcula el nicho y su apoyo. Confirma ventilación y medidas del fabricante.',
+ 8:'Verifica el recorte, la ventilación y el paso de instalaciones con las fichas de los equipos antes del corte.',
  9:'Cuerpo abierto atrás para instalaciones. Revisa los travesaños y el recorte del lavaplatos.',
  10:'Se considera un cuerpo abierto con cestos extraíbles. Los cestos y herrajes se compran aparte.',
  11:'Se considera un frente extraíble. Verifica el kit de basurero y sus holguras.',
@@ -155,7 +158,7 @@ const names=['Costado izquierdo','Costado derecho','Piso','Techo / barras','Repi
 const defaults={total:900,top:20,plinth:100,wall:700,tall:2100,closet:2300,visible3:"Mel. Blanca",inside3:"Mel. Blanca",visible0:'Mel. Arcilla',inside0:'Mel. Blanca',visible1:'Mel. Arcilla',inside1:'Mel. Blanca',visible2:'Mel. Arcilla',inside2:'Mel. Blanca',bars:2,bar:80,limit:12,full:15,gap:2}
 const family=m=>m.type===14?3:m.type===4?2:[3,12,13].includes(m.type)?1:0
 const dimensions=type=>type&&family({type})===0?{d:560,rail:500}:{d:410,rail:450}
-const part=(code,type=0,group='Cocina')=>({...extras,code,type,group,w:940,...dimensions(type),count:3,pattern:1,upper:200,slide:0,body:18,box:15,face:20,rear:0,doors:2,shelves:1,colors:{},notes:{}})
+const part=(code,type=0,group='Cocina')=>({...extras,code,type,group,w:940,...dimensions(type),count:3,pattern:1,upper:200,slide:0,body:18,box:15,face:20,rear:0,doors:2,shelves:1,colors:{},notes:{},...(type===8?hobDefaults:{})})
 function trialModules(){
  return types.slice(1).map((_,i)=>{
   const m=part(String.fromCharCode(65+i),i+1)
@@ -175,6 +178,11 @@ function upgradeTrial(project){
   project.modules=project.modules.map((m,i)=>{
    const sample=samples[i]
    if(family(sample)!==0)return m
+   if(i===7){
+    const old={...part('H'),type:8,d:560,rail:500}
+    if(sameDefaults(m,old)||sameDefaults(m,{...old,d:410,rail:450}))return sample
+    return m
+   }
    const previous={...sample,...(i===0?{d:430,rail:350}:{d:410,rail:450})}
    return sameDefaults(m,previous)?sample:m
   })
@@ -186,7 +194,7 @@ function upgradeTrial(project){
     !sameDefaults(project.g,defaults))return project
  return {...project,modules:trialModules()}
 }
-const needsReference=m=>m.type>2
+const needsReference=m=>m.type>2&&!hob(m)
 const examples=new URLSearchParams(location.search).has('ejemplos')
 let data={version:4,name:'VICHUQUÉN',g:{...defaults},modules:trialModules()},index=0,all=false,timer,callback
 const storageKey=examples?'recsa.ejemplos.v1':'recsa.despiece.v1',current=()=>data.modules[index]
@@ -201,12 +209,12 @@ function config(m){
  const thickness=base?(m.thickness??g.top):g.top
  const height=base?g.total-thickness-g.plinth:f===1?g.wall:f===2?g.tall:g.closet
  const h=m.h??height,inner=m.inside||g['inside'+f],outer=m.visible||g['visible'+f]
- const roof=m.roof||(!base||thickness<=g.limit?3:g.bars)
+ const roof=hob(m)?2:m.roof||(!base||thickness<=g.limit?3:g.bars)
  const colors=keys.map(k=>m.colors[k]||(k==='front'?outer:k==='back'&&m.rear<2?'Durolac':inner))
  return {h,height,thickness,inner,outer,roof,colors}
 }
 function rearOffset(m){
- return m.rear===0?20:m.rear===1?0:m.setback??15
+ return m.rear===4?0:m.rear===0?20:m.rear===1?0:m.setback??15
 }
 function counter(m){
  const lip=m.overhang??20
@@ -220,7 +228,7 @@ function drawerSize(m,opening){
  return {hidden,inside,width,length,gap:(opening-width)/2}
 }
 function opening(m,colors){
- const mode=m.type===2?(m.doorOpening??1):m.type===1&&(m.count===2||m.count===3)?(m.opening===2&&m.count===3?1:m.opening||0):0
+ const mode=hob(m)?m.hobOpening:m.type===2?(m.doorOpening??1):m.type===1&&(m.count===2||m.count===3)?(m.opening===2&&m.count===3?1:m.opening||0):0
  const thick=m.lThickness??18
  return {mode,upper:mode===1,thick,depth:20+thick,height:50+thick,space:30,color:m.colors.profile||colors[5],positions:[]}
 }
@@ -275,9 +283,11 @@ function continuousGrain(m,colors){
  return m.grain===1||((m.grain??2)===2&&autoGrain(colors))
 }
 function calc(m){
+ const cook=hob(m),oven=withOven(m)
+ if(cook)m={...m,count:oven?1:3}
  const g=data.g,{h,roof,colors}=config(m),rows=[],errors=[],b=m.body,w=m.w,d=m.d,x=w-2*b,draw=drawers(m)
  const profile=opening(m,colors)
- const closet=m.type===14,backless=[8,9].includes(m.type),face=noFace(m)?0:m.face
+ const closet=m.type===14,backless=cook?m.rear===4:[8,9].includes(m.type),face=noFace(m)?0:m.face
  const rear=backs[m.rear],depth=d-face-(!backless&&m.rear===1?rear.mm:0)
  const usable=d-face-(backless?0:rear.mm+rearOffset(m))
  const fittings=[],warnings=[],boxes=[],cover=counter(m)
@@ -300,11 +310,25 @@ function calc(m){
  add(0,1,h,depth,b);add(1,1,h,depth,b);add(2,1,x,depth,b)
  if(profile.mode){
   if(m.type===2)profile.positions.push(0)
-  fittings.push('L '+(m.type===2?'superior':profile.upper?'superior e intermedia':'intermedia')+' · '+profile.color+' · '+profile.thick+' mm · Sección '+profile.height+' × '+profile.depth+' mm. Largo compartido fuera del despiece.')
+  fittings.push('L '+(m.type===2||oven?'superior':profile.upper?'superior e intermedia':'intermedia')+' · '+profile.color+' · '+profile.thick+' mm · Sección '+profile.height+' × '+profile.depth+' mm. Largo compartido fuera del despiece.')
   if(profile.depth+b>usable)errors.push('No hay profundidad para el perfil en L.')
   if(profile.upper&&roof===3)errors.push('La L superior coincide con el techo completo. Revisa el encuentro antes de exportar.')
  }
- if(roof===3)add(3,1,x,depth,family(m)===0?g.full:b,'Techo completo')
+ if(cook){
+  if(usable<=b+(profile.upper?profile.depth+b:b)||g.bar>=h-b)errors.push('Revisa las barras de la encimera.')
+  if(!profile.upper)add(3,1,x,50,b,'Barra delantera vertical')
+  add(3,1,x,g.bar,b,'Barra trasera vertical','roofRear')
+  fittings.push('Sin techo horizontal · Barra trasera vertical de '+g.bar+' mm · '+(profile.upper?'Apoyo SALDO detrás de la L':'Barra frontal vertical de 50 mm'))
+  if(oven&&m.topRail>=usable)errors.push('Deja espacio detrás del cajón superior para instalaciones.')
+  if(!oven&&m.topRail>=m.rail)errors.push('La corredera superior debe ser más corta que las inferiores.')
+  if(oven){
+   const required=m.model===1?550:500
+   fittings.push('FDV Design '+(m.model===2?'Touch 15307':'Black 15301')+' · Alto × ancho × fondo en mm · Equipo 595 × 595 × 520 · Encastre 575 × 555 × '+required)
+   fittings.push('Reserva frontal '+m.oven+' mm · Sobre el piso quedan '+(m.oven-b)+' mm de alto · Ancho interior '+x+' mm')
+   if(x<555||w<595||m.oven<595||m.oven-b<575||usable<required)errors.push('Espacio insuficiente para el horno FDV. Revisa el ancho, el alto reservado y el fondo útil.')
+   if(x>595)warnings.push('El frente del horno no cubre todo el ancho interior.')
+  }
+ }else if(roof===3)add(3,1,x,depth,family(m)===0?g.full:b,'Techo completo')
  else {
   if((profile.upper?profile.depth+b+(m.type===2?roof:1)*g.bar:roof*g.bar)>depth)errors.push('Las barras superan la profundidad del cuerpo.')
   if(!profile.upper||(m.type===2&&roof===2))add(3,1,x,g.bar,b,'Barra techo delantera')
@@ -346,7 +370,7 @@ function calc(m){
   if(m.low===1)fittings.push('Zona baja · 1 colgador')
   if(m.high===1)fittings.push('Zona alta · '+m.rods+(m.rods===1?' colgador':' colgadores'))
  }
- if(m.type===8){
+ if(m.type===8&&!cook){
   if(m.oven+b>free)errors.push('El vano del horno y su apoyo superan el alto disponible.')
   add(4,1,x,usable,b,'Apoyo horno','oven')
  }
@@ -354,42 +378,52 @@ function calc(m){
  if(m.type===11)fittings.push(m.bin+(m.bin===1?' contenedor':' contenedores'))
  if(draw){
   const gaps=Array.from({length:m.count},(_,i)=>profile.mode&&(i===m.count-1||(!i&&profile.upper))?profile.space:g.gap)
-  const available=(closet?m.lowH:h)-g.gap-gaps.reduce((a,b)=>a+b,0),upper=m.pattern?m.upper:Math.floor(available/m.count)
-  const size=drawerSize(m,x)
+  const available=(closet?m.lowH:h)-(oven?m.oven+3:g.gap)-gaps.reduce((a,b)=>a+b,0),upper=m.pattern?m.upper:Math.floor(available/m.count)
+  function measure(rail,first){
+  const size=drawerSize({...m,rail},x)
+  size.rail=rail
   const {hidden,inside,width:boxW,length}=size
   const clearance=usable-length,min=hidden?15:5,ideal=min+5
   size.short=clearance<min
   size.clearance=clearance
-  if(size.short)errors.push('Corredera de '+m.rail+' mm. '+(clearance<0?'El cajón excede el fondo útil en '+(-clearance)+' mm.': 'Quedan '+clearance+' mm atrás.')+' Se necesitan '+min+' mm libres como mínimo. Profundidad mínima del módulo · '+(d+min-clearance)+' mm.')
+  if(size.short)errors.push('Corredera de '+rail+' mm. '+(clearance<0?'El cajón excede el fondo útil en '+(-clearance)+' mm.': 'Quedan '+clearance+' mm atrás.')+' Se necesitan '+min+' mm libres como mínimo. Profundidad mínima del módulo · '+(d+min-clearance)+' mm.')
   else if(clearance<ideal)warnings.push('Quedan '+clearance+' mm hasta la trasera. Se recomiendan '+ideal+' mm.')
   else fittings.push('Espacio hasta la trasera · '+clearance+' mm')
   if(size.gap<0||length<=2*m.box||inside<=0)errors.push('Revisa los espesores y las medidas interiores del cajón.')
-  fittings.push((hidden?'Oculta':'Telescópica')+' de '+m.rail+' mm · '+size.gap+' mm libres por lado')
+  fittings.push((cook?(first?'Superior · ':'Inferiores · '):'')+(hidden?'Oculta':'Telescópica')+' de '+rail+' mm · '+size.gap+' mm libres por lado')
   fittings.push('Cajón exterior '+boxW+' × '+length+' mm · Interior '+inside+' × '+(length-2*m.box)+' mm')
+  return size
+  }
+  const regular=oven?null:measure(m.rail,false)
+  const first=cook?measure(m.topRail,true):regular
+  if(cook)fittings.push('Paso tras el cajón superior · '+first.clearance+' mm hasta el fondo. Confirma las instalaciones de la encimera.')
   let offset=0
   if(m.pattern&&m.count>1&&available-upper*(m.count-1)<=upper)errors.push('El frente inferior debe ser más alto. Reduce los superiores.')
   for(let j=0;j<m.count;j++){
+   const size=j?regular:first
+   const {hidden,length,inside}=size
    const last=j===m.count-1,front=last?available-upper*j:upper
    const hasL=profile.mode&&(last||(!j&&profile.upper))
    if(hasL)profile.positions.push(offset)
    offset+=gaps[j]
    fronts.push(front)
    // Limit each drawer by its visible front and by the actual top and floor.
-   const start=Math.max(offset,closet?0:t,hasL?offset-profile.space+profile.height:0)
+   const start=Math.max(offset,cook&&!j?Math.max(m.hobDrop,profile.upper?profile.height:50):closet?0:t,hasL?offset-profile.space+profile.height:0)
    const stop=Math.min(offset+front,closet?m.lowH:h-b)
-   const below=hidden?Math.max(20,m.box+5):m.box+10
+   const below=oven&&hidden?Math.max(17,m.box):hidden?Math.max(20,m.box+5):m.box+10
    const minimum=hidden?17:5
-   const minBelow=hidden?Math.max(17,m.box+5):m.box+5
+   const minBelow=oven&&hidden?Math.max(17,m.box):hidden?Math.max(17,m.box+5):m.box+5
    const tight=stop-start-20-below<(hidden?15:5)
-   const above=tight?minimum:20
+   const above=oven&&hidden?17:tight?minimum:20
    const auto=5*Math.floor((stop-start-above-(tight?minBelow:below))/5)
-   const override=profile.mode?m['sideH'+j]:null
+   const override=cook?m['hobSide'+m.hob+j]:profile.mode?m['sideH'+j]:null
    const side=override??auto
    const max=5*Math.floor((stop-start-minimum-minBelow)/5)
    if(override!=null&&(side>max||side%5))errors.push('Cajón '+(j+1)+' · Usa un múltiplo de 5 hasta '+Math.max(0,max)+' mm para respetar las holguras.')
    const end=side-(hidden?10:0)
    const y=override==null?start+above:Math.max(start+minimum,stop-side-below)
    if(tight&&end>0)warnings.push('Cajón '+(j+1)+' con holguras reducidas. Revisa el herraje antes del corte.')
+   if(cook&&y<g.bar&&size.clearance<b+(hidden?15:5))errors.push('El cajón invade el espacio de la barra trasera vertical.')
    boxes.push({...size,y,side,end,auto,offset})
    offset+=front
    if(end<=0)errors.push('Cajón '+(j+1)+' sin altura suficiente para las holguras.')
@@ -443,7 +477,7 @@ function calc(m){
   row.values[5]*=m.units
   if(row.id==='grain')row.instruction='Por unidad · '+row.instruction
  }
- return {rows,cutRows,shelfDepth,shelfTop,shelfClear,errors,fronts,usable,highH,fittings,boxes,warnings,cover,profile,backPanel}
+ return {cook,oven,rows,cutRows,shelfDepth,shelfTop,shelfClear,errors,fronts,usable,highH,fittings,boxes,warnings,cover,profile,backPanel}
 }
 function flash(s){$('flash').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('flash').textContent='',4500)}
 function save(){
@@ -564,7 +598,14 @@ function editor(){
    (m.high===0?nums(m,[['upperShelves','Cantidad de repisas',1,30]]):m.high===1?nums(m,[['rods','Cantidad de colgadores',1,5]]):'')+
    field('loft','Espacio maletero',m.loft,['No','Sí'])+(m.loft?nums(m,[['loftH','Alto libre maletero']]):''))
  }
- if(drawers(m))html+='<h3>Cajones</h3>'+grid(nums(m,[['count','Cantidad',1,15]])+field('pattern','Distribución',m.pattern,['Todos iguales','Inferior más grande'])+(m.pattern&&m.count>1?nums(m,[['upper','Altura frentes superiores']]):'')+field('slide','Correderas',m.slide,['Ocultas','Telescópicas'])+railFields(m))
+ if(m.type===8&&!hob(m))html+='<p class="notice warn">Base horno anterior. Conserva su cálculo hasta que elijas actualizarla.</p>'+btn("convertHob()","Usar base encimera")
+ if(hob(m)){
+  html+='<h3>Encimera</h3>'+grid(field('hob','Configuración',m.hob,['Tres cajones','Horno y cajón superior'])+field('hobDrop','Espacio bajo cubierta (mm)',m.hobDrop,'number',0))
+  if(withOven(m))html+=grid(field('model','Horno FDV',m.model,['Design Black · Directo','Design Black · Enchufe','Design Touch'])+field('oven','Alto reservado (mm)',m.oven))
+  html+='<h3>Cajón superior</h3>'+grid(field('slide','Correderas',m.slide,['Ocultas','Telescópicas'])+field('topChoice','Corredera superior',m.customTop||!railLengths.includes(m.topRail)?5:railLengths.indexOf(m.topRail),[...railLengths.map(n=>n+' mm'),'Personalizado'])+(m.customTop||!railLengths.includes(m.topRail)?field('topRail','Largo personalizado (mm)',m.topRail):''))
+  html+='<small>Menor profundidad para instalaciones. La reserva bajo cubierta se mide desde su cara inferior.</small>'
+  if(!withOven(m))html+='<h3>Cajones inferiores</h3>'+grid(railFields(m)+field('pattern','Distribución',m.pattern,['Todos iguales','Inferior más grande'])+(m.pattern?field('upper','Alto de los dos primeros frentes',m.upper):''))
+ }else if(drawers(m))html+='<h3>Cajones</h3>'+grid(nums(m,[['count','Cantidad',1,15]])+field('pattern','Distribución',m.pattern,['Todos iguales','Inferior más grande'])+(m.pattern&&m.count>1?nums(m,[['upper','Altura frentes superiores']]):'')+field('slide','Correderas',m.slide,['Ocultas','Telescópicas'])+railFields(m))
  else if(m.type!==14){
   let fields=m.type===2?nums(m,[['doors','Cantidad de puertas',1,2],['shelves','Cantidad de repisas',0,2]]):doorType(m)?nums(m,[['doors','Cantidad de puertas',1,8]]):''
   if(m.type!==2&&shelfType(m))fields+=nums(m,[['shelves','Cantidad de repisas',0,30]])
@@ -575,22 +616,23 @@ function editor(){
   if(m.type===13)fields+=nums(m,[['frame','Ancho del marco']])
   html+='<h3>Distribución</h3>'+grid(fields)
  }
- if(drawers(m)&&m.count>1){
+ if(drawers(m)&&!withOven(m)&&m.count>1){
   html+='<h3>Frentes de cajón</h3>'+grid(field('grain','Corte de frentes',m.grain??2,['Frentes separados','Veta continua','Automático · '+(autoGrain(c.colors)?'Veta continua':'Separados')])+(continuousGrain(m,c.colors)?field('grainExtra','Margen total (mm)',m.grainExtra??30,'number',0,600):''))
   if(continuousGrain(m,c.colors))html+='<small>Una pieza por módulo. La veta sigue el largo. Corta de arriba hacia abajo y enchapa cada frente después de separar las piezas.</small>'
  }
- if(m.type===2||m.type===1&&[2,3].includes(m.count)){
+ if(hob(m)||m.type===2||m.type===1&&[2,3].includes(m.count)){
   const p=opening(m,c.colors)
-  html+='<h3>Apertura</h3>'+(m.type===2?field('doorOpening','Tipo de apertura',p.mode,['Tirador','L superior']):field('opening','Tipo de apertura',p.mode,['Tirador','L superior e intermedia',...(m.count===2?['Solo L intermedia']:[])]))
+  html+='<h3>Apertura</h3>'+(hob(m)?field('hobOpening','Tipo de apertura',p.mode,['Tirador',withOven(m)?'L superior':'L superior e intermedia']):m.type===2?field('doorOpening','Tipo de apertura',p.mode,['Tirador','L superior']):field('opening','Tipo de apertura',p.mode,['Tirador','L superior e intermedia',...(m.count===2?['Solo L intermedia']:[])]))
   if(p.mode){
    html+=grid(field('lThickness','Espesor de la L',p.thick,'number',1,50)+field('color_profile','Material de la L',m.colors.profile||'','text',1,1,'placeholder="'+e(c.colors[5])+'"'))
    html+='<small>Sin material propio se usa el del frente. Abertura de 30 mm. La L se mide por tramo.</small>'
    if(m.type===1)html+='<h3>Altos de costado de cajón</h3>'+grid(calc(m).boxes.map((q,i)=>field('sideH'+i,'Cajón '+(i+1),m['sideH'+i]??'','number',5,6000,'placeholder="Auto · '+q.auto+'"').replace('step="1"','step="5"')).join(''),'three')+'<small>De arriba hacia abajo. Borra la medida para volver al cálculo automático. Los ajustes manuales se alinean abajo.</small>'
   }
  }
- html+='<h3>Materiales</h3>'+grid(local('inside','Interior',data.g['inside'+f],'text')+local('visible','Vistos',data.g['visible'+f],'text')+nums(m,[['body','Espesor estructura'],...(noFace(m)?[]:[['face','Espesor frente']]),...(drawers(m)?[['box','Espesor cajones']]:[])])+([8,9].includes(m.type)?'':field('rear','Trasera',m.rear,backs.map(b=>b.label)).replace('<label>','<label class="wide">')))
- if(m.rear>=2&&![8,9].includes(m.type))html+=field('setback','Retranqueo de trasera',rearOffset(m),'number',0)
- html+='<details id="advanced"><summary>Personalización avanzada</summary>'+grid(field('roof','Techo',m.roof||0,['Automático','Una barra','Dos barras','Completo'])+keys.map((k,i)=>((i===4&&m.type===1)||(i>=6&&i<=8&&!drawers(m))||(i===5&&noFace(m))||(i===9&&[8,9].includes(m.type)))?'':field('color_'+k,names[i],m.colors[k]||'','text',1,1,'placeholder="'+e(c.colors[i])+'"')).join(''))+'<small>Deja el campo vacío para heredar el material.</small></details>'
+ if(hob(m))html+='<h3>Altos de costado</h3>'+grid(calc(m).boxes.map((q,i)=>field('hobSide'+m.hob+i,'Cajón '+(i+1),m['hobSide'+m.hob+i]??'','number',5,6000,'placeholder="Auto · '+q.auto+'"').replace('step="1"','step="5"')).join(''),'three')
+ html+='<h3>Materiales</h3>'+grid(local('inside','Interior',data.g['inside'+f],'text')+local('visible','Vistos',data.g['visible'+f],'text')+nums(m,[['body','Espesor estructura'],...(noFace(m)?[]:[['face','Espesor frente']]),...(drawers(m)?[['box','Espesor cajones']]:[])])+(!hob(m)&&[8,9].includes(m.type)?'':field('rear','Trasera',m.rear,backs.map(b=>b.label).concat(hob(m)?['Sin trasera']:[])).replace('<label>','<label class="wide">')))
+ if([2,3].includes(m.rear)&&(hob(m)||![8,9].includes(m.type)))html+=field('setback','Retranqueo de trasera',rearOffset(m),'number',0)
+ html+='<details id="advanced"><summary>Personalización avanzada</summary>'+grid((hob(m)?'':field('roof','Techo',m.roof||0,['Automático','Una barra','Dos barras','Completo']))+keys.map((k,i)=>((i===4&&(hob(m)||m.type===1))||(i>=6&&i<=8&&!drawers(m))||(i===5&&noFace(m))||(i===9&&(hob(m)?m.rear===4:[8,9].includes(m.type))))?'':field('color_'+k,names[i],m.colors[k]||'','text',1,1,'placeholder="'+e(c.colors[i])+'"')).join(''))+'<small>Deja el campo vacío para heredar el material.</small></details>'
  }
  return html
 }
@@ -613,8 +655,15 @@ function render(){
  $('fields').onchange=ev=>{
  const t=ev.target,k=t.name
  if(k==='thickness'&&+t.value>=data.g.total-data.g.plinth){flash('El espesor debe dejar una altura de cuerpo positiva.');render();return}
- if(/^sideH[0-2]$/.test(k)&&!t.value&&!t.validity.badInput){resetOne(k);return}
+ if(/^(sideH|hobSide[01])[0-2]$/.test(k)&&!t.value&&!t.validity.badInput){resetOne(k);return}
  if(!t.checkValidity()||(!t.value.trim()&&!k.startsWith('color_'))){flash(k==='units'?'Ingresa un número entero de 1 a 6000.':'Ingresa un valor válido. Se mantiene la medida anterior.');render();return}
+ if(k==='topChoice'){
+  m.customTop=+t.value===5
+  if(!m.customTop)m.topRail=railLengths[+t.value]
+  render()
+  if(m.customTop)$('fields').querySelector('[name=topRail]').select()
+  return
+ }
  if(k==='railChoice'){
   const length=railLengths[+t.value]
   m.customRail=length===undefined
@@ -629,6 +678,8 @@ function render(){
   const prior=dimensions(m.type),next=dimensions(+t.value)
   if(!m.depthEdited&&m.d===(m.type===14?600:prior.d))m.d=+t.value===14?600:next.d
   if(m.customRail==null&&m.rail===prior.rail)m.rail=next.rail
+  if(+t.value===8&&m.hob==null)Object.assign(m,hobDefaults,{w:m.w===940?600:m.w})
+  if(+t.value!==8&&m.rear===4)m.rear=0
   if(+t.value===2){m.doors=Math.min(2,m.doors);m.shelves=Math.min(2,m.shelves)}
   if(+t.value===5)m.shelves=m.shelves||2
   if(+t.value===14&&m.type===0)m.pattern=0
@@ -637,17 +688,22 @@ function render(){
  else m[k]=t.type==='text'?t.value.trim():+t.value
  if(k==='d')m.depthEdited=true
  if(k==='roof'&&!m.roof)delete m.roof
- if(['type','grain','color_front','doorOpening','opening','pattern','count','inside','visible','h','thickness','counterDepth','overhang','d','rear','low','high','loft'].includes(k))render()
+ if(['type','hob','hobOpening','grain','color_front','doorOpening','opening','pattern','count','inside','visible','h','thickness','counterDepth','overhang','d','rear','low','high','loft'].includes(k))render()
  else refresh()
  }
  refresh()
+}
+function convertHob(){
+ const m=current()
+ Object.assign(m,hobDefaults,{hob:1,w:m.w})
+ render()
 }
 function refresh(){
  let m=current(),r=calc(m),c=config(m)
  $('title').innerHTML='<div class="spread"><div><div class="tag">'+e(data.name)+' / '+e(m.group)+'</div><h1>'+e(m.code)+' · '+types[m.type]+'</h1></div><div class="row">'+btn('changeCode(false)','Código','pencil')+btn('changeCode(true)','Duplicar','layers')+'</div></div>'
  $('preview').innerHTML='<div class="spread"><h2>Vista previa'+(m.units>1?' · 1 de '+m.units+' unidades':'')+'</h2><span class="badge '+(r.errors.length?'warn':'')+'">'+(r.errors.length?'Por revisar':'Medidas calculadas')+'</span></div>'+
  (needsReference(m)?'<div class="notice warn"><strong>Falta enviar el plano de referencia de este mueble.</strong> El despiece de prueba está pendiente de validación en el taller.</div>':'')+
- (m.type?drawing(m,c,r)+'<div class="sub">Cuerpo sin cubierta ni zócalo · '+(c.roof===3?'Techo completo de '+(family(m)===0?data.g.full:m.body)+' mm':c.roof+(c.roof===1?' barra de ':' barras de ')+data.g.bar+' mm')+' · '+r.usable+' mm útiles</div>'+(r.fronts.length?'<p>Altos terminados de arriba hacia abajo · <b>'+r.fronts.join(' / ')+' mm</b></p>':''):'')+
+ (m.type?drawing(m,c,r)+'<div class="sub">Cuerpo sin cubierta ni zócalo · '+(r.cook?'Barras verticales · Sin techo horizontal':c.roof===3?'Techo completo de '+(family(m)===0?data.g.full:m.body)+' mm':c.roof+(c.roof===1?' barra de ':' barras de ')+data.g.bar+' mm')+' · '+r.usable+' mm útiles</div>'+(r.fronts.length?'<p>Altos terminados de arriba hacia abajo · <b>'+r.fronts.join(' / ')+' mm</b></p>':''):'')+
  (m.type===14?'<p><b>Zona alta · '+r.highH+' mm libres</b></p>':'')+
  (shelfType(m)?'<p>Repisas · <b>'+m.shelves+'</b></p>':'')+
  (r.fittings?.length?'<div class="notice info">'+r.fittings.map(e).join('<br>')+'</div>':'')+
@@ -655,7 +711,7 @@ function refresh(){
  (hardware[m.type]?'<div class="notice warn">'+hardware[m.type]+'</div>':'')+
  (r.errors.length?'<div class="notice err" role="alert">'+r.errors.map(e).join('<br>')+'</div>':'')+
  '<div class="notice info">Prototipo · Confirma holguras, ranuras y descuentos de herrajes antes de cortar. '+(drawers(m)?'Fondo interior por los cuatro lados. Comprueba las holguras del herraje.':'')+'</div>'
- r.boxes?.forEach((q,i)=>{const input=$('fields').querySelector('[name=sideH'+i+']');if(input)input.placeholder='Auto · '+q.auto})
+ r.boxes?.forEach((q,i)=>{const input=$('fields').querySelector('[name='+(r.cook?'hobSide'+m.hob:'sideH')+i+']');if(input)input.placeholder='Auto · '+q.auto})
  const profileField=$('fields').querySelector('[name=color_profile]')
  if(profileField)profileField.placeholder=c.colors[5]
  bindPieces();sidebar();list();save()
@@ -701,10 +757,10 @@ function explodedView(r,m){
   const pos=point(x+anchor[0]*width,y+anchor[1]*depth,z+anchor[2]*height)
   marks+=badge(n,...pos)
  }
- const left=num(0,'Costado izquierdo'),right=num(0,'Costado derecho'),floor=num(0,'Piso'),back=num(0,'Trasera')
+ const left=num(0,'Costado izquierdo'),right=num(0,'Costado derecho'),floor=num(0,'Piso'),back=pieces.back?num(0,'Trasera'):0
  const top=pieces.roof?num(0,roof[2]==='Techo completo'?'Techo completo':'Barra frontal'):0
  const rear=pieces.roofRear?num(0,'Barra posterior'):0
- board('back',back,r.backPanel.left,r.usable,r.backPanel.top,'back',[.52,0,doors?.39:.72])
+ if(back)board('back',back,r.backPanel.left,r.usable,r.backPanel.top,'back',[.52,0,doors||r.cook?.39:.72])
  board('floor',floor,b,0,h-b,'flat',[.46,.48,0])
  board('left',left,0,0,0,'vertical',[1,.48,doors?.32:.46])
  const origins=[]
@@ -723,8 +779,12 @@ function explodedView(r,m){
    board('shelf',num(1,'Repisa '+(i+1)),b+1,r.usable-pieces.shelf[7],position,'flat',[.45,.25,0])
   }
  }
- if(rear)board('roofRear',rear,b,d-roof[7],0,'flat',[.63,.5,0])
- if(top)board('roof',top,b,r.profile.upper?r.profile.depth+b:0,0,'flat',[.32,.5,0])
+ if(r.cook){
+  board('roofRear',rear,b,r.usable-b,0,'end',[.6,0,.5])
+  if(top)board('roof',top,b,0,0,'end',[.32,0,.5])
+ }
+ else if(rear)board('roofRear',rear,b,d-roof[7],0,'flat',[.63,.5,0])
+ if(top&&!r.cook)board('roof',top,b,r.profile.upper?r.profile.depth+b:0,0,'flat',[.32,.5,0])
  board('right',right,w-b,0,0,'vertical',[1,.53,.52])
  for(const pos of r.profile.positions){
   const p=r.profile
@@ -764,23 +824,24 @@ function explodedView(r,m){
  svg+=guides+solids+marks
  svg+='<rect x="945" y="8" width="327" height="584" rx="12" fill="#f4f7f9" stroke="#dde6eb"/>'
  svg+='<g stroke="none" fill="#19364a"><text x="965" y="40" font-size="21" font-weight="bold">Despiece</text><text x="1250" y="40" text-anchor="end" font-size="15">'+labels.length+' piezas</text></g>'
+ const step=r.cook?26:31
  let y=67
  for(let group=0;group<=(doors?2:r.fronts.length);group++){
   if(!labels.some(v=>v.section===group))continue
-  const title=doors?['ESTRUCTURA','INTERIOR','PUERTAS'][group]:['ESTRUCTURA','CAJÓN SUPERIOR','CAJÓN CENTRAL','CAJÓN INFERIOR'][group===r.fronts.length?3:group]
+  const title=doors?['ESTRUCTURA','INTERIOR','PUERTAS'][group]:['ESTRUCTURA','CAJÓN SUPERIOR','CAJÓN CENTRAL','CAJÓN INFERIOR'][group===r.fronts.length&&group>1?3:group]
   svg+='<text x="966" y="'+y+'" font-size="13" fill="#006d70" stroke="none" font-weight="bold">'+title+'</text>'
   const subset=labels.map((v,i)=>({...v,n:i+1})).filter(v=>v.section===group)
   for(let i=0;i<subset.length;i++){
    const a=subset[i]
-   const x=968+(i%2)*151,Y=y+24+Math.floor(i/2)*31
+   const x=968+(i%2)*151,Y=y+24+Math.floor(i/2)*step
    svg+='<g data-ref="'+a.n+'">'+badge(a.n,x+7,Y)+'<text x="'+(x+23)+'" y="'+(Y+4.5)+'" stroke="none" fill="#203f54" font-size="13">'+a.name+'</text></g>'
   }
-  y+=Math.max(118,Math.ceil(subset.length/2)*31+25)
+  y+=Math.max(r.cook?109:118,Math.ceil(subset.length/2)*step+25)
  }
  const pairs=r.boxes.length
  if(pairs)svg+='<g data-accessory="slides" stroke="none"><path d="M965 531 H1252" stroke="#cbd8e1"/><text x="966" y="551" font-size="13" fill="#006d70" font-weight="bold">ACCESORIOS</text>'+
   '<rect x="967" y="565" width="28" height="10" rx="2" fill="#b6c3ce" stroke="#41484b"/><path d="M970 570 H992" stroke="#f3f6f8" stroke-width="3"/>'+
-  '<text x="1003" y="575" font-size="13" fill="#203f54">Correderas '+(m.slide?'telescópicas':'ocultas')+' · '+m.rail+' mm · '+pairs+(pairs===1?' par':' pares')+'</text></g>'
+  '<text x="1003" y="575" font-size="13" fill="#203f54">' + (r.cook?'':'Correderas ')+(m.slide?'Telescópicas':'Ocultas')+' · '+(r.cook?r.boxes.map(q=>q.rail).join(' / '):m.rail)+' mm · '+pairs+(pairs===1?' par':' pares')+'</text></g>'
  const rules=labels.map((_,i)=>{
   const target='[data-ref="'+(i+1)+'"]'
   const scope='svg:has('+target+':hover) '+target
@@ -805,7 +866,7 @@ function dimensionSheet(m,c,r){
  const w=m.w,h=c.h,d=m.d,b=m.body,f=m.face
  const top=c.thickness,k=g.plinth,H=top+h+k
  const box=m.box,doors=m.type===2,depth=r.boxes[0]?.length,inside=r.boxes[0]?.inside
- const clearance=rearOffset(m),back=backs[m.rear].mm
+ const clearance=rearOffset(m),back=backs[m.rear]?.mm||0
  const fronts=r.fronts
  const heights=r.boxes.map(q=>q.side)
  const invalid=doors||((r.boxes[0].short||r.boxes.some(q=>q.end<=0)))||depth>d-f-clearance-back||depth<=2*box||inside<=0||inside+2*box>w-2*b||heights.some(a=>a<=0)
@@ -829,7 +890,7 @@ function dimensionSheet(m,c,r){
  }
  function across(x,y,l,base){for(const a of [x,x+s*l])line(a,base,a,y-6,'#899198');dim(x,y,l)}
  function vertical(x,y,l,base,offset=0){for(const a of [y,y+s*l])line(base,a,x+(x>base?6:-6),a,'#899198');dim(x,y,l,true,ink,offset)}
- text(640,26,'MÓDULO '+m.code+'   /   '+(doors?'BASE CON '+m.doors+(m.doors===1?' PUERTA':' PUERTAS'):'CAJONERA DE '+m.count+' CAJONES'),18,ink,700)
+ text(640,26,'MÓDULO '+m.code+'   /   '+(r.cook?(r.oven?'ENCIMERA CON HORNO':'ENCIMERA CON TRES CAJONES'):doors?'BASE CON '+m.doors+(m.doors===1?' PUERTA':' PUERTAS'):'CAJONERA DE '+m.count+' CAJONES'),18,ink,700)
  for(const x of [369,836])line(x,65,x,540,'#dce3e6')
  const x=205-s*Math.max(slab,d+lip)/2+s*Math.max(0,slab-d-lip),y=174+s*top,F=x+s*body,R=x+s*d,E=543-w*s/2,B=E+w*s,Y=125+top*s
  const kick=Math.min(55,d*.16),bar=Math.min(g.bar,body)
@@ -837,13 +898,28 @@ function dimensionSheet(m,c,r){
  rect(x,y,body,h)
  rect(x,y+(h-b)*s,body,b)
  const panel=r.backPanel
- rect(x,y,roof===3?body:bar,t)
- if(roof===2&&(doors||!r.profile.upper))rect(F-(bar+(r.profile.upper?r.profile.depth+b:0))*s,y,bar,t)
- rect(x+clearance*s,y+panel.top*s,back,panel.height,'#dedede')
+ if(r.cook){
+  rect(F-r.usable*s,y,b,bar,'#eee')
+  if(!r.profile.upper)rect(F-b*s,y,b,50,'#eee')
+  rect(F-r.usable*.82*s,y,r.usable*.64,m.hobDrop,'#e0e5e8')
+  rect(E+w*.06*s,125-9*s,w*.88,9,'#343c42')
+  if(r.oven){
+   const u=h-m.oven,v=y+u*s,V=Y+u*s
+   rect(F,v,f,m.oven,'#454b50')
+   rect(F-500*s,y+(h-b-575)*s,500,575,'#f3f6f8')
+   rect(E,V,w,m.oven,'#454b50')
+   rect(E+w*.07*s,V+100*s,.86*w,m.oven-150,'#25323c')
+   rect(E+w*.14*s,V+72*s,.72*w,14,'#c5cbd1')
+   vertical(B+42,V,m.oven,B+3)
+   text(F-250*s,v+m.oven*s*.5,'Horno FDV',14)
+  }
+ }else rect(x,y,roof===3?body:bar,t)
+ if(!r.cook&&roof===2&&(doors||!r.profile.upper))rect(F-(bar+(r.profile.upper?r.profile.depth+b:0))*s,y,bar,t)
+ if(panel)rect(x+clearance*s,y+panel.top*s,back,panel.height,'#dedede')
  rect(x,y+h*s,d-kick,k)
  rect(x+(d-kick-b)*s,y+h*s,b,k,color)
  rect(E,125,w,top,'#57575a')
- rect(E,Y,w,h,'#fafafa')
+ rect(E,Y,w,r.oven?h-m.oven:h,'#fafafa')
  rect(E,Y+h*s,w,k,color)
  across(x+(d+lip-slab)*s,76,slab,170)
  across(x,109,d,170)
@@ -900,10 +976,12 @@ function dimensionSheet(m,c,r){
   vertical(B+42,V,a,B+3)
   vertical(R+44,v,a,R+3)
   if(!invalid){
+   const depth=r.boxes[i].length
    const L=F-depth*s,A=heights[i],T=y+r.boxes[i].y*s
    rect(L,T,depth,A)
    rect(L+box*s,T,depth-2*box,r.boxes[i].end,'none',true)
-   dim(L+depth*s*.2,T,A,true)
+   if(A*s<42)text(L-18,T+A*s/2,A,14,ink,500,true)
+   else dim(L+depth*s*.2,T,A,true)
    dim(L,T+A*s*.71,depth)
   }
  })
@@ -913,7 +991,7 @@ function dimensionSheet(m,c,r){
  rect(X,P,w,d)
  rect(X,P,b,body)
  rect(Q-b*s,P,b,body,doors?shade(c.colors[1]):color)
- rect(X+panel.left*s,P+clearance*s,panel.width,back,'#eeeeee')
+ if(panel)rect(X+panel.left*s,P+clearance*s,panel.width,back,'#eeeeee')
  if(doors){
   const span=w/m.doors
   for(let j=0;j<m.doors;j++){
@@ -933,6 +1011,7 @@ function dimensionSheet(m,c,r){
   o+='<path d="M'+tx+' '+P+' l-2 -10 7 1Z" fill="#303940"/>'
   text(tx+86,78,clearance+' libre')
  }
+ if(r.cook)text(1000,206,'Planta · Cajón superior',14,teal,700)
  if(!invalid){
   const L=X+(w-inside-2*box)*s/2,T=P+(body-depth)*s
   rect(L,T,inside+2*box,depth,'none',true)
@@ -943,7 +1022,7 @@ function dimensionSheet(m,c,r){
  }
  for(const [x,title] of [[185,'01  ·  CORTE'],[590,'02  ·  ELEVACIÓN'],[1030,'03  ·  PLANTA']])text(x,536,title,17,teal,700)
  line(30,558,1250,558,'#dce3e6')
- text(640,578,doors?('Fondo útil '+r.usable+' mm'+(m.shelves?' · Repisa '+r.shelfDepth+' mm':'')):invalid?'Revisar medidas del cajón y corredera antes de acotar el interior':('Interior del cajón   '+inside+' × '+(depth-2*box)+' mm'),17,red,700)
+ text(640,578,doors?('Fondo útil '+r.usable+' mm'+(m.shelves?' · Repisa '+r.shelfDepth+' mm':'')):invalid?'Revisar medidas del cajón y corredera antes de acotar el interior':((r.cook?'Interior del cajón superior   ':'Interior del cajón   ')+inside+' × '+(depth-2*box)+' mm'),17,red,700)
  text(115,578,'Cotas en mm',15)
  text(1110,578,'Según despiece',15)
  return o+'</svg>'
@@ -969,7 +1048,7 @@ function generalView(m,c,r){
  const cut=(x,y,l,t,col,attr)=>rect(C+x*s,Y+y*s,l,t,col,attr)
  const elev=(x,y,l,t,col)=>rect(X+x*s,Y+y*s,l,t,col)
  const plan=(x,y,l,t)=>rect(X+x*s,P+y*s,l,t)
- const kick=Math.min(55,d*.16),rear=backs[m.rear].mm,t=c.roof===3?g.full:b
+ const kick=Math.min(55,d*.16),rear=backs[m.rear]?.mm||0,t=c.roof===3?g.full:b
  // Parallel projection in millimetres. The plinth setback and handles are illustrative.
  const z=Math.min(498/(w+.71*span),466/(H+.23*w+.27*span))
  const point=(x,y,u)=>[282+z*((x-w/2)+.71*(y+lip-span/2)),290+z*(.23*(x-w/2)-.27*(y+lip-span/2)+u+top-H/2)]
@@ -992,8 +1071,25 @@ function generalView(m,c,r){
  const back=r.backPanel
  cut(f,h-b,d-f-(m.rear===1?rear:0),b,'#f2f1ee')
  const bar=Math.min(g.bar,r.usable)
- if(!profile.upper||c.roof===3||doors&&c.roof===2)cut(f+(profile.upper?profile.depth+b:0),0,c.roof===3?r.usable:bar,t,'#f2f1ee')
- if(c.roof===2||profile.upper&&c.roof===1)cut(f+r.usable-bar,0,bar,t,'#f2f1ee')
+ if(r.cook){
+  cut(f+r.usable-b,0,b,bar,'#eee')
+  if(!profile.upper)cut(f,0,b,50,'#eee')
+  cut(f+r.usable*.18,0,r.usable*.64,m.hobDrop,'#d8dfe2')
+  elev(w*.06,-top-9,w*.88,9,'#222831')
+  cut(f+r.usable*.1,-top-9,r.usable*.8,9,'#222831')
+  if(r.oven){
+   const u=h-m.oven
+   panel(0,0,u,w,f,m.oven,'#454b50')
+   panel(.07*w,-1,u+100,.86*w,1,m.oven-150,'#242e34')
+   panel(.14*w,-12,u+72,.72*w,12,14,'#bec4c8')
+   elev(0,u,w,m.oven,'#40464b')
+   elev(.07*w,u+100,.86*w,m.oven-150,'#242e34')
+   elev(.14*w,u+72,.72*w,14,'#bec4c8')
+   cut(0,u,f,m.oven,'#454b50')
+   cut(f,h-b-575,500,575,'#e2e7e9')
+  }
+ }else if(!profile.upper||c.roof===3||doors&&c.roof===2)cut(f+(profile.upper?profile.depth+b:0),0,c.roof===3?r.usable:bar,t,'#f2f1ee')
+ if(!r.cook&&(c.roof===2||profile.upper&&c.roof===1))cut(f+r.usable-bar,0,bar,t,'#f2f1ee')
  for(const pos of profile.positions){
   const col=shade(profile.color)
   cut(f+profile.depth,pos,b,50,'#e7b3d7')
@@ -1005,7 +1101,7 @@ function generalView(m,c,r){
   elev(0,pos,w,profile.space,col)
   rect(X,Y+pos*s,w,profile.space,'#18202a','opacity=".28"')
  }
- cut(f+r.usable,back.top,rear,back.height,'#dfdfdb')
+ if(back)cut(f+r.usable,back.top,rear,back.height,'#dfdfdb')
  if(doors){
   const start=profile.upper?profile.space:g.gap
   const height=h-start-(profile.upper?0:g.gap)
@@ -1050,10 +1146,17 @@ function generalView(m,c,r){
    out+='<polyline points="'+path.join(' ')+'" stroke="white" stroke-width=".8" opacity=".1" fill="none"/>'
   }
  }
+ if(r.cook){
+  const p=(x,y)=>point(w*x,slab*y-lip,-top-6)
+  poly([p(.06,.1),p(.94,.1),p(.94,.9),p(.06,.9)],'#242b31')
+  for(const x of [.28,.72])for(const y of [.31,.69]){
+   poly(Array.from({length:48},(_,i)=>p(x+.13*Math.cos(i*Math.PI/24),y+.13*Math.sin(i*Math.PI/24))),'none','stroke="#98a5ae"')
+  }
+ }
  plan(0,0,w,d)
  plan(0,0,b,d-f)
  plan(w-b,0,b,d-f)
- plan(back.left,d-f-r.usable-rear,back.width,rear)
+ if(back)plan(back.left,d-f-r.usable-rear,back.width,rear)
  if(doors)for(let i=0;i<m.doors;i++)plan(i*w/m.doors+a,d-f,w/m.doors-2*a,f)
  else plan(a,d-f,w-2*a,f)
  out+='<g stroke="#737d80" stroke-width="1">'
@@ -1081,7 +1184,7 @@ function generalView(m,c,r){
 function saveGeneral(){
  const svg=document.querySelector('#generalPlan svg').cloneNode(true)
  svg.setAttribute('viewBox','0 0 1280 600')
- download(((dimensionMode===2?'Explosionada - ':dimensionMode?'Cotas - ':current().type===2?'Base puertas - ':'Cajonera - ')+current().code)+'.svg',new Blob([svg.outerHTML],{type:'image/svg+xml;charset=utf-8'}))
+ download(((dimensionMode===2?'Explosionada - ':dimensionMode?'Cotas - ':hob(current())?'Encimera - ':current().type===2?'Base puertas - ':'Cajonera - ')+current().code)+'.svg',new Blob([svg.outerHTML],{type:'image/svg+xml;charset=utf-8'}))
 }
 function enlargeGeneral(){
  const dialog=document.createElement('dialog'),plan=$('generalPlan'),parent=plan.parentNode,next=plan.nextSibling
@@ -1352,10 +1455,10 @@ function edgeStyles(files,rows){
 
 
 function pieceSetting(m,id){
- return m.type===2?m.doorPieces?.[id]:m.type===1?m.pieces?.[id]:undefined
+ return m.type===2?m.doorPieces?.[id]:m.type===1||hob(m)?m.pieces?.[id]:undefined
 }
 function applyPieces(m,rows){
- if(![1,2].includes(m.type)||!(m.type===2?m.doorPieces:m.pieces))return
+ if(!hob(m)&&![1,2].includes(m.type)||!(m.type===2?m.doorPieces:m.pieces))return
  for(const row of [...rows]){
   const {id,values}=row
   if(/^(drawer|end)\d+$/.test(id)&&(m.pieces[id]||m.pieces[id+'b'])){
@@ -1449,7 +1552,7 @@ function bindPieces(){
 }
 
 function drawing(m,c,r){
- if(m.type===2||m.type===1&&[2,3].includes(m.count))return withTextures(generalView(m,c,r))
+ if(hob(m)||m.type===2||m.type===1&&[2,3].includes(m.count))return withTextures(generalView(m,c,r))
  const scale=Math.min(280/m.w,197/Math.max(c.h,1),112/m.d)
  const w=m.w*scale,h=Math.max(1,c.h*scale),d=m.d*scale,a=d*.8,b=d*.4
  const face=shade(c.colors[5]),side=shade(c.colors[1])
@@ -1531,6 +1634,12 @@ function validate(p){
  const ids=codes(p.modules.map(m=>m.code).join(','))
  p.modules.forEach((m,i)=>{
  p.modules[i]=m={...extras,...m}
+ if(m.hob!=null){
+  for(const [key,min,max] of [['hob',0,1],['topRail',1,6000],['model',0,2],['hobOpening',0,1],['hobDrop',0,6000]]){
+   if(!Number.isInteger(m[key])||m[key]<min||m[key]>max)throw Error()
+  }
+  for(const [key,v] of Object.entries(m))if(key.startsWith('hobSide')&&(!Number.isInteger(v)||v<5||v>6000))throw Error()
+ }
  for(const pieces of [m.pieces,m.doorPieces])if(pieces!=null){
   if(typeof pieces!=='object'||Array.isArray(pieces))throw Error()
   for(const [id,p] of Object.entries(pieces)){
@@ -1551,7 +1660,7 @@ function validate(p){
   if(m[key]>max||(!m[key]&&['rods','shoes','upperShelves','baskets','bin'].includes(key)))throw Error()
  }
  if(p.version===1&&m.rear===2)m.rear=m.body===15?2:3
- if(ids[i]!==m.code||!m.colors||!m.notes||!types[m.type]||m.count<1||m.count>15||m.doors<1||m.doors>8||!m.d||!m.w||m.rear>=backs.length||m.pattern>1||m.slide>1)throw Error()
+ if(ids[i]!==m.code||!m.colors||!m.notes||!types[m.type]||m.count<1||m.count>15||m.doors<1||m.doors>8||!m.d||!m.w||m.rear>=backs.length+Number(hob(m))||m.pattern>1||m.slide>1)throw Error()
  for(const k of ['h','clearance','roof'])if(m[k]!=null&&!Number.isInteger(m[k]))throw Error()
  for(const k of ['inside','visible',...Object.keys(m.colors)])if(typeof (m.colors[k]??m[k]??'')!=='string')throw Error()
  // Keep saved edge overrides on the same physical edges after rotating drawer rows.
