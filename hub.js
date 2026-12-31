@@ -63,6 +63,11 @@
         const cloud = signedInUser?.user_metadata?.["recsa_view_" + roleKey()];
         const saved = cloud?.changed > (local.changed || 0) ? cloud : local;
         settings.changed = Number(saved.changed) || 0;
+        settings.boardOrder = {};
+        for (const {id} of HubUI.stages) {
+          const order = saved.boardOrder?.[id];
+          if (Array.isArray(order)) settings.boardOrder[id] = order.filter(value => typeof value === "string");
+        }
         for (const field of ["dark","large","dense"]) settings[field] = saved[field] === true;
         pages = new Map(JSON.parse(localStorage.getItem("recsa.pages." + key) || "[]"));
         for (const list of ["pinned","recent"])

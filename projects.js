@@ -950,6 +950,14 @@
       host.onpointercancel = cancelStageResize;
       host.onmouseleave = hideGanttHover;
       host.onkeydown = function (e) {
+        if (e.altKey && ["ArrowUp", "ArrowDown"].includes(e.key) &&
+            e.target.matches('.project-card[draggable="true"]') && !readOnly && !showArchived) {
+          e.preventDefault();
+          const up = e.key === "ArrowUp";
+          const neighbor = up ? e.target.previousElementSibling : e.target.nextElementSibling;
+          if (neighbor) prioritize(e.target.dataset.projectId, neighbor.dataset.projectId, !up);
+          return;
+        }
         if (e.key === "Escape") {
           if (!HubUI.allowClose(detailProjectId ? detailPortal : host.querySelector(".project-form-wrap"))) return;
           if (detailProjectId) {
@@ -978,6 +986,7 @@
       host.ondragover = dragOver;
       host.ondragleave = dragLeave;
       host.ondrop = drop;
+      host.ondragend = clearCardDrag;
     }
 
     function materialStatus(value) {
@@ -1037,7 +1046,8 @@
         esc(p.name) +
         '" draggable="' +
         (!showArchived && !readOnly) +
-        '" data-action="open-project" data-project-id="' +
+        '" ' + (!readOnly && !showArchived ? 'aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Arrastra para ordenar tu tablero o usa Alt + ↑ / ↓" ' : '') +
+        'data-action="open-project" data-project-id="' +
         esc(id) +
         '">' + signalStripe(types) + '<div class="project-card-head"><h3>' +
         esc(p.name) +
@@ -1306,6 +1316,26 @@
         <div class="month-scroll"><div class="month-grid">${grid}</div></div>
         ${missing.length ? '<p class="gantt-note">Sin fechas completas · ' + missing.map((p) => `<button ${open(p)}>${esc(p.name)}</button>`).join(" ") + "</p>" : ""}`;
     }
+    function stageCards(status) {
+      const list = projects.filter(p => !p.archived_at && p.status === status);
+      const order = HubUI.preferences().boardOrder?.[status] || [];
+      const ranks = new Map(order.map((id, i) => [id, i]));
+      return list.sort((a,b) => (ranks.get(a.id) ?? order.length) - (ranks.get(b.id) ?? order.length));
+    }
+    function prioritize(id, anchor, after) {
+      const p = projects.find(item => item.id === id);
+      if (readOnly || showArchived || !p || p.archived_at || id === anchor) return;
+      const original = stageCards(p.status).map(item => item.id);
+      const next = original.filter(key => key !== id);
+      const index = next.indexOf(anchor);
+      if (index < 0) return;
+      next.splice(index + Number(after), 0, id);
+      if (original.every((key,i) => key === next[i])) return;
+      HubUI.setPreferences({boardOrder: {...HubUI.preferences().boardOrder, [p.status]: next}});
+      draw();
+      host.querySelector('.project-card[data-project-id="' + CSS.escape(id) + '"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
+      HubUI.notify("Prioridad actualizada en tu tablero.");
+    }
     function board() {
       var visible = projects.filter(function (p) {
         return (
@@ -1324,6 +1354,7 @@
             : "Todavía no hay proyectos. Usa “Nuevo proyecto” para crear el primero.") +
           "</div>"
         );
+      const shown = new Set(visible.map(p => p.id));
       return prefs.board === "table"
         ? projectTable(visible)
         : '<div class="kanban-board' + (HubUI.preferences().compact ? " compact-board" : "") +
@@ -1331,7 +1362,7 @@
             '">' +
             visibleStages.filter((s) => boardStage === "all" || s.id === boardStage)
               .map(function (s) {
-                var list = visible.filter(function (p) {
+                var list = !showArchived ? stageCards(s.id).filter(p => shown.has(p.id)) : visible.filter(function (p) {
                   return (p.status || "backlog") === s.id;
                 });
                 return (
@@ -4085,43 +4116,80 @@
       }
     }
 
+    let draggedCard = null;
+    function clearMarkers() {
+      host?.querySelectorAll(".kanban-column.drag-over,.project-card[data-insert]").forEach(el => {
+        el.classList.remove("drag-over");
+        delete el.dataset.insert;
+      });
+    }
+    function clearCardDrag() {
+      clearMarkers();
+      draggedCard = null;
+    }
+    function insertion(column, e) {
+      const target = e.target.closest(".project-card");
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        return {target, after: e.clientY >= rect.top + rect.height / 2};
+      }
+      const cards = [...column.querySelectorAll(".project-card")];
+      const next = cards.find(card => {
+        const r = card.getBoundingClientRect();
+        return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left);
+      });
+      return {target: next || cards.at(-1), after: !next};
+    }
     function dragStart(e) {
-      if (readOnly) return e.preventDefault();
-      var c = e.target.closest("[data-project-id]");
+      if (readOnly || showArchived) return e.preventDefault();
+      var c = e.target.closest(".project-card[data-project-id]");
       if (c) {
+        draggedCard = c;
         e.dataTransfer.setData("text/plain", c.dataset.projectId);
         e.dataTransfer.effectAllowed = "move";
       }
     }
     function dragOver(e) {
-      var c = e.target.closest("[data-status]");
+      if (!draggedCard || readOnly || showArchived) return;
+      var c = e.target.closest(".kanban-column[data-status]");
       if (c) {
         e.preventDefault();
-        c.classList.add("drag-over");
+        clearMarkers();
+        if (c.contains(draggedCard)) {
+          const {target, after} = insertion(c, e);
+          if (target && target !== draggedCard) target.dataset.insert = after ? "after" : "before";
+        } else c.classList.add("drag-over");
         e.dataTransfer.dropEffect = "move";
       }
     }
     function dragLeave(e) {
       var c = e.target.closest("[data-status]");
-      if (c && !c.contains(e.relatedTarget)) c.classList.remove("drag-over");
+      if (c && !c.contains(e.relatedTarget)) clearMarkers();
     }
     function drop(e) {
-      if (readOnly) return;
-      var c = e.target.closest("[data-status]");
+      if (!draggedCard || readOnly || showArchived) return;
+      const source = draggedCard;
+      clearCardDrag();
+      var c = e.target.closest(".kanban-column[data-status]");
       if (!c) return;
       e.preventDefault();
       c.classList.remove("drag-over");
-      var id = e.dataTransfer.getData("text/plain"),
+      var id = source.dataset.projectId,
         p = projects.find(function (x) {
           return x.id === id;
         });
-      if (p && p.status !== c.dataset.status) {
+      if (!p || p.archived_at || !host.contains(source)) return;
+      if (p.status === c.dataset.status) {
+        const {target, after} = insertion(c, e);
+        if (target) prioritize(id, target.dataset.projectId, after);
+      } else {
         var update = { id: id, status: c.dataset.status };
         if (stageSchemaReady) update.ready_for_next_stage = false;
         saveProject(update, false);
       }
     }
     function destroy() {
+      clearCardDrag();
       loadToken++;
       detailRequest++;
       clearTimeout(reloadTimer);

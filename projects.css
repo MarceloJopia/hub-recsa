@@ -1328,6 +1328,17 @@
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
+.project-card[data-insert]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 4px;
+  background: var(--teal, #007880);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.project-card[data-insert="before"]::after { top: -9px; }
+.project-card[data-insert="after"]::after { bottom: -9px; }
 .kanban-empty {
   display: grid;
   place-content: center;
