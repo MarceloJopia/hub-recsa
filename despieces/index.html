@@ -42,7 +42,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.8.1</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.9.0</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -133,8 +133,15 @@ document.addEventListener('input',ev=>{
 const $=id=>document.getElementById(id),dlg=$('dialog'),e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const icon=id=>'<svg class="ico" aria-hidden="true"><use href="#'+id+'"/></svg>'
 const btn=(action,label,symbol='',style='')=>'<button type="button" class="'+style+'" onclick="'+action+'">'+(symbol?icon(symbol):'')+label+'</button>'
-const types=['Sin asignar','Base con cajones','Base con puertas','Mural','Alacena','Base lavavajillas','Base sin puertas / Nicho','Base esquinero','Base encimera','Base lavaplatos','Base verdulero','Base tolva / basurero','Mural refrigerador','Mural puerta de vidrio','Módulo clóset'],groups=['Base','Mural','Alacena','Clóset']
+const types=['Sin asignar','Base con cajones','Base con puertas','Mural','Alacena','Base lavavajillas','Base sin puertas / Nicho','Base esquinero recto','Base encimera','Base lavaplatos','Base verdulero','Base tolva / basurero','Mural refrigerador','Mural puerta de vidrio','Módulo clóset'],groups=['Base','Mural','Alacena','Clóset']
 const extras={low:0,high:0,loft:0,lowH:650,loftH:400,shoes:2,rods:1,blind:400,hand:0,oven:600,baskets:3,bin:1,frame:60,upperShelves:2}
+const corner=m=>m.type===7&&m.cornerShelf!=null
+const cornerDefaults={w:850,blind:550,doors:1,cornerShelf:300,postDepth:100,doorOpening:1}
+function upgradeCorner(m){
+ if(m.type!==7||corner(m))return
+ const old={...part('G'),type:7}
+ if(sameDefaults(m,old)||sameDefaults(m,{...old,d:560,rail:500}))Object.assign(m,cornerDefaults,{d:600,rail:500})
+}
 const niche=m=>m.type===6
 const nicheGap=m=>niche(m)&&(m.adjacentL??1)?30:0
 const glassCount=m=>niche(m)?m.glass||0:0
@@ -171,12 +178,12 @@ const names=['Costado izquierdo','Costado derecho','Piso','Techo / barras','Repi
 const defaults={total:900,top:20,plinth:100,wall:700,tall:2100,closet:2300,visible3:"Mel. Blanca",inside3:"Mel. Blanca",visible0:'Mel. Arcilla',inside0:'Mel. Blanca',visible1:'Mel. Arcilla',inside1:'Mel. Blanca',visible2:'Mel. Arcilla',inside2:'Mel. Blanca',bars:2,bar:80,limit:12,full:15,gap:2}
 const family=m=>m.type===14?3:m.type===4?2:[3,12,13].includes(m.type)?1:0
 const dimensions=type=>type&&family({type})===0?{d:560,rail:500}:{d:410,rail:450}
-const part=(code,type=0,group='Cocina')=>({...extras,code,type,group,w:940,...dimensions(type),count:3,pattern:1,upper:200,slide:0,body:18,box:15,face:20,rear:0,doors:2,shelves:1,colors:{},notes:{},...(type===5?{panelable:0}:type===8?hobDefaults:type===6?{w:600,rear:2,adjacentL:1,glass:0}:{})})
+const part=(code,type=0,group='Cocina')=>({...extras,code,type,group,w:940,...dimensions(type),count:3,pattern:1,upper:200,slide:0,body:18,box:15,face:20,rear:0,doors:2,shelves:1,colors:{},notes:{},...(type===7?cornerDefaults:type===5?{panelable:0}:type===8?hobDefaults:type===6?{w:600,rear:2,adjacentL:1,glass:0}:{})})
 function trialModules(){
  return types.slice(1).map((_,i)=>{
   const m=part(String.fromCharCode(65+i),i+1)
 
-  if(niche(m))m.d=600
+  if(niche(m)||corner(m))m.d=600
   if(m.type===14){m.d=600;m.pattern=0;m.group='Clóset'}
   return m
  })
@@ -192,7 +199,7 @@ function upgradeTrial(project){
   project.modules=project.modules.map((m,i)=>{
    const sample=samples[i]
    if(family(sample)!==0)return m
-   if(i===7||i===4)return m
+   if(i===7||i===4||i===6)return m
    const previous={...sample,...(i===0?{d:430,rail:350}:{d:410,rail:450})}
    return sameDefaults(m,previous)?sample:m
   })
@@ -215,7 +222,7 @@ function upgradeHobSample(m){
  if(m.h!=null||m.roof||m.counterDepth||m.pieces||Object.keys(m.notes).length)return
  Object.assign(m,hobDefaults,dimensions(8))
 }
-const needsReference=m=>m.type>2&&!niche(m)&&m.type!==8
+const needsReference=m=>m.type>2&&!corner(m)&&!niche(m)&&m.type!==8
 const examples=new URLSearchParams(location.search).has('ejemplos')
 let data={version:4,name:'VICHUQUÉN',g:{...defaults},modules:trialModules()},index=0,all=false,timer,callback
 const storageKey=examples?'recsa.ejemplos.v1':'recsa.despiece.v1',current=()=>data.modules[index]
@@ -230,7 +237,7 @@ function config(m){
  const thickness=base?(m.thickness??g.top):g.top
  const height=base?g.total-thickness-g.plinth:f===1?g.wall:f===2?g.tall:g.closet
  const h=(m.h??height)-nicheGap(m),inner=m.inside||g['inside'+f],outer=m.visible||g['visible'+f]
- const roof=niche(m)?3:hob(m)?2:m.roof||(!base||thickness<=g.limit?3:g.bars)
+ const roof=corner(m)?1:niche(m)?3:hob(m)?2:m.roof||(!base||thickness<=g.limit?3:g.bars)
  const colors=keys.map(k=>m.colors[k]||(niche(m)||k==='front'?outer:k==='back'&&m.rear<2?'Durolac':inner))
  return {h,height,thickness,inner,outer,roof,colors}
 }
@@ -249,7 +256,7 @@ function drawerSize(m,opening){
  return {hidden,inside,width,length,gap:(opening-width)/2}
 }
 function opening(m,colors){
- const mode=hob(m)?m.hobOpening:m.type===2?(m.doorOpening??1):m.type===1&&(m.count===2||m.count===3)?(m.opening===2&&m.count===3?1:m.opening||0):0
+ const mode=hob(m)?m.hobOpening:m.type===2||corner(m)?(m.doorOpening??1):m.type===1&&(m.count===2||m.count===3)?(m.opening===2&&m.count===3?1:m.opening||0):0
  const thick=m.lThickness??18
  return {mode,upper:mode===1,thick,depth:20+thick,height:50+thick,space:30,color:m.colors.profile||colors[5],positions:[]}
 }
@@ -332,8 +339,8 @@ function calc(m){
  }
  add(0,1,h,depth,b);add(1,1,h,depth,b);add(2,1,x,depth,b)
  if(profile.mode){
-  if(m.type===2)profile.positions.push(0)
-  fittings.push('L '+(m.type===2||oven?'superior':profile.upper?'superior e intermedia':'intermedia')+' · '+profile.color+' · '+profile.thick+' mm · Sección '+profile.height+' × '+profile.depth+' mm. Largo compartido fuera del despiece.')
+  if(m.type===2||corner(m))profile.positions.push(0)
+  fittings.push('L '+(m.type===2||corner(m)||oven?'superior':profile.upper?'superior e intermedia':'intermedia')+' · '+profile.color+' · '+profile.thick+' mm · Sección '+profile.height+' × '+profile.depth+' mm. Largo compartido fuera del despiece.')
   if(profile.depth+b>usable)errors.push('No hay profundidad para el perfil en L.')
   if(profile.upper&&roof===3)errors.push('La L superior coincide con el techo completo. Revisa el encuentro antes de exportar.')
  }
@@ -351,6 +358,10 @@ function calc(m){
    if(x<555||w<595||m.oven<595||m.oven-b<575||usable<required)errors.push('Espacio insuficiente para el horno FDV. Revisa el ancho, el alto reservado y el fondo útil.')
    if(x>595)warnings.push('El frente del horno no cubre todo el ancho interior.')
   }
+ }else if(corner(m)){
+  add(3,1,x,g.bar,b,'Barra trasera vertical','roofRear')
+  if(!profile.upper)add(3,1,x,g.bar,b,'Barra techo delantera')
+  if(usable<b+(profile.upper?profile.depth+b:g.bar))errors.push('Falta fondo para las barras.')
  }else if(roof===3)add(3,1,x,depth,t,'Techo completo')
  else {
   if((profile.upper?profile.depth+b+(m.type===2?roof:1)*g.bar:roof*g.bar)>depth)errors.push('Las barras superan la profundidad del cuerpo.')
@@ -375,8 +386,8 @@ function calc(m){
   }
   if(overlap)fittings.push(rear.label+' · '+width+' × '+height+' mm (ancho × alto) · +'+overlap+' mm por lado y en el piso'+(roof===3?' y techo.':'. Llega al borde superior.'))
  }
- const shelfDepth=m.type===2?Math.floor((usable-5)/5)*5:usable-10
- const shelfTop=profile.upper?profile.height:t
+ const shelfDepth=corner(m)?m.cornerShelf:m.type===2?Math.floor((usable-5)/5)*5:usable-10
+ const shelfTop=profile.upper?profile.height:corner(m)?b:t
  const shelfClear=(h-b-shelfTop-m.shelves*b)/(m.shelves+1)
  if(niche(m)){
   const n=glassCount(m)
@@ -388,6 +399,18 @@ function calc(m){
    rows.find(row=>row.id==='roof').instruction=note
    fittings.push(note+' · Accesorio fuera del corte de melamina. Confirmar con proveedor.')
   }
+ }
+ if(corner(m)){
+  if(m.blind<1||w-m.blind<=frontAllowance)errors.push('El frente fijo debe dejar espacio para la puerta.')
+  if(x<=b||shelfClear<=0||g.bar>h-b)errors.push('Revisa el espacio interior del esquinero.')
+  if(m.shelves){
+   if(shelfDepth>usable||m.postDepth>shelfDepth)errors.push('Revisa el fondo de la repisa y el apoyo central.')
+   if(shelfTop+shelfClear<g.bar)errors.push('La repisa superior coincide con la barra posterior.')
+   if(!Number.isInteger(shelfClear))warnings.push('El apoyo central tiene una altura fraccionaria. Confirma su ajuste antes del corte.')
+   add(4,1,shelfClear,m.postDepth,b,'Apoyo central de repisa','post')
+   fittings.push('Apoyo central · '+((x-b)/2)+' mm libres a cada lado · '+shelfClear+' mm de alto')
+  }
+  fittings.push('Frente fijo de '+m.blind+' mm · Puerta de '+(w-m.blind)+' mm nominales')
  }
  if(m.type===2||niche(m)){
   if(shelfClear<=0)errors.push('No hay espacio libre suficiente bajo el techo o la L.')
@@ -474,9 +497,9 @@ function calc(m){
   fittings.push('Altos de costado · '+boxes.map(q=>q.side).join(' / ')+' mm')
   fittings.push('Frente interior y trasera · '+boxes.map(q=>q.end).join(' / ')+' mm')
  }else if(doorType(m)||m.type===11){
-  const n=m.type===11?1:m.doors,blind=m.type===7?m.blind:0
-  const span=w-blind,fh=h-(m.type===2&&profile.upper?profile.space:2*g.gap)
-  if(blind)add(5,1,fh,blind,m.face,'Frente ciego '+(m.hand?'derecho':'izquierdo'),'blind')
+  const n=corner(m)||m.type===11?1:m.doors,blind=m.type===7?m.blind:0
+  const span=w-blind,fh=h-((m.type===2||corner(m))&&profile.upper?profile.space:2*g.gap)
+  if(blind)add(5,1,corner(m)?h:fh,blind,m.face,'Frente ciego '+(m.hand?'derecho':'izquierdo'),'blind')
   for(let j=0;j<n;j++){
    const fw=Math.floor(span/n)+(j<span%n?1:0)-frontAllowance
    if(m.type===13){
@@ -491,7 +514,8 @@ function calc(m){
   add(3,profile.positions.length,x,50,b,'Apoyo para L','supportL')
   rows.at(-1).values[3]='SALDO'
  }
- if(countShelf(m))shelves(m.shelves,m.type===2?h-b-shelfTop:free,'Repisas','shelf')
+ if(corner(m)&&m.shelves)add(4,m.shelves,x,shelfDepth,b,'Repisa','shelf')
+ else if(countShelf(m))shelves(m.shelves,m.type===2?h-b-shelfTop:free,'Repisas','shelf')
  applyPieces(m,rows)
  const faces=rows.filter(row=>/^front\d+$/.test(row.id))
  const matching=faces.every(({values:v})=>v[3]===faces[0].values[3]&&v[7]===faces[0].values[7])
@@ -638,6 +662,7 @@ function editor(){
    (m.high===0?nums(m,[['upperShelves','Cantidad de repisas',1,30]]):m.high===1?nums(m,[['rods','Cantidad de colgadores',1,5]]):'')+
    field('loft','Espacio maletero',m.loft,['No','Sí'])+(m.loft?nums(m,[['loftH','Alto libre maletero']]):''))
  }
+ if(m.type===7&&!corner(m))html+='<p>Esquinero anterior. Se mantienen sus medidas.</p>'+btn("convertCorner()","Usar esquinero recto")
  if(m.type===8&&!hob(m))html+='<p class="notice warn">Base horno anterior. Conserva su cálculo hasta que elijas actualizarla.</p>'+btn("convertHob()","Usar base encimera")
  if(niche(m)){
   html+='<h3>Nicho</h3>'+grid(field('adjacentL','Encuentro con cubierta',m.adjacentL,['Hasta la cubierta','Junto a L · 30 mm libres'])+field('glass','Frente',m.glass,['Abierto','1 puerta de vidrio','2 puertas de vidrio'])+nums(m,[['shelves','Cantidad de repisas',0,30]])+field('nicheBack','Trasera de melamina',m.rear-2,['15 mm','18 mm']))
@@ -650,9 +675,10 @@ function editor(){
   if(!withOven(m))html+='<h3>Cajones inferiores</h3>'+grid(railFields(m)+field('pattern','Distribución',m.pattern,['Todos iguales','Inferior más grande'])+(m.pattern?field('upper','Alto de los dos primeros frentes',m.upper):''))
  }else if(drawers(m))html+='<h3>Cajones</h3>'+grid(nums(m,[['count','Cantidad',1,15]])+field('pattern','Distribución',m.pattern,['Todos iguales','Inferior más grande'])+(m.pattern&&m.count>1?nums(m,[['upper','Altura frentes superiores']]):'')+field('slide','Correderas',m.slide,['Ocultas','Telescópicas'])+railFields(m))
  else if(m.type!==14){
-  let fields=m.type===2?nums(m,[['doors','Cantidad de puertas',1,2],['shelves','Cantidad de repisas',0,2]]):doorType(m)?nums(m,[['doors','Cantidad de puertas',1,8]]):''
+  let fields=corner(m)?'':m.type===2?nums(m,[['doors','Cantidad de puertas',1,2],['shelves','Cantidad de repisas',0,2]]):doorType(m)?nums(m,[['doors','Cantidad de puertas',1,8]]):''
   if(m.type!==2&&shelfType(m))fields+=nums(m,[['shelves','Cantidad de repisas',0,30]])
   if(m.type===7)fields+=nums(m,[['blind','Ancho frente ciego']])+field('hand','Lado ciego',m.hand,['Izquierdo','Derecho'])
+  if(corner(m)&&m.shelves)fields+=nums(m,[['cornerShelf','Fondo de repisa'],['postDepth','Fondo del apoyo central']])
   if(m.type===8)fields+=nums(m,[['oven','Alto libre horno']])
   if(m.type===10)fields+=nums(m,[['baskets','Cantidad de cestos',1,12]])
   if(m.type===11)fields+=nums(m,[['bin','Contenedores',1,6]])
@@ -663,9 +689,9 @@ function editor(){
   html+='<h3>Frentes de cajón</h3>'+grid(field('grain','Corte de frentes',m.grain??2,['Frentes separados','Veta continua','Automático · '+(autoGrain(c.colors)?'Veta continua':'Separados')])+(continuousGrain(m,c.colors)?field('grainExtra','Margen total (mm)',m.grainExtra??30,'number',0,600):''))
   if(continuousGrain(m,c.colors))html+='<small>Una pieza por módulo. La veta sigue el largo. Corta de arriba hacia abajo y enchapa cada frente después de separar las piezas.</small>'
  }
- if(hob(m)||m.type===2||m.type===1&&[2,3].includes(m.count)){
+ if(corner(m)||hob(m)||m.type===2||m.type===1&&[2,3].includes(m.count)){
   const p=opening(m,c.colors)
-  html+='<h3>Apertura</h3>'+(hob(m)?field('hobOpening','Tipo de apertura',p.mode,['Tirador',withOven(m)?'L superior':'L superior e intermedia']):m.type===2?field('doorOpening','Tipo de apertura',p.mode,['Tirador','L superior']):field('opening','Tipo de apertura',p.mode,['Tirador','L superior e intermedia',...(m.count===2?['Solo L intermedia']:[])]))
+  html+='<h3>Apertura</h3>'+(hob(m)?field('hobOpening','Tipo de apertura',p.mode,['Tirador',withOven(m)?'L superior':'L superior e intermedia']):m.type===2||corner(m)?field('doorOpening','Tipo de apertura',p.mode,['Tirador','L superior']):field('opening','Tipo de apertura',p.mode,['Tirador','L superior e intermedia',...(m.count===2?['Solo L intermedia']:[])]))
   if(p.mode){
    html+=grid(field('lThickness','Espesor de la L',p.thick,'number',1,50)+field('color_profile','Material de la L',m.colors.profile||'','text',1,1,'placeholder="'+e(c.colors[5])+'"'))
    html+='<small>Sin material propio se usa el del frente. Abertura de 30 mm. La L se mide por tramo.</small>'
@@ -675,7 +701,7 @@ function editor(){
  if(hob(m))html+='<h3>Altos de costado</h3>'+grid(calc(m).boxes.map((q,i)=>field('hobSide'+m.hob+i,'Cajón '+(i+1),m['hobSide'+m.hob+i]??'','number',5,6000,'placeholder="Auto · '+q.auto+'"').replace('step="1"','step="5"')).join(''),'three')
  html+='<h3>Materiales</h3>'+grid((niche(m)?'':local('inside','Interior',data.g['inside'+f],'text'))+local('visible','Vistos',data.g['visible'+f],'text')+nums(m,[['body','Espesor estructura'],...(noFace(m)?[]:[['face','Espesor frente']]),...(drawers(m)?[['box','Espesor cajones']]:[])])+(niche(m)||!hob(m)&&[8,9].includes(m.type)?'':field('rear','Trasera',m.rear,backs.map(b=>b.label).concat(hob(m)?['Sin trasera']:[])).replace('<label>','<label class="wide">')))
  if([2,3].includes(m.rear)&&(hob(m)||![8,9].includes(m.type)))html+=field('setback','Retranqueo de trasera',rearOffset(m),'number',0)
- html+='<details id="advanced"><summary>Personalización avanzada</summary>'+grid((hob(m)||niche(m)?'':field('roof','Techo',m.roof||0,['Automático','Una barra','Dos barras','Completo']))+keys.map((k,i)=>((i===4&&(hob(m)||m.type===1))||(i>=6&&i<=8&&!drawers(m))||(i===5&&noFace(m))||(i===9&&(hob(m)?m.rear===4:[8,9].includes(m.type))))?'':field('color_'+k,names[i],m.colors[k]||'','text',1,1,'placeholder="'+e(c.colors[i])+'"')).join(''))+'<small>Deja el campo vacío para heredar el material.</small></details>'
+ html+='<details id="advanced"><summary>Personalización avanzada</summary>'+grid((corner(m)||hob(m)||niche(m)?'':field('roof','Techo',m.roof||0,['Automático','Una barra','Dos barras','Completo']))+keys.map((k,i)=>((i===4&&(hob(m)||m.type===1))||(i>=6&&i<=8&&!drawers(m))||(i===5&&noFace(m))||(i===9&&(hob(m)?m.rear===4:[8,9].includes(m.type))))?'':field('color_'+k,names[i],m.colors[k]||'','text',1,1,'placeholder="'+e(c.colors[i])+'"')).join(''))+'<small>Deja el campo vacío para heredar el material.</small></details>'
  }
  return html
 }
@@ -723,6 +749,7 @@ function render(){
   if(!m.depthEdited&&m.d===(m.type===14?600:prior.d))m.d=+t.value===14?600:next.d
   if(m.customRail==null&&m.rail===prior.rail)m.rail=next.rail
   if(niche(m)){m.nicheRear=m.rear;m.rear=0}
+  if(+t.value===7&&m.cornerShelf==null)Object.assign(m,cornerDefaults,{w:m.w===940?850:m.w})
   if(+t.value===8&&m.hob==null)Object.assign(m,hobDefaults,{w:m.w===940?600:m.w})
   if(+t.value!==8&&m.rear===4)m.rear=0
   if(+t.value===6){m.rear=m.nicheRear??2;m.adjacentL??=1;m.glass??=0;if(m.w===940)m.w=600}
@@ -734,10 +761,16 @@ function render(){
  else m[k]=t.type==='text'?t.value.trim():+t.value
  if(k==='d')m.depthEdited=true
  if(k==='roof'&&!m.roof)delete m.roof
- if(['type','glass','adjacentL','hob','hobOpening','grain','color_front','doorOpening','opening','pattern','count','inside','visible','h','thickness','counterDepth','overhang','d','rear','low','high','loft'].includes(k))render()
+ if(['type','shelves','glass','adjacentL','hob','hobOpening','grain','color_front','doorOpening','opening','pattern','count','inside','visible','h','thickness','counterDepth','overhang','d','rear','low','high','loft'].includes(k))render()
  else refresh()
  }
  refresh()
+}
+function convertCorner(){
+ const m=current()
+ if(!confirm('¿Actualizar al esquinero de una puerta con repisa de 300 mm y apoyo central?'))return
+ Object.assign(m,{cornerShelf:300,postDepth:100,doorOpening:1,doors:1})
+ render()
 }
 function convertHob(){
  const m=current()
@@ -749,7 +782,7 @@ function refresh(){
  $('title').innerHTML='<div class="spread"><div><div class="tag">'+e(data.name)+' / '+e(m.group)+'</div><h1>'+e(m.code)+' · '+types[m.type]+'</h1></div><div class="row">'+btn('changeCode(false)','Código','pencil')+btn('changeCode(true)','Duplicar','layers')+'</div></div>'
  $('preview').innerHTML='<div class="spread"><h2>Vista previa'+(m.units>1?' · 1 de '+m.units+' unidades':'')+'</h2><span class="badge '+(r.errors.length?'warn':'')+'">'+(m.type===5?'Pendiente de plano':r.errors.length?'Por revisar':'Medidas calculadas')+'</span></div>'+
  (needsReference(m)?'<div class="notice warn"><strong>Falta enviar el plano de referencia de este mueble.</strong> El despiece de prueba está pendiente de validación en el taller.</div>':'')+
- (m.type===5?'<p>'+(m.panelable?'Panelable · Con puerta':'No panelable · Sin puerta')+'</p><p>Este módulo aún no genera piezas ni se incluye en el Excel.</p>':m.type?drawing(m,c,r)+'<div class="sub">Cuerpo sin cubierta ni zócalo · '+(r.cook?'Barras verticales · Sin techo horizontal':c.roof===3?'Techo completo de '+(family(m)===0&&!niche(m)?data.g.full:m.body)+' mm':c.roof+(c.roof===1?' barra de ':' barras de ')+data.g.bar+' mm')+' · '+r.usable+' mm útiles</div>'+(r.fronts.length?'<p>Altos terminados de arriba hacia abajo · <b>'+r.fronts.join(' / ')+' mm</b></p>':''):'')+
+ (m.type===5?'<p>'+(m.panelable?'Panelable · Con puerta':'No panelable · Sin puerta')+'</p><p>Este módulo aún no genera piezas ni se incluye en el Excel.</p>':m.type?drawing(m,c,r)+'<div class="sub">Cuerpo sin cubierta ni zócalo · '+(corner(m)?'Barra posterior vertical de '+data.g.bar+' mm':r.cook?'Barras verticales · Sin techo horizontal':c.roof===3?'Techo completo de '+(family(m)===0&&!niche(m)?data.g.full:m.body)+' mm':c.roof+(c.roof===1?' barra de ':' barras de ')+data.g.bar+' mm')+' · '+r.usable+' mm útiles</div>'+(r.fronts.length?'<p>Altos terminados de arriba hacia abajo · <b>'+r.fronts.join(' / ')+' mm</b></p>':''):'')+
  (m.type===14?'<p><b>Zona alta · '+r.highH+' mm libres</b></p>':'')+
  (shelfType(m)?'<p>Repisas · <b>'+m.shelves+'</b></p>':'')+
  (r.fittings?.length?'<div class="notice info">'+r.fittings.map(e).join('<br>')+'</div>':'')+
@@ -771,7 +804,7 @@ function controlsInit(){
 function explodedView(r,m){
  const pieces=Object.fromEntries(r.rows.map(row=>[row.id,row.values]))
  if(r.rows.some(({values:v})=>v.slice(4).some(n=>n<=0)))return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 600"><text x="640" y="300" text-anchor="middle">Revisa las medidas de las piezas.</text></svg>'
- const doors=m.type===2,labels=[]
+ const doors=m.type===2||corner(m),labels=[]
  const num=(section,name)=>labels.push({section,name})
  function badge(n,x,y){
   const fill=labels[n-1].section?'#006d70':'#203f54'
@@ -808,7 +841,7 @@ function explodedView(r,m){
  const rear=pieces.roofRear?num(0,'Barra posterior'):0
  if(back)board('back',back,r.backPanel.left,r.usable,r.backPanel.top,'back',[.52,0,doors||r.cook?.39:.72])
  board('floor',floor,b,0,h-b,'flat',[.46,.48,0])
- board('left',left,0,0,0,'vertical',[1,.48,doors?.32:.46])
+ board('left',left,0,0,0,'vertical',[1,.48,corner(m)?.18:doors?.32:.46])
  const origins=[]
  r.boxes.forEach(q=>{
   const rail=Math.min(r.usable,q.length+(q.hidden?10:0))
@@ -819,16 +852,18 @@ function explodedView(r,m){
   }
   origins.push(point(w,d,z+12))
  })
+ if(corner(m)&&pieces.post)board('post',num(1,'Apoyo central'),(w-b)/2,r.usable-m.postDepth,h-b-r.shelfClear,'vertical',[1,.3,.86])
  if(doors){
   for(let i=0;i<m.shelves;i++){
    const position=r.shelfTop+(i+1)*r.shelfClear+i*b
-   board('shelf',num(1,'Repisa '+(i+1)),b+1,r.usable-pieces.shelf[7],position,'flat',[.45,.25,0])
+   board('shelf',num(1,'Repisa '+(i+1)),corner(m)?b:b+1,r.usable-pieces.shelf[7],position,'flat',[.45,.25,0])
   }
  }
  if(r.cook){
   board('roofRear',rear,b,r.usable-b,0,'end',[.6,0,.5])
   if(top)board('roof',top,b,0,0,'end',[.32,0,.5])
  }
+ else if(corner(m))board('roofRear',rear,b,r.usable-b,0,'end',[.65,0,.5])
  else if(rear)board('roofRear',rear,b,d-roof[7],0,'flat',[.63,.5,0])
  if(top&&!r.cook)board('roof',top,b,r.profile.upper?r.profile.depth+b:0,0,'flat',[.32,.5,0])
  board('right',right,w-b,0,0,'vertical',[1,.53,.52])
@@ -841,8 +876,9 @@ function explodedView(r,m){
  if(doors){
   const origin=X
   X+=462;Y=300-h*dz*scale/2
-  for(let i=0;i<m.doors;i++){
-   const pos=i*w/m.doors+1.5,u=r.profile.upper?r.profile.space:data.g.gap
+  if(corner(m))board('blind',num(2,'Frente fijo'),m.hand?w-m.blind:0,0,0,'back',[.5,0,.5])
+  for(let i=0;i<(corner(m)?1:m.doors);i++){
+   const pos=(corner(m)?(m.hand?0:m.blind):i*w/m.doors)+1.5,u=r.profile.upper?r.profile.space:data.g.gap
    const id='door'+i
    board(id,num(2,'Puerta '+(i+1)),pos,0,u,'back',[.5,0,.5])
    const y=point(pos,0,u+pieces[id][6]/2)[1]
@@ -874,7 +910,7 @@ function explodedView(r,m){
  let y=67
  for(let group=0;group<=(doors?2:r.fronts.length);group++){
   if(!labels.some(v=>v.section===group))continue
-  const title=doors?['ESTRUCTURA','INTERIOR','PUERTAS'][group]:['ESTRUCTURA','CAJÓN SUPERIOR','CAJÓN CENTRAL','CAJÓN INFERIOR'][group===r.fronts.length&&group>1?3:group]
+  const title=doors?['ESTRUCTURA','INTERIOR',corner(m)?'FRENTES':'PUERTAS'][group]:['ESTRUCTURA','CAJÓN SUPERIOR','CAJÓN CENTRAL','CAJÓN INFERIOR'][group===r.fronts.length&&group>1?3:group]
   svg+='<text x="966" y="'+y+'" font-size="13" fill="#006d70" stroke="none" font-weight="bold">'+title+'</text>'
   const subset=labels.map((v,i)=>({...v,n:i+1})).filter(v=>v.section===group)
   for(let i=0;i<subset.length;i++){
@@ -911,7 +947,7 @@ function dimensionSheet(m,c,r){
  const g=data.g
  const w=m.w,h=c.h,d=m.d,b=m.body,f=r.face
  const top=c.thickness,k=g.plinth,gap=nicheGap(m),H=top+h+k+gap
- const box=m.box,doors=m.type===2||niche(m),depth=r.boxes[0]?.length,inside=r.boxes[0]?.inside
+ const box=m.box,doors=corner(m)||m.type===2||niche(m),depth=r.boxes[0]?.length,inside=r.boxes[0]?.inside
  const clearance=rearOffset(m),back=backs[m.rear]?.mm||0
  const fronts=r.fronts
  const heights=r.boxes.map(q=>q.side)
@@ -936,7 +972,7 @@ function dimensionSheet(m,c,r){
  }
  function across(x,y,l,base){for(const a of [x,x+s*l])line(a,base,a,y-6,'#899198');dim(x,y,l)}
  function vertical(x,y,l,base,offset=0){for(const a of [y,y+s*l])line(base,a,x+(x>base?6:-6),a,'#899198');dim(x,y,l,true,ink,offset)}
- text(640,26,'MÓDULO '+m.code+'   /   '+(niche(m)?'NICHO '+(f?'CON VIDRIO':'ABIERTO'):r.cook?(r.oven?'ENCIMERA CON HORNO':'ENCIMERA CON TRES CAJONES'):doors?'BASE CON '+m.doors+(m.doors===1?' PUERTA':' PUERTAS'):'CAJONERA DE '+m.count+' CAJONES'),18,ink,700)
+ text(640,26,'MÓDULO '+m.code+'   /   '+(corner(m)?'ESQUINERO RECTO':niche(m)?'NICHO '+(f?'CON VIDRIO':'ABIERTO'):r.cook?(r.oven?'ENCIMERA CON HORNO':'ENCIMERA CON TRES CAJONES'):doors?'BASE CON '+m.doors+(m.doors===1?' PUERTA':' PUERTAS'):'CAJONERA DE '+m.count+' CAJONES'),18,ink,700)
  for(const x of [369,836])line(x,65,x,540,'#dce3e6')
  const x=205-s*Math.max(slab,d+lip)/2+s*Math.max(0,slab-d-lip),y=174+s*(top+gap),F=x+s*body,R=x+s*d,E=543-w*s/2,B=E+w*s,Y=125+(top+gap)*s
  const kick=Math.min(55,d*.16),bar=Math.min(g.bar,body)
@@ -959,6 +995,9 @@ function dimensionSheet(m,c,r){
    vertical(B+42,V,m.oven,B+3)
    text(F-250*s,v+m.oven*s*.5,'Horno FDV',14)
   }
+ }else if(corner(m)){
+  rect(F-r.usable*s,y,b,bar)
+  if(!r.profile.upper)rect(F-g.bar*s,y,g.bar,b)
  }else rect(x,y,roof===3?body:bar,t)
  if(!r.cook&&roof===2&&(doors||!r.profile.upper))rect(F-(bar+(r.profile.upper?r.profile.depth+b:0))*s,y,bar,t)
  if(panel)rect(x+clearance*s,y+panel.top*s,back,panel.height,'#dedede')
@@ -1023,6 +1062,27 @@ function dimensionSheet(m,c,r){
   }
   vertical(B+42,Y+b*s,h-2*b,B+4)
   if(m.shelves&&r.shelfClear*s>44)dim(left,y+(b+r.shelfClear*.78)*s,r.shelfDepth)
+ }else if(corner(m)){
+  const u=r.profile.upper?30:g.gap,dh=h-u-(r.profile.upper?0:g.gap)
+  const fixed=m.hand?w-m.blind:0,door=m.hand?0:m.blind,dw=w-m.blind
+  const V=Y+u*s,L=E+(door+1.5)*s
+  rect(F,y+u*s,f,dh,color)
+  rect(E+fixed*s,Y,m.blind,h,shade(pieceSetting(m,'blind')?.color||c.colors[5]))
+  rect(L,V,dw-3,dh,shade(pieceSetting(m,'door0')?.color||c.colors[5]))
+  for(const pos of [0,dh])line(L+(m.hand?dw-3:0)*s,V+pos*s,L+(m.hand?0:dw-3)*s,V+dh*s/2,ink,'stroke-dasharray="6 5"')
+  vertical(B+43,V,dh,B+4)
+  const left=F-r.usable*s
+  if(m.shelves){
+   rect(left,y+(h-b-r.shelfClear)*s,m.postDepth,r.shelfClear)
+   if(r.profile.upper)dim(left+r.usable*s*.43,y,r.shelfTop+r.shelfClear,true)
+   dim(left,y+(h-b-r.shelfClear*.47)*s,m.postDepth)
+   dim(left,y+(r.shelfTop+r.shelfClear*.72)*s,r.shelfDepth)
+  }
+  for(let i=0;i<=m.shelves;i++){
+   const pos=y+(r.shelfTop+i*(b+r.shelfClear))*s
+   if(r.shelfClear*s>22)dim(left+r.usable*s*.75,pos,r.shelfClear,true)
+   if(i<m.shelves)rect(left,pos+r.shelfClear*s,r.shelfDepth,b)
+  }
  }else if(doors){
   const u=r.profile.upper?r.profile.space:g.gap,dh=h-u-(r.profile.upper?0:g.gap)
   rect(F,y+u*s,f,dh,color)
@@ -1076,6 +1136,25 @@ function dimensionSheet(m,c,r){
    rect(X+(b+1)*s,P+(clearance+back)*s,w-2*b-2,r.shelfDepth,'none',true)
    dim(X+w*.68*s,P+(clearance+back)*s,r.shelfDepth,true)
   }
+ }else if(corner(m)){
+  const fixed=m.hand?w-m.blind:0,door=m.hand?0:m.blind,dw=w-m.blind
+  const top=P+(clearance+back)*s,half=(w-3*b)/2
+  if(m.shelves){
+   rect(X+b*s,top,w-2*b,r.shelfDepth)
+   rect(X+(w-b)/2*s,top,b,m.postDepth,'none',true)
+   dim(X+w*.22*s,top,r.shelfDepth,true)
+   dim(X+w*.61*s,top,m.postDepth,true)
+   across(X+b*s,207,half,P-3)
+   across(X+(w+b)/2*s,207,half,P-3)
+  }
+  rect(X+fixed*s,P+body*s,m.blind,f,color)
+  rect(X+(door+1.5)*s,P+body*s,dw-3,f,color)
+  const pivot=X+(m.hand?w-m.blind:m.blind)*s,dir=m.hand?-1:1,Z=P+d*s
+  const radius=dw*s
+  line(pivot,Z,pivot+dir*radius*.966,Z+radius*.259,ink,'stroke-dasharray="5 4"')
+  o+='<path d="M'+(pivot+dir*radius)+' '+Z+' a'+radius+' '+radius+' 0 0 '+(m.hand?1:0)+' '+(-dir*.034*radius)+' '+(.259*radius)+'" fill="none"/>'
+  across(X+fixed*s,Z+56,m.blind,Z+4)
+  across(X+door*s,Z+56,dw,Z+4)
  }else if(doors){
   const span=w/m.doors
   for(let j=0;j<m.doors;j++){
@@ -1088,9 +1167,9 @@ function dimensionSheet(m,c,r){
  else rect(X+(frontAllowance*s/2),P+body*s,w-(frontAllowance),f,color)
  if(f)vertical(Q+42,P,body,Q+3)
  vertical(Q+88,P,d,Q+3)
- across(X,P+d*s+56,w,P+d*s+4)
+ if(!corner(m))across(X,P+d*s+56,w,P+d*s+4)
  if(clearance){
-  const tx=X+w*.69*s
+  const tx=X+w*(corner(m)?.89:.69)*s
   line(tx,P,tx+24,78);line(tx+24,78,tx+45,78)
   o+='<path d="M'+tx+' '+P+' l-2 -10 7 1Z" fill="#303940"/>'
   text(tx+86,78,clearance+' libre')
@@ -1119,7 +1198,7 @@ function generalView(m,c,r){
  const g=data.g,w=m.w,d=m.d,h=c.h,top=c.thickness,k=g.plinth,b=m.body,f=m.face,a=frontAllowance/2
  const H=h+top+k, front=shade(c.colors[5]), side=shade(pieceSetting(m,'right')?.color||c.colors[1])
  if(!(w>2*b&&h>2*b&&r.usable>0&&r.fronts.every(v=>v>0)))return '<p>Revisa las medidas para visualizar el módulo.</p>'
- const doors=m.type===2,bad=r.boxes[0]?.short,profile=r.profile
+ const doors=m.type===2||corner(m),bad=r.boxes[0]?.short,profile=r.profile
  const {depth:slab,lip}=r.cover,span=Math.max(d+lip,slab)
  let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 600" role="img" aria-label="Mueble base, vistas generales en milímetros" font-family="Arial,sans-serif" stroke="#343939" stroke-width="1.2" stroke-linejoin="round"><defs><linearGradient id="slate" x2="1" y2="1"><stop stop-color="#262628"/><stop offset=".45" stop-color="#494748"/><stop offset="1" stop-color="#242325"/></linearGradient></defs>'
  const poly=(p,fill,attr='')=>out+='<polygon points="'+p.map(pt=>pt.map(v=>v.toFixed(2)).join(',')).join(' ')+'" fill="'+fill+'" '+attr+'/>'
@@ -1172,8 +1251,12 @@ function generalView(m,c,r){
    cut(0,u,f,m.oven,'#454b50')
    cut(f,h-b-575,500,575,'#e2e7e9')
   }
+ }else if(corner(m)){
+  cut(f+r.usable-b,0,b,bar,'#eee')
+  if(!profile.upper)cut(f,0,bar,b,'#eee')
+  if(m.shelves)cut(f+r.usable-m.postDepth,h-b-r.shelfClear,m.postDepth,r.shelfClear,'#eee')
  }else if(!profile.upper||c.roof===3||doors&&c.roof===2)cut(f+(profile.upper?profile.depth+b:0),0,c.roof===3?r.usable:bar,t,'#f2f1ee')
- if(!r.cook&&(c.roof===2||profile.upper&&c.roof===1))cut(f+r.usable-bar,0,bar,t,'#f2f1ee')
+ if(!corner(m)&&!r.cook&&(c.roof===2||profile.upper&&c.roof===1))cut(f+r.usable-bar,0,bar,t,'#f2f1ee')
  for(const pos of profile.positions){
   const col=shade(profile.color)
   cut(f+profile.depth,pos,b,50,'#e7b3d7')
@@ -1190,15 +1273,21 @@ function generalView(m,c,r){
   const start=profile.upper?profile.space:g.gap
   const height=h-start-(profile.upper?0:g.gap)
   cut(0,start,f,height,front)
-  for(let i=0;i<m.doors;i++){
+  if(corner(m)){
+   const fixed=m.hand?w-m.blind:0,fill=shade(pieceSetting(m,'blind')?.color||c.colors[5])
+   panel(fixed,0,0,m.blind,f,h,fill)
+   elev(fixed,0,m.blind,h,fill)
+  }
+  for(let i=0;i<(corner(m)?1:m.doors);i++){
    const front=shade(pieceSetting(m,'door'+i)?.color||c.colors[5])
-   const left=i*w/m.doors+a,width=w/m.doors-2*a
+   const left=(corner(m)?(m.hand?0:m.blind):i*w/m.doors)+a,width=(corner(m)?w-m.blind:w/m.doors)-2*a
    panel(left,0,start,width,f,height,front)
    elev(left,start,width,height,front)
-   const hinge=X+s*(i?left+width:left),tip=X+s*(i?left:left+width)
+   const flip=corner(m)?m.hand:i
+   const hinge=X+s*(flip?left+width:left),tip=X+s*(flip?left:left+width)
    for(const u of [0,height])line(hinge,Y+s*(start+u),tip,Y+s*(start+height/2),'stroke-dasharray="5 5"')
    if(!profile.upper){
-    const grip=left+(i?25:width-37)
+    const grip=left+(flip?25:width-37)
     panel(grip,-10,start+35,12,10,100,'#232323')
     elev(grip,start+35,12,100,'#232323')
    }
@@ -1241,7 +1330,11 @@ function generalView(m,c,r){
  plan(0,0,b,d-f)
  plan(w-b,0,b,d-f)
  if(back)plan(back.left,d-f-r.usable-rear,back.width,rear)
- if(doors)for(let i=0;i<m.doors;i++)plan(i*w/m.doors+a,d-f,w/m.doors-2*a,f)
+ if(corner(m)){
+  plan(m.hand?w-m.blind:0,d-f,m.blind,f)
+  plan((m.hand?0:m.blind)+a,d-f,w-m.blind-2*a,f)
+  if(m.shelves)plan(b,d-f-r.usable,w-2*b,r.shelfDepth)
+ }else if(doors)for(let i=0;i<m.doors;i++)plan(i*w/m.doors+a,d-f,w/m.doors-2*a,f)
  else plan(a,d-f,w-2*a,f)
  out+='<g stroke="#737d80" stroke-width="1">'
  function vertical(y,l,name){
@@ -1268,7 +1361,7 @@ function generalView(m,c,r){
 function saveGeneral(){
  const svg=document.querySelector('#generalPlan svg').cloneNode(true)
  svg.setAttribute('viewBox','0 0 1280 600')
- download(((dimensionMode===2?'Explosionada - ':dimensionMode?'Cotas - ':niche(current())?'Nicho - ':hob(current())?'Encimera - ':current().type===2?'Base puertas - ':'Cajonera - ')+current().code)+'.svg',new Blob([svg.outerHTML],{type:'image/svg+xml;charset=utf-8'}))
+ download(((dimensionMode===2?'Explosionada - ':dimensionMode?'Cotas - ':corner(current())?'Esquinero - ':niche(current())?'Nicho - ':hob(current())?'Encimera - ':current().type===2?'Base puertas - ':'Cajonera - ')+current().code)+'.svg',new Blob([svg.outerHTML],{type:'image/svg+xml;charset=utf-8'}))
 }
 function enlargeGeneral(){
  const dialog=document.createElement('dialog'),plan=$('generalPlan'),parent=plan.parentNode,next=plan.nextSibling
@@ -1634,12 +1727,12 @@ function edgeStyles(files,rows){
 }
 
 
-const pieceStore=m=>niche(m)?'nichePieces':m.type===2?'doorPieces':'pieces'
+const pieceStore=m=>corner(m)?'cornerPieces':niche(m)?'nichePieces':m.type===2?'doorPieces':'pieces'
 function pieceSetting(m,id){
- return [1,2,6].includes(m.type)||hob(m)?m[pieceStore(m)]?.[id]:undefined
+ return corner(m)||[1,2,6].includes(m.type)||hob(m)?m[pieceStore(m)]?.[id]:undefined
 }
 function applyPieces(m,rows){
- if(!hob(m)&&![1,2,6].includes(m.type)||!m[pieceStore(m)])return
+ if(!corner(m)&&!hob(m)&&![1,2,6].includes(m.type)||!m[pieceStore(m)])return
  for(const row of [...rows]){
   const {id,values}=row
   if(/^(drawer|end)\d+$/.test(id)&&(m.pieces[id]||m.pieces[id+'b'])){
@@ -1734,7 +1827,8 @@ function bindPieces(){
 
 function drawing(m,c,r){
  if(niche(m))return withTextures(nicheView(m,c,r))
- if(hob(m)||m.type===2||m.type===1&&[2,3].includes(m.count))return withTextures(generalView(m,c,r))
+ if(corner(m)&&r.errors.length)return '<p>Revisa las medidas para ver el esquinero.</p>'
+ if(corner(m)||hob(m)||m.type===2||m.type===1&&[2,3].includes(m.count))return withTextures(generalView(m,c,r))
  const scale=Math.min(280/m.w,197/Math.max(c.h,1),112/m.d)
  const w=m.w*scale,h=Math.max(1,c.h*scale),d=m.d*scale,a=d*.8,b=d*.4
  const face=shade(c.colors[5]),side=shade(c.colors[1])
@@ -1822,6 +1916,8 @@ function validate(p){
   if(sample)m.panelable=0
   else m.type=2
  }
+ upgradeCorner(m)
+ if(m.cornerShelf!=null&&(!Number.isInteger(m.postDepth)||m.postDepth<1||m.postDepth>6000||!Number.isInteger(m.cornerShelf)||m.cornerShelf<1||m.cornerShelf>6000))throw Error()
  upgradeHobSample(m)
  if(niche(m)&&m.notes)initNiche(m)
  if((m.nicheRear!=null&&![2,3].includes(m.nicheRear))||(niche(m)&&![2,3].includes(m.rear)))throw Error()
@@ -1831,10 +1927,10 @@ function validate(p){
   }
   for(const [key,v] of Object.entries(m))if(key.startsWith('hobSide')&&(!Number.isInteger(v)||v<5||v>6000))throw Error()
  }
- for(const pieces of [m.pieces,m.doorPieces,m.nichePieces])if(pieces!=null){
+ for(const pieces of [m.pieces,m.doorPieces,m.nichePieces,m.cornerPieces])if(pieces!=null){
   if(typeof pieces!=='object'||Array.isArray(pieces))throw Error()
   for(const [id,p] of Object.entries(pieces)){
-   if(!/^(left|right|floor|roof|roofRear|back|supportL|shelf|door[01]|front\d+|bottom\d+|(?:drawer|end)\d+b?)$/.test(id)||!p||typeof p!=='object')throw Error()
+   if(!/^(left|right|floor|roof|roofRear|back|blind|post|supportL|shelf|door[01]|front\d+|bottom\d+|(?:drawer|end)\d+b?)$/.test(id)||!p||typeof p!=='object')throw Error()
    if(p.color!=null&&(typeof p.color!=='string'||p.color.length>90))throw Error()
    for(const k of ['length','width'])if(p[k]!=null&&(!Number.isInteger(p[k])||p[k]<1||p[k]>6000))throw Error()
   }
