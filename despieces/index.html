@@ -42,7 +42,7 @@ td.edgeCell{padding:3px}.edgeCell div{display:flex;border:1px solid #b8c6d6;bord
   <path fill-rule="evenodd" d="M10.5 1a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4H1.5a.5.5 0 0 1 0-1H10V1.5a.5.5 0 0 1 .5-.5M12 3.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m-6.5 2A.5.5 0 0 1 6 6v1.5h8.5a.5.5 0 0 1 0 1H6V10a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5M1 8a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2A.5.5 0 0 1 1 8m9.5 2a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V13H1.5a.5.5 0 0 1 0-1H10v-1.5a.5.5 0 0 1 .5-.5m1.5 2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
 </symbol><symbol viewBox="0 0 16 16" id="layers">
   <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0zM8 9.433 1.562 6 8 2.567 14.438 6z"/>
-</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.9.0</small></span></div><div class="row" id="controls"></div></header>
+</symbol></svg></div><header><div class="row logo"><a class="row" href="https://marcelojopia.github.io/hub-recsa/" title="Volver al Hub" aria-label="Volver al Hub Recsa" style="color:inherit;text-decoration:none;border-radius:10px"><b>R</b> Recsa</a> <span>Despieces <small class="app-version" title="Versión de Despieces">v0.9.1</small></span></div><div class="row" id="controls"></div></header>
 <div class="shell"><aside id="side"></aside><main><div id="title"></div><div id="place"></div><div id="list"></div></main></div>
 <dialog id="dialog"><form id="form"><div id="modal"></div><p id="error" role="alert"></p><footer><button type="button" onclick="dlg.close()">Cancelar</button><button class="primary" id="ok">Guardar</button></footer></form></dialog>
 <input hidden id="load" type="file" accept=".json"><div role="status" id="flash"></div>
@@ -136,6 +136,7 @@ const btn=(action,label,symbol='',style='')=>'<button type="button" class="'+sty
 const types=['Sin asignar','Base con cajones','Base con puertas','Mural','Alacena','Base lavavajillas','Base sin puertas / Nicho','Base esquinero recto','Base encimera','Base lavaplatos','Base verdulero','Base tolva / basurero','Mural refrigerador','Mural puerta de vidrio','Módulo clóset'],groups=['Base','Mural','Alacena','Clóset']
 const extras={low:0,high:0,loft:0,lowH:650,loftH:400,shoes:2,rods:1,blind:400,hand:0,oven:600,baskets:3,bin:1,frame:60,upperShelves:2}
 const corner=m=>m.type===7&&m.cornerShelf!=null
+const magic=m=>corner(m)&&m.magic===1
 const cornerDefaults={w:850,blind:550,doors:1,cornerShelf:300,postDepth:100,doorOpening:1}
 function upgradeCorner(m){
  if(m.type!==7||corner(m))return
@@ -401,6 +402,11 @@ function calc(m){
   }
  }
  if(corner(m)){
+  if(magic(m)){
+   const span=w-m.blind
+   if(span<450)errors.push('Magic Corner requiere una puerta nominal de al menos 450 mm. Actualmente mide '+span+' mm. Aumenta el ancho del módulo o reduce el frente fijo.')
+   fittings.push('Magic Corner · Sin repisas ni apoyo central · Puerta nominal mínima de 450 mm')
+  }
   if(m.blind<1||w-m.blind<=frontAllowance)errors.push('El frente fijo debe dejar espacio para la puerta.')
   if(x<=b||shelfClear<=0||g.bar>h-b)errors.push('Revisa el espacio interior del esquinero.')
   if(m.shelves){
@@ -516,6 +522,7 @@ function calc(m){
  }
  if(corner(m)&&m.shelves)add(4,m.shelves,x,shelfDepth,b,'Repisa','shelf')
  else if(countShelf(m))shelves(m.shelves,m.type===2?h-b-shelfTop:free,'Repisas','shelf')
+ if(magic(m))rows.find(row=>row.id==='door0').instruction='Magic Corner · Puerta nominal '+(w-m.blind)+' mm · Sin repisas'
  applyPieces(m,rows)
  const faces=rows.filter(row=>/^front\d+$/.test(row.id))
  const matching=faces.every(({values:v})=>v[3]===faces[0].values[3]&&v[7]===faces[0].values[7])
@@ -676,7 +683,9 @@ function editor(){
  }else if(drawers(m))html+='<h3>Cajones</h3>'+grid(nums(m,[['count','Cantidad',1,15]])+field('pattern','Distribución',m.pattern,['Todos iguales','Inferior más grande'])+(m.pattern&&m.count>1?nums(m,[['upper','Altura frentes superiores']]):'')+field('slide','Correderas',m.slide,['Ocultas','Telescópicas'])+railFields(m))
  else if(m.type!==14){
   let fields=corner(m)?'':m.type===2?nums(m,[['doors','Cantidad de puertas',1,2],['shelves','Cantidad de repisas',0,2]]):doorType(m)?nums(m,[['doors','Cantidad de puertas',1,8]]):''
-  if(m.type!==2&&shelfType(m))fields+=nums(m,[['shelves','Cantidad de repisas',0,30]])
+  if(corner(m))fields+=field('cornerMode','Interior',magic(m)?2:m.shelves?0:1,['Con repisas','Sin repisas','Magic Corner · Sin repisas'])
+  if(corner(m)&&m.shelves)fields+=nums(m,[['shelves','Cantidad de repisas',1,30]])
+  if(!corner(m)&&m.type!==2&&shelfType(m))fields+=nums(m,[['shelves','Cantidad de repisas',0,30]])
   if(m.type===7)fields+=nums(m,[['blind','Ancho frente ciego']])+field('hand','Lado ciego',m.hand,['Izquierdo','Derecho'])
   if(corner(m)&&m.shelves)fields+=nums(m,[['cornerShelf','Fondo de repisa'],['postDepth','Fondo del apoyo central']])
   if(m.type===8)fields+=nums(m,[['oven','Alto libre horno']])
@@ -726,6 +735,13 @@ function render(){
  if(k==='thickness'&&+t.value>=data.g.total-data.g.plinth){flash('El espesor debe dejar una altura de cuerpo positiva.');render();return}
  if(/^(sideH|hobSide[01])[0-2]$/.test(k)&&!t.value&&!t.validity.badInput){resetOne(k);return}
  if(!t.checkValidity()||(!t.value.trim()&&!k.startsWith('color_'))){flash(k==='units'?'Ingresa un número entero de 1 a 6000.':'Ingresa un valor válido. Se mantiene la medida anterior.');render();return}
+ if(k==='cornerMode'){
+  if(m.shelves)m.savedShelves=m.shelves
+  m.magic=Number(+t.value===2)
+  m.shelves=+t.value===0?(m.savedShelves||1):0
+  render()
+  return
+ }
  if(k==='nicheBack'){m.rear=2+Number(t.value);render();return}
  if(k==='topChoice'){
   m.customTop=+t.value===5
@@ -749,6 +765,7 @@ function render(){
   if(!m.depthEdited&&m.d===(m.type===14?600:prior.d))m.d=+t.value===14?600:next.d
   if(m.customRail==null&&m.rail===prior.rail)m.rail=next.rail
   if(niche(m)){m.nicheRear=m.rear;m.rear=0}
+  if(corner(m))m.magic=0
   if(+t.value===7&&m.cornerShelf==null)Object.assign(m,cornerDefaults,{w:m.w===940?850:m.w})
   if(+t.value===8&&m.hob==null)Object.assign(m,hobDefaults,{w:m.w===940?600:m.w})
   if(+t.value!==8&&m.rear===4)m.rear=0
@@ -765,6 +782,12 @@ function render(){
  else refresh()
  }
  refresh()
+}
+function fitMagicDoor(){
+ const m=current()
+ if(!magic(m)||m.w<=450||m.w-m.blind>=450)return
+ m.blind=m.w-450
+ render()
 }
 function convertCorner(){
  const m=current()
@@ -784,6 +807,7 @@ function refresh(){
  (needsReference(m)?'<div class="notice warn"><strong>Falta enviar el plano de referencia de este mueble.</strong> El despiece de prueba está pendiente de validación en el taller.</div>':'')+
  (m.type===5?'<p>'+(m.panelable?'Panelable · Con puerta':'No panelable · Sin puerta')+'</p><p>Este módulo aún no genera piezas ni se incluye en el Excel.</p>':m.type?drawing(m,c,r)+'<div class="sub">Cuerpo sin cubierta ni zócalo · '+(corner(m)?'Barra posterior vertical de '+data.g.bar+' mm':r.cook?'Barras verticales · Sin techo horizontal':c.roof===3?'Techo completo de '+(family(m)===0&&!niche(m)?data.g.full:m.body)+' mm':c.roof+(c.roof===1?' barra de ':' barras de ')+data.g.bar+' mm')+' · '+r.usable+' mm útiles</div>'+(r.fronts.length?'<p>Altos terminados de arriba hacia abajo · <b>'+r.fronts.join(' / ')+' mm</b></p>':''):'')+
  (m.type===14?'<p><b>Zona alta · '+r.highH+' mm libres</b></p>':'')+
+ (magic(m)&&m.w>450&&m.w-m.blind<450?btn("fitMagicDoor()","Ajustar frente fijo a "+(m.w-450)+" mm para puerta de 450 mm"):'')+
  (shelfType(m)?'<p>Repisas · <b>'+m.shelves+'</b></p>':'')+
  (r.fittings?.length?'<div class="notice info">'+r.fittings.map(e).join('<br>')+'</div>':'')+
  (r.warnings?.length?'<div class="notice warn" role="status">'+r.warnings.map(e).join('<br>')+'</div>':'')+
@@ -1185,7 +1209,7 @@ function dimensionSheet(m,c,r){
  }
  for(const [x,title] of [[185,'01  ·  CORTE'],[590,'02  ·  ELEVACIÓN'],[1030,'03  ·  PLANTA']])text(x,536,title,17,teal,700)
  line(30,558,1250,558,'#dce3e6')
- text(640,578,doors?('Fondo útil '+r.usable+' mm'+(m.shelves?' · Repisa '+r.shelfDepth+' mm':'')):invalid?'Revisar medidas del cajón y corredera antes de acotar el interior':((r.cook?'Interior del cajón superior   ':'Interior del cajón   ')+inside+' × '+(depth-2*box)+' mm'),17,red,700)
+ text(640,578,magic(m)?'Magic Corner · Sin repisas · Puerta nominal '+(w-m.blind)+' mm':doors?('Fondo útil '+r.usable+' mm'+(m.shelves?' · Repisa '+r.shelfDepth+' mm':'')):invalid?'Revisar medidas del cajón y corredera antes de acotar el interior':((r.cook?'Interior del cajón superior   ':'Interior del cajón   ')+inside+' × '+(depth-2*box)+' mm'),17,red,700)
  text(115,578,'Cotas en mm',15)
  text(1110,578,'Según despiece',15)
  return o+'</svg>'
@@ -1917,6 +1941,9 @@ function validate(p){
   else m.type=2
  }
  upgradeCorner(m)
+ if(m.magic!=null&&![0,1].includes(m.magic))throw Error()
+ if(m.savedShelves!=null&&(!Number.isInteger(m.savedShelves)||m.savedShelves<1||m.savedShelves>30))throw Error()
+ if(magic(m))m.shelves=0
  if(m.cornerShelf!=null&&(!Number.isInteger(m.postDepth)||m.postDepth<1||m.postDepth>6000||!Number.isInteger(m.cornerShelf)||m.cornerShelf<1||m.cornerShelf>6000))throw Error()
  upgradeHobSample(m)
  if(niche(m)&&m.notes)initNiche(m)
