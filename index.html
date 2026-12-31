@@ -14,7 +14,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="./ui.css?v=0.5.0" />
-    <link rel="stylesheet" href="./shell.css?v=0.5.2" />
+    <link rel="stylesheet" href="./shell.css?v=0.5.3" />
     <link rel="stylesheet" href="./hub-pages.css?v=0.5.0" />
     <link rel="stylesheet" href="./projects.css?v=0.5.2" />
     <link rel="stylesheet" href="./project-detail.css?v=0.5.0" />
@@ -98,7 +98,22 @@
               Ingresar
               <span aria-hidden="true">→</span>
             </button>
-
+            <button class="login-link" id="forgotPassword" type="button">¿Olvidaste tu contraseña?</button>
+          </form>
+          <form id="recoveryForm" class="login-card hidden">
+            <a class="brand" href="./" aria-label="Hub Recsa">
+              <span class="brand-mark">H</span>
+              <span class="brand-name">Hub <em>Recsa</em></span>
+            </a>
+            <h2>Recuperar contraseña</h2>
+            <p class="login-intro">Ingresa el correo que usas en el Hub para recibir un enlace y crear una nueva contraseña.</p>
+            <div class="field">
+              <label for="recoveryEmail">Correo electrónico</label>
+              <input id="recoveryEmail" type="email" autocomplete="email" placeholder="nombre@recsa.cl" required />
+            </div>
+            <p id="recoveryNotice" role="status"></p>
+            <button class="primary" type="submit">Enviar enlace</button>
+            <button class="login-link" id="backToLogin" type="button">Volver al inicio de sesión</button>
           </form>
         </main>
       </div>
@@ -342,9 +357,9 @@
               class="side-version"
               id="hubAppVersion"
               title="Versión de Hub Recsa"
-              aria-label="Versión de Hub Recsa: 0.5.2"
+              aria-label="Versión de Hub Recsa: 0.5.3"
             >
-              v0.5.2
+              v0.5.3
             </div>
           </div>
         </nav>
@@ -498,7 +513,7 @@
       <div id="finderList" aria-live="polite"></div>
     </dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-client.js?v=0.2.8"></script>
+    <script src="./supabase-client.js?v=0.5.3"></script>
     <script src="./ui.js?v=0.5.0"></script>
     <dialog id="inbox" aria-labelledby="inboxTitle">
 <header><h2 id="inboxTitle">Notificaciones</h2><button type="button" title="Configurar notificaciones" aria-label="Configurar notificaciones" data-inbox="settings"></button><button type="button" aria-label="Cerrar notificaciones" data-inbox="close"></button></header>
@@ -512,6 +527,6 @@
     <script src="./materials.js?v=0.5.0"></script>
     <script src="./home.js?v=0.5.0"></script>
     <script src="./contacts.js?v=0.5.0"></script>
-    <script src="./hub.js?v=0.5.2"></script>
+    <script src="./hub.js?v=0.5.3"></script>
   </body>
 </html>

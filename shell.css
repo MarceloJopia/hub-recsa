@@ -131,6 +131,26 @@ button {
   align-items: center;
   padding: 42px;
 }
+.login-card .login-link {
+  display: block;
+  margin: 12px auto 0;
+  padding: 10px;
+  background: transparent;
+  border: 0;
+  color: var(--teal, #006977);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.login-link:hover { text-decoration: underline; }
+#recoveryNotice:not(:empty) {
+  padding: 12px;
+  border-radius: 8px;
+  color: var(--navy);
+  background: var(--soft, #edf6f7);
+  font-size: 14px;
+  line-height: 1.5;
+}
 .login-card {
   width: 100%;
   max-width: 390px;

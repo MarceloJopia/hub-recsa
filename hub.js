@@ -1010,7 +1010,82 @@
       console.error("Error cargando perfil de Hub Recsa:", error);
     }
   }
-  document.getElementById("invitePasswordForm").addEventListener("submit", async function (event) {
+  const login = document.getElementById("loginForm");
+  const recovery = document.getElementById("recoveryForm");
+  const recoveryEmail = document.getElementById("recoveryEmail");
+  const recoveryNotice = document.getElementById("recoveryNotice");
+  const sendLink = recovery.querySelector('[type="submit"]');
+  const passwordForm = document.getElementById("invitePasswordForm");
+  const recoveryLink = window.hubRecovery;
+  delete window.hubRecovery;
+  let recoveryUserId;
+
+  function requestRecovery(message = "") {
+    show("login");
+    login.classList.add("hidden");
+    recovery.classList.remove("hidden");
+    recoveryEmail.value = document.getElementById("loginUser").value;
+    document.getElementById("loginPassword").value = "";
+    recoveryNotice.textContent = message;
+    sendLink.disabled = false;
+    recoveryEmail.focus();
+  }
+  document.getElementById("forgotPassword").onclick = () => requestRecovery();
+  document.getElementById("backToLogin").onclick = () => {
+    recovery.classList.add("hidden");
+    login.classList.remove("hidden");
+    document.getElementById("loginError").style.display = "none";
+    document.getElementById("loginUser").value = recoveryEmail.value;
+    document.getElementById("loginUser").focus();
+  };
+  recoveryEmail.oninput = () => {
+    recoveryNotice.textContent = "";
+    sendLink.disabled = false;
+  };
+  recovery.onsubmit = async (event) => {
+    event.preventDefault();
+    if (sendLink.disabled) return;
+    sendLink.disabled = recoveryEmail.disabled = true;
+    document.getElementById("backToLogin").disabled = true;
+    recoveryNotice.textContent = "Enviando solicitud…";
+    try {
+      const { error } = await window.recsaSupabase.auth.resetPasswordForEmail(recoveryEmail.value.trim(), {
+        redirectTo: new URL("./", location.href).href,
+      });
+      if (error && error.code !== "user_not_found") throw error;
+      recoveryNotice.textContent = "Si el correo está registrado, recibirás un enlace válido por una hora. Revisa también el correo no deseado.";
+    } catch (error) {
+      recoveryNotice.textContent = error.status === 429
+        ? "Espera unos minutos antes de solicitar otro enlace."
+        : "No se pudo enviar la solicitud. Inténtalo de nuevo.";
+      sendLink.disabled = false;
+    } finally {
+      recoveryEmail.disabled = document.getElementById("backToLogin").disabled = false;
+    }
+  };
+
+  async function openRecovery() {
+    try {
+      const auth = window.recsaSupabase.auth;
+      const { data } = await auth.getSession();
+      if (!recoveryLink.token || data?.session?.access_token !== recoveryLink.token) throw new Error();
+      const result = await auth.getUser();
+      if (!result.data?.user || result.data.user.id !== data.session.user.id) throw new Error();
+      recoveryUserId = result.data.user.id;
+      screens.invite.querySelector("h1").textContent = "Restablecer contraseña";
+      screens.invite.querySelector(".invite-password-card > p").textContent =
+        "Elige una nueva contraseña de al menos 8 caracteres para " + result.data.user.email + ".";
+      passwordForm.querySelector("button").textContent = "Guardar contraseña";
+      show("invite");
+      document.getElementById("inviteNewPassword").focus();
+    } catch {
+      requestRecovery("El enlace venció o ya se usó. Solicita uno nuevo.");
+    } finally {
+      recoveryLink.token = null;
+      history.replaceState({}, document.title, location.pathname);
+    }
+  }
+  passwordForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     const password = document.getElementById("inviteNewPassword").value,
       confirmation = document.getElementById("inviteConfirmPassword").value,
@@ -1027,10 +1102,22 @@
       notice.textContent = "No se pudo conectar. Recarga el enlace de invitación.";
       return;
     }
+    const submit = this.querySelector("button");
+    if (submit.disabled) return;
+    submit.disabled = true;
     notice.textContent = "Guardando contraseña…";
     try {
+      if (recoveryLink) {
+        const current = await window.recsaSupabase.auth.getUser();
+        if (!recoveryUserId || current.data?.user?.id !== recoveryUserId) {
+          this.reset();
+          requestRecovery("La sesión cambió o venció. Solicita otro enlace.");
+          return;
+        }
+      }
       const result = await window.recsaSupabase.auth.updateUser({ password: password });
       if (result.error) throw result.error;
+      this.reset();
       const auth = await window.recsaSupabase.auth.getUser();
       const invited = auth.data && auth.data.user;
       if (!invited) throw new Error("No hay sesión de invitación.");
@@ -1041,8 +1128,19 @@
         invited,
       );
     } catch (error) {
-      notice.textContent = "El enlace venció o no está activo. Solicita una nueva invitación.";
-      console.error("Error al activar la cuenta:", error);
+      if (recoveryLink) {
+        if (error.status === 401 || error.code === "session_not_found") {
+          requestRecovery("La sesión venció. Solicita otro enlace.");
+        } else {
+          notice.textContent = error.code === "same_password" ? "Elige una contraseña distinta de la anterior."
+            : error.code === "weak_password" ? "Elige una contraseña más segura."
+            : "No se pudo guardar la contraseña. Inténtalo de nuevo.";
+        }
+      } else {
+        notice.textContent = "El enlace venció o no está activo. Solicita una nueva invitación.";
+      }
+    } finally {
+      submit.disabled = false;
     }
   });
   document.getElementById("loginForm").addEventListener("submit", async function (e) {
@@ -1129,7 +1227,16 @@
       show("login");
     }
   }
-  if (new URLSearchParams(window.location.search).get("accept-invite") === "1") {
+  if (recoveryLink) {
+    openRecovery();
+  } else if (new URLSearchParams(window.location.search).get("accept-invite") === "1") {
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    if (fragment.has("error") || fragment.has("error_code")) {
+      passwordForm.classList.add("hidden");
+      screens.invite.querySelector(".invite-password-card > p").textContent =
+        "El enlace venció o ya se usó. Solicita una nueva invitación al administrador.";
+      history.replaceState({}, document.title, location.pathname);
+    }
     show("invite");
   } else {
     if (saved && savedMode !== "supabase") {
